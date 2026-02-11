@@ -1,0 +1,36 @@
+import 'package:amplitude_flutter/configuration.dart';
+import 'package:amplitude_flutter/events/base_event.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:amplitude_flutter/amplitude.dart';
+import 'package:get/get.dart';
+
+class AnalyticsService extends GetxService {
+  late FirebaseAnalytics _firebaseAnalytics;
+  late Amplitude _amplitude;
+
+  Future<AnalyticsService> init() async {
+    _firebaseAnalytics = FirebaseAnalytics.instance;
+    _amplitude = Amplitude(Configuration(apiKey: 'PLACEHOLDER_AMPLITUDE_KEY'));
+    return this;
+  }
+
+  void logEvent(String name, {Map<String, dynamic>? parameters}) {
+    _firebaseAnalytics.logEvent(
+      name: name,
+      parameters: parameters?.cast<String, Object>(),
+    );
+    _amplitude.track(
+      BaseEvent(
+        name,
+        eventProperties: parameters?.map((k, v) => MapEntry(k, v as Object)),
+      ),
+    );
+  }
+
+  void logScreenView(String screenName) {
+    _firebaseAnalytics.logScreenView(screenName: screenName);
+    _amplitude.track(
+      BaseEvent('screen_view', eventProperties: {'screen_name': screenName}),
+    );
+  }
+}
