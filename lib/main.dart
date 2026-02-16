@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'core/theme/app_theme.dart';
 import 'core/services/audio_service.dart';
 import 'core/services/storage_service.dart';
+import 'core/services/qonversion_service.dart';
 import 'core/localization/app_translations.dart';
 import 'features/onboarding/views/onboarding_screen.dart';
 import 'features/subscription/views/paywall_screen.dart';
@@ -33,6 +34,7 @@ void main() async {
         );
 
     Get.put(AudioService());
+    await Get.putAsync(() => QonversionService().init());
 
     initialRoute = _determineInitialRoute(storageService);
   } catch (e) {

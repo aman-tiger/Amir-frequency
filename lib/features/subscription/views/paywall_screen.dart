@@ -52,7 +52,9 @@ class PaywallScreen extends StatelessWidget {
                         const SizedBox(height: 8),
                         Text(
                           'paywall_subtitle'.tr,
-                          style: const TextStyle(color: AppColors.textSecondary),
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                          ),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 24),
@@ -70,13 +72,17 @@ class PaywallScreen extends StatelessWidget {
                               backgroundColor: AppColors.primary,
                             ),
                             child: controller.isProcessing.value
-                                ? const CircularProgressIndicator(color: Colors.white)
-                                : Obx(() => Text(
-                                    controller.selectedPlan.value == 0
-                                        ? 'start_free_trial'.tr
-                                        : 'continue_btn'.tr,
-                                    style: const TextStyle(fontSize: 18),
-                                  )),
+                                ? const CircularProgressIndicator(
+                                    color: Colors.white,
+                                  )
+                                : Obx(
+                                    () => Text(
+                                      controller.selectedPlan.value == 0
+                                          ? 'start_free_trial'.tr
+                                          : 'continue_btn'.tr,
+                                      style: const TextStyle(fontSize: 18),
+                                    ),
+                                  ),
                           ),
                         ),
                       ],
@@ -118,39 +124,31 @@ class PaywallScreen extends StatelessWidget {
   }
 
   Widget _buildSubscriptionOptions(PaywallController controller) {
-    return Column(
-      children: [
-        Obx(() => _subscriptionOption(
-          controller: controller,
-          index: 0,
-          title: 'free_trial'.tr,
-          subtitle: 'then_yearly'.tr,
-          price: 'free_price'.tr,
-          perDay: 'free_for_days'.tr,
-          isPopular: true,
-        )),
-        const SizedBox(height: 12),
-        Obx(() => _subscriptionOption(
-          controller: controller,
-          index: 1,
-          title: 'monthly'.tr,
-          subtitle: 'billed_monthly'.tr,
-          price: 'monthly_price'.tr,
-          perDay: 'monthly_per_day'.tr,
-          isPopular: false,
-        )),
-        const SizedBox(height: 12),
-        Obx(() => _subscriptionOption(
-          controller: controller,
-          index: 2,
-          title: 'annual'.tr,
-          subtitle: 'best_value'.tr,
-          price: 'annual_price'.tr,
-          perDay: 'annual_per_day'.tr,
-          isPopular: false,
-        )),
-      ],
-    );
+    return Obx(() {
+      if (controller.uiPlans.isEmpty) {
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      return Column(
+        children: controller.uiPlans.asMap().entries.map((entry) {
+          final index = entry.key;
+          final plan = entry.value;
+
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _subscriptionOption(
+              controller: controller,
+              index: index,
+              title: plan.name,
+              subtitle: plan.subtitle,
+              price: plan.product?.prettyPrice ?? plan.price,
+              perDay: plan.discount ?? '',
+              isPopular: plan.isPopular,
+            ),
+          );
+        }).toList(),
+      );
+    });
   }
 
   Widget _subscriptionOption({
@@ -186,7 +184,9 @@ class PaywallScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                  color: isSelected
+                      ? AppColors.primary
+                      : AppColors.textSecondary,
                   width: 2,
                 ),
                 color: isSelected ? AppColors.primary : Colors.transparent,
@@ -202,11 +202,13 @@ class PaywallScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                      Flexible(
+                        child: Text(
+                          title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
                         ),
                       ),
                       if (isPopular) ...[

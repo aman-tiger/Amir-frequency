@@ -9,6 +9,8 @@ class OnboardingController extends GetxController {
   final RxInt currentPage = 0.obs;
   final InAppReview inAppReview = InAppReview.instance;
   final RxBool userEngaged = false.obs;
+  final RxString selectedAge = ''.obs;
+  final RxString selectedReason = ''.obs;
 
   final List<OnboardingData> screens = [
     OnboardingData(

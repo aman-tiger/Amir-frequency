@@ -65,8 +65,10 @@ class OnboardingScreen extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: context.textTheme.bodyMedium,
                         ),
-                        if (screen.isAgeSelection) _buildAgeSelection(),
-                        if (screen.isReasonSelection) _buildReasonSelection(),
+                        if (screen.isAgeSelection)
+                          Obx(() => _buildAgeSelection(controller)),
+                        if (screen.isReasonSelection)
+                          Obx(() => _buildReasonSelection(controller)),
                       ],
                     ),
                   );
@@ -80,42 +82,97 @@ class OnboardingScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildAgeSelection() {
+  Widget _buildAgeSelection(OnboardingController controller) {
     return Column(
       children: [
         const SizedBox(height: 24),
-        _selectionChip('under_18'.tr),
-        _selectionChip('age_18_35'.tr),
-        _selectionChip('age_36_55'.tr),
-        _selectionChip('age_55_plus'.tr),
+        _selectionChip(
+          'under_18'.tr,
+          controller.selectedAge.value == 'under_18'.tr,
+          () => controller.selectedAge.value = 'under_18'.tr,
+        ),
+        _selectionChip(
+          'age_18_35'.tr,
+          controller.selectedAge.value == 'age_18_35'.tr,
+          () => controller.selectedAge.value = 'age_18_35'.tr,
+        ),
+        _selectionChip(
+          'age_36_55'.tr,
+          controller.selectedAge.value == 'age_36_55'.tr,
+          () => controller.selectedAge.value = 'age_36_55'.tr,
+        ),
+        _selectionChip(
+          'age_55_plus'.tr,
+          controller.selectedAge.value == 'age_55_plus'.tr,
+          () => controller.selectedAge.value = 'age_55_plus'.tr,
+        ),
       ],
     );
   }
 
-  Widget _buildReasonSelection() {
+  Widget _buildReasonSelection(OnboardingController controller) {
     return Column(
       children: [
         const SizedBox(height: 24),
-        _selectionChip('speaker_cleaning'.tr),
-        _selectionChip('restful_sleep'.tr),
-        _selectionChip('audio_testing'.tr),
-        _selectionChip('research_purpose'.tr),
+        _selectionChip(
+          'speaker_cleaning'.tr,
+          controller.selectedReason.value == 'speaker_cleaning'.tr,
+          () => controller.selectedReason.value = 'speaker_cleaning'.tr,
+        ),
+        _selectionChip(
+          'restful_sleep'.tr,
+          controller.selectedReason.value == 'restful_sleep'.tr,
+          () => controller.selectedReason.value = 'restful_sleep'.tr,
+        ),
+        _selectionChip(
+          'audio_testing'.tr,
+          controller.selectedReason.value == 'audio_testing'.tr,
+          () => controller.selectedReason.value = 'audio_testing'.tr,
+        ),
+        _selectionChip(
+          'research_purpose'.tr,
+          controller.selectedReason.value == 'research_purpose'.tr,
+          () => controller.selectedReason.value = 'research_purpose'.tr,
+        ),
       ],
     );
   }
 
-  Widget _selectionChip(String label) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary.withOpacity(0.2)),
-      ),
-      child: Center(
-        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+  Widget _selectionChip(String label, bool isSelected, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.primary : AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isSelected
+                ? AppColors.primary
+                : AppColors.primary.withOpacity(0.2),
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: AppColors.primary.withOpacity(0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : [],
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: isSelected ? Colors.white : AppColors.textPrimary,
+            ),
+          ),
+        ),
       ),
     );
   }

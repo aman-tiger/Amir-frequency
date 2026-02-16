@@ -161,7 +161,7 @@ public class SoundGenerator {
                 value = Math.sin(phase);
                 break;
         }
-        return (short) (Short.MAX_VALUE * value * 1.0);
+        return (short) (Short.MAX_VALUE * value * 1.0f);
     }
 
     public void startPlayback() {

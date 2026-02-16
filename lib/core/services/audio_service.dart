@@ -8,7 +8,7 @@ import 'package:sound_generator/waveTypes.dart';
 class AudioService extends GetxService {
   final RxBool isPlaying = false.obs;
   final RxDouble binauralFrequency = 10.0.obs;
-  final RxDouble carrierFrequency = 200.0.obs;
+  final RxDouble carrierFrequency = 300.0.obs;
   final RxDouble volume = 1.0.obs;
   final RxList<int> oneCycleData = <int>[].obs;
   final RxString currentTrackName = 'Custom Frequency'.obs;
