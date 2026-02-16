@@ -7,12 +7,11 @@ on:
     branches: ["taha-new-master"]
 
 jobs:
-  build:
-    name: Build AAB and IPA
-    runs-on: macos-latest
-
+  android:
+    name: Build Android (AAB)
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Set up Java
         uses: actions/setup-java@v3
@@ -23,7 +22,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.35.2" # You can change this to your project's version
+          flutter-version: "3.35.2"
           channel: "stable"
           cache: true
 
@@ -40,17 +39,33 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
-      - name: Build iOS IPA
-        run: flutter build ipa --release --no-codesign # Build without signing for now unless certs are provided
-
       - name: Upload Android Bundle
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
-          name: android-release
-          path: build/app/outputs/bundle/release/app-release.aab
+          name: android-release-aab
+          path: build/app/outputs/bundle/release/*.aab
+
+  ios:
+    name: Build iOS (IPA)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.35.2"
+          channel: "stable"
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build iOS IPA
+        run: flutter build ipa --release --no-codesign
 
       - name: Upload iOS IPA
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
-          name: ios-release
+          name: ios-release-ipa
           path: build/ios/ipa/*.ipa
