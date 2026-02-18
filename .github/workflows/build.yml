@@ -47,7 +47,7 @@ jobs:
           path: build/app/outputs/bundle/release/*.aab
 
   ios:
-    name: Build & Deploy iOS (TestFlight)
+    name: Build iOS IPA
     runs-on: macos-26
 
     steps:
@@ -161,7 +161,23 @@ jobs:
           security default-keychain -s "$KEYCHAIN_PATH"
 
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          cp "$PROFILE_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/
+
+          # Extract profile UUID and name so we can install by UUID (Xcode matches by UUID or name)
+          security cms -D -i "$PROFILE_PATH" > /tmp/profile.plist 2>/dev/null || true
+          if [ -f /tmp/profile.plist ]; then
+            PROFILE_UUID=$(plutil -extract UUID raw /tmp/profile.plist 2>/dev/null || true)
+            PROFILE_NAME=$(plutil -extract Name raw /tmp/profile.plist 2>/dev/null || true)
+            if [ -n "$PROFILE_UUID" ]; then
+              echo "PROFILE_UUID=$PROFILE_UUID" >> $GITHUB_ENV
+              cp "$PROFILE_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/"${PROFILE_UUID}.mobileprovision"
+              echo "Installed profile as ${PROFILE_UUID}.mobileprovision"
+            fi
+            if [ -n "$PROFILE_NAME" ]; then
+              echo "Provisioning profile name: $PROFILE_NAME"
+            fi
+          fi
+          # Also copy with default name in case UUID extraction failed
+          cp "$PROFILE_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/profile.mobileprovision
 
       - name: Configure Xcode manual signing
         env:
@@ -169,6 +185,16 @@ jobs:
           IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
           IOS_PROFILE_NAME: ${{ secrets.IOS_PROFILE_NAME }}
         run: |
+          # Use profile UUID if we extracted it; otherwise use IOS_PROFILE_NAME secret
+          if [ -n "$PROFILE_UUID" ]; then
+            PROV_SPECIFIER="$PROFILE_UUID"
+            echo "Using provisioning profile UUID: $PROV_SPECIFIER"
+          else
+            PROV_SPECIFIER="$IOS_PROFILE_NAME"
+            echo "Using provisioning profile name: $PROV_SPECIFIER"
+          fi
+          export PROVISIONING_PROFILE_SPECIFIER="$PROV_SPECIFIER"
+
           ruby <<'RUBY'
           require 'xcodeproj'
           project = Xcodeproj::Project.open('ios/Runner.xcodeproj')
@@ -177,13 +203,14 @@ jobs:
           t_attrs = attrs[target.uuid] ||= {}
           t_attrs['ProvisioningStyle'] = 'Manual'
           t_attrs['DevelopmentTeam'] = ENV.fetch('IOS_TEAM_ID')
+          specifier = ENV['PROVISIONING_PROFILE_SPECIFIER'] || ENV.fetch('IOS_PROFILE_NAME')
           target.build_configurations.each do |config|
             next unless ['Release', 'Profile'].include?(config.name)
             config.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = ENV.fetch('IOS_BUNDLE_ID')
             config.build_settings['DEVELOPMENT_TEAM'] = ENV.fetch('IOS_TEAM_ID')
             config.build_settings['CODE_SIGN_STYLE'] = 'Manual'
             config.build_settings['CODE_SIGN_IDENTITY[sdk=iphoneos*]'] = 'Apple Distribution'
-            config.build_settings['PROVISIONING_PROFILE_SPECIFIER'] = ENV.fetch('IOS_PROFILE_NAME')
+            config.build_settings['PROVISIONING_PROFILE_SPECIFIER'] = specifier
           end
           project.save
           RUBY
@@ -217,30 +244,8 @@ jobs:
           path: build/ios/ipa/*.ipa
           retention-days: 30
 
-      - name: Upload to TestFlight
-        env:
-          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.IOS_APP_STORE_KEY_ID }}
-          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.IOS_APP_STORE_ISSUER_ID }}
-          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.IOS_APP_STORE_KEY_BASE64 }}
-        run: |
-          mkdir -p ~/.private_keys
-          echo "$APP_STORE_CONNECT_API_KEY_BASE64" | base64 --decode > ~/.private_keys/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8
-          IPA_PATH=$(find build/ios/ipa -name "*.ipa" | head -n 1)
-          if [ -z "$IPA_PATH" ]; then
-            echo "Error: IPA not found for TestFlight upload"
-            echo "Contents of build/ios/ipa (if any):"
-            ls -la build/ios/ipa/ 2>/dev/null || echo "(build/ios/ipa not found)"
-            exit 1
-          fi
-          xcrun altool --upload-app \
-            --type ios \
-            --file "$IPA_PATH" \
-            --apiKey "$APP_STORE_CONNECT_API_KEY_ID" \
-            --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID"
-
       - name: Cleanup
         if: always()
         run: |
           rm -f "$RUNNER_TEMP"/*.p12 "$RUNNER_TEMP"/*.mobileprovision
-          rm -rf ~/.private_keys
           echo "Cleanup done"
