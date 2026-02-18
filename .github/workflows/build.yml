@@ -46,8 +46,9 @@ jobs:
           path: build/app/outputs/bundle/release/*.aab
 
   ios:
-    name: Build iOS (IPA)
+    name: Build & Deploy iOS (TestFlight)
     runs-on: macos-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -61,11 +62,15 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build iOS IPA
-        run: flutter build ipa --release --no-codesign
+      - name: Install Fastlane
+        run: sudo gem install fastlane
 
-      - name: Upload iOS IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-release-ipa
-          path: build/ios/ipa/*.ipa
+      - name: Build iOS IPA
+        run: flutter build ipa --release
+
+      # 🔥 Upload to TestFlight
+      - name: Upload to TestFlight
+        run: |
+          fastlane pilot upload \
+            --ipa build/ios/ipa/*.ipa \
+            --api_key_path fastlane/AuthKey.json
