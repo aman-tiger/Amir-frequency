@@ -1,4 +1,4 @@
-package com.example.music_app
+package com.hidavo.frequencygenerator
 
 import io.flutter.embedding.android.FlutterActivity
 

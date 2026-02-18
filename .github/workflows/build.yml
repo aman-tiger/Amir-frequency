@@ -73,26 +73,57 @@ jobs:
         env:
           FIREBASE_PLIST_BASE64: ${{ secrets.FIREBASE_PLIST_BASE64 }}
         run: |
+          if [ -z "$FIREBASE_PLIST_BASE64" ]; then
+            echo "Error: FIREBASE_PLIST_BASE64 secret is not set or is empty"
+            echo "Please add the FIREBASE_PLIST_BASE64 secret to your GitHub repository secrets"
+            exit 1
+          fi
+          
           mkdir -p ios/Runner
           echo "$FIREBASE_PLIST_BASE64" | base64 --decode > ios/Runner/GoogleService-Info.plist
-          echo "GoogleService-Info.plist injected successfully"
+          
+          # Check if file was created and has content
+          if [ ! -f ios/Runner/GoogleService-Info.plist ]; then
+            echo "Error: Failed to create GoogleService-Info.plist file"
+            exit 1
+          fi
+          
+          FILE_SIZE=$(wc -c < ios/Runner/GoogleService-Info.plist)
+          if [ "$FILE_SIZE" -eq 0 ]; then
+            echo "Error: GoogleService-Info.plist file is empty (zero bytes)"
+            echo "This usually means the FIREBASE_PLIST_BASE64 secret is empty or invalid"
+            echo "Please verify that the secret contains valid base64-encoded content"
+            exit 1
+          fi
+          
+          echo "GoogleService-Info.plist injected successfully (size: $FILE_SIZE bytes)"
 
       - name: Validate Firebase iOS config
         run: |
           if [ ! -f ios/Runner/GoogleService-Info.plist ]; then
-            echo "Missing ios/Runner/GoogleService-Info.plist"
+            echo "Error: Missing ios/Runner/GoogleService-Info.plist"
+            exit 1
+          fi
+
+          FILE_SIZE=$(wc -c < ios/Runner/GoogleService-Info.plist)
+          if [ "$FILE_SIZE" -eq 0 ]; then
+            echo "Error: GoogleService-Info.plist file is empty"
+            echo "The FIREBASE_PLIST_BASE64 secret may be empty or invalid"
             exit 1
           fi
 
           if ! grep -q "GoogleService-Info.plist in Resources" ios/Runner.xcodeproj/project.pbxproj; then
-            echo "GoogleService-Info.plist is not in Copy Bundle Resources for Runner"
+            echo "Error: GoogleService-Info.plist is not in Copy Bundle Resources for Runner"
             exit 1
           fi
 
           # Validate plist format
-          if ! plutil -lint ios/Runner/GoogleService-Info.plist > /dev/null 2>&1; then
+          PLIST_ERROR=$(plutil -lint ios/Runner/GoogleService-Info.plist 2>&1)
+          if [ $? -ne 0 ]; then
             echo "Error: GoogleService-Info.plist is not a valid plist file"
-            plutil -lint ios/Runner/GoogleService-Info.plist
+            echo "$PLIST_ERROR"
+            echo ""
+            echo "The file may be corrupted or the base64 encoding may be incorrect"
             exit 1
           fi
 
