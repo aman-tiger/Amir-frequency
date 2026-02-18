@@ -218,6 +218,38 @@ jobs:
       - name: Build iOS IPA
         run: flutter build ipa --release
 
+      - name: Export IPA from archive (if Flutter did not create ipa/)
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          if [ -d build/ios/ipa ] && [ -n "$(find build/ios/ipa -name '*.ipa' -type f 2>/dev/null)" ]; then
+            echo "IPA already exists from Flutter build, skipping export"
+            exit 0
+          fi
+          ARCHIVE_PATH=$(find build/ios/archive -name "*.xcarchive" -type d | head -n 1)
+          if [ -z "$ARCHIVE_PATH" ]; then
+            echo "No xcarchive found, cannot export IPA"
+            exit 1
+          fi
+          echo "Exporting IPA from archive: $ARCHIVE_PATH"
+          mkdir -p build/ios/ipa
+          printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
+            '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+            '<plist version="1.0">' \
+            '<dict>' \
+            '  <key>method</key>' \
+            '  <string>app-store</string>' \
+            '  <key>teamID</key>' \
+            "  <string>${IOS_TEAM_ID}</string>" \
+            '</dict>' \
+            '</plist>' > ios/ExportOptions.plist
+          xcodebuild -exportArchive \
+            -archivePath "$ARCHIVE_PATH" \
+            -exportPath build/ios/ipa \
+            -exportOptionsPlist ios/ExportOptions.plist
+          echo "Export completed"
+          ls -la build/ios/ipa/
+
       - name: Locate and verify IPA
         run: |
           if [ ! -d build/ios/ipa ]; then
