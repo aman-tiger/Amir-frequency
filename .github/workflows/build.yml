@@ -163,9 +163,6 @@ jobs:
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
           cp "$PROFILE_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/
 
-      - name: Build iOS IPA
-        run: flutter build ipa --release --no-codesign
-
       - name: Configure Xcode manual signing
         env:
           IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
@@ -191,18 +188,27 @@ jobs:
           project.save
           RUBY
 
-      - name: Export signed IPA
-        env:
-          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
-          IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
-          IOS_KEYCHAIN_PASSWORD: ${{ secrets.IOS_KEYCHAIN_PASSWORD }}
+      - name: Build iOS IPA
+        run: flutter build ipa --release
+
+      - name: Locate and verify IPA
         run: |
-          IPA_PATH=$(find build/ios/ipa -name "*.ipa" | head -n 1)
-          if [ -z "$IPA_PATH" ]; then
-            echo "Error: IPA not found"
+          if [ ! -d build/ios/ipa ]; then
+            echo "Error: build/ios/ipa directory was not created"
+            echo "Listing build/ios contents:"
+            ls -la build/ios/ 2>/dev/null || echo "(build/ios not found)"
+            echo "Build may have failed - check the 'Build iOS IPA' step output above"
             exit 1
           fi
-          echo "Signed IPA ready: $IPA_PATH"
+          IPA_PATH=$(find build/ios/ipa -name "*.ipa" -type f | head -n 1)
+          if [ -z "$IPA_PATH" ]; then
+            echo "Error: No .ipa file found in build/ios/ipa"
+            echo "Contents of build/ios/ipa:"
+            ls -la build/ios/ipa/
+            exit 1
+          fi
+          echo "IPA found: $IPA_PATH"
+          ls -la "$IPA_PATH"
 
       - name: Upload IPA as artifact
         uses: actions/upload-artifact@v4
@@ -220,6 +226,12 @@ jobs:
           mkdir -p ~/.private_keys
           echo "$APP_STORE_CONNECT_API_KEY_BASE64" | base64 --decode > ~/.private_keys/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8
           IPA_PATH=$(find build/ios/ipa -name "*.ipa" | head -n 1)
+          if [ -z "$IPA_PATH" ]; then
+            echo "Error: IPA not found for TestFlight upload"
+            echo "Contents of build/ios/ipa (if any):"
+            ls -la build/ios/ipa/ 2>/dev/null || echo "(build/ios/ipa not found)"
+            exit 1
+          fi
           xcrun altool --upload-app \
             --type ios \
             --file "$IPA_PATH" \
