@@ -69,12 +69,13 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
-      # 🔹 Inject Firebase plist from secret
-      - name: Add GoogleService-Info.plist
+      - name: Inject GoogleService-Info.plist
         env:
           FIREBASE_PLIST_BASE64: ${{ secrets.FIREBASE_PLIST_BASE64 }}
         run: |
+          mkdir -p ios/Runner
           echo "$FIREBASE_PLIST_BASE64" | base64 --decode > ios/Runner/GoogleService-Info.plist
+          echo "GoogleService-Info.plist injected successfully"
 
       - name: Validate Firebase iOS config
         run: |
@@ -82,6 +83,12 @@ jobs:
             echo "Missing ios/Runner/GoogleService-Info.plist"
             exit 1
           fi
+
+          if ! grep -q "GoogleService-Info.plist in Resources" ios/Runner.xcodeproj/project.pbxproj; then
+            echo "GoogleService-Info.plist is not in Copy Bundle Resources for Runner"
+            exit 1
+          fi
+
           echo "Firebase iOS config validation passed"
 
       - name: Patch google_fonts
@@ -93,7 +100,6 @@ jobs:
           sed -i '' 's/^const _fontStyleToFilenameStyleParts = {$/final _fontStyleToFilenameStyleParts = {/' "$VARIANT_FILE"
           echo "google_fonts patched"
 
-      # 🔐 Import iOS signing certificate and provisioning profile
       - name: Import iOS Certificate & Provisioning Profile
         env:
           IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
@@ -111,6 +117,7 @@ jobs:
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+
           security import "$CERT_PATH" -P "$IOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
           security list-keychain -d user -s "$KEYCHAIN_PATH"
           security default-keychain -s "$KEYCHAIN_PATH"
