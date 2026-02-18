@@ -89,6 +89,13 @@ jobs:
             exit 1
           fi
 
+          # Validate plist format
+          if ! plutil -lint ios/Runner/GoogleService-Info.plist > /dev/null 2>&1; then
+            echo "Error: GoogleService-Info.plist is not a valid plist file"
+            plutil -lint ios/Runner/GoogleService-Info.plist
+            exit 1
+          fi
+
           echo "Firebase iOS config validation passed"
 
       - name: Patch google_fonts
