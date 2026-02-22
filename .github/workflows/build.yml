@@ -72,7 +72,7 @@ jobs:
       - name: Upload to Google Play
         uses: r0adkll/upload-google-play@v1
         with:
-          serviceAccountJsonRaw: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          serviceAccountJsonPlainText: ${{ secrets.ANDROID_SERVICE_ACCOUNT }}
           packageName: com.hidavo.frequencygenerator
           releaseFiles: build/app/outputs/bundle/release/*.aab
           track: internal
@@ -337,9 +337,9 @@ jobs:
         uses: apple-actions/upload-testflight-build@v1
         with:
           app-path: ${{ env.IPA_PATH }}
-          issuer-id: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-          api-key-id: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          api-key-content: ${{ secrets.APP_STORE_CONNECT_KEY_CONTENT }}
+          issuer-id: ${{ secrets.IOS_APP_STORE_ISSUER_ID }}
+          api-key-id: ${{ secrets.IOS_APP_STORE_KEY_ID }}
+          api-private-key: ${{ secrets.IOS_API_STORE_KEY_BASE64 }}
 
       - name: Cleanup
         if: always()
