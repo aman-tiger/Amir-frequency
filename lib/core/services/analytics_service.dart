@@ -10,7 +10,9 @@ class AnalyticsService extends GetxService {
 
   Future<AnalyticsService> init() async {
     _firebaseAnalytics = FirebaseAnalytics.instance;
-    _amplitude = Amplitude(Configuration(apiKey: 'PLACEHOLDER_AMPLITUDE_KEY'));
+    _amplitude = Amplitude(
+      Configuration(apiKey: '309b81a00acd02121c8190c7a230e212'),
+    );
     return this;
   }
 

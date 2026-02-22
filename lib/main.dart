@@ -9,8 +9,12 @@ import 'features/onboarding/views/onboarding_screen.dart';
 import 'features/subscription/views/paywall_screen.dart';
 import 'features/home/views/main_shell.dart';
 import 'features/settings/views/support_screen.dart';
+import 'core/services/analytics_service.dart';
 
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,6 +22,17 @@ void main() async {
   // Initialize Firebase
   try {
     await Firebase.initializeApp();
+
+    // Pass after initialization to catch errors from the framework itself
+    FlutterError.onError = (errorDetails) {
+      FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
+    };
+
+    // Pass errors from the underlying platform
+    PlatformDispatcher.instance.onError = (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      return true;
+    };
   } catch (e) {
     debugPrint('Firebase initialization error: $e');
   }
@@ -35,15 +50,26 @@ void main() async {
 
     Get.put(AudioService());
     await Get.putAsync(() => QonversionService().init());
+    await Get.putAsync(() => AnalyticsService().init());
 
     initialRoute = _determineInitialRoute(storageService);
   } catch (e) {
     debugPrint('Initialization error: $e');
     Get.put(StorageService());
     Get.put(AudioService());
+    Get.put(AnalyticsService());
   }
 
   runApp(MyApp(initialRoute: initialRoute));
+
+  // Test Amplitude & Firebase Analytics connection
+  Get.find<AnalyticsService>().logEvent(
+    'app_start_test',
+    parameters: {
+      'platform': GetPlatform.isAndroid ? 'android' : 'ios',
+      'time': DateTime.now().toIso8601String(),
+    },
+  );
 }
 
 String _determineInitialRoute(StorageService storage) {
@@ -89,6 +115,9 @@ class MyApp extends StatelessWidget {
         GetPage(name: '/paywall', page: () => const PaywallScreen()),
         GetPage(name: '/main', page: () => const MainShell()),
         GetPage(name: '/support', page: () => const SupportScreen()),
+      ],
+      navigatorObservers: [
+        FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance),
       ],
     );
   }
