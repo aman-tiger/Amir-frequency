@@ -26,7 +26,7 @@ class SubscriptionPlan {
 }
 
 class PaywallController extends GetxController {
-  final RxInt selectedPlan = 2.obs; // Default to Yearly
+  final RxInt selectedPlan = 2.obs; // Default to Yearly (index 2 of 3)
   final RxBool isProcessing = false.obs;
   final RxList<SubscriptionPlan> uiPlans = <SubscriptionPlan>[].obs;
   final RxList<QProduct> products = <QProduct>[].obs;
@@ -41,36 +41,31 @@ class PaywallController extends GetxController {
   }
 
   void _initUiPlans() {
+    // IDs must match Qonversion dashboard product IDs exactly.
+    // Entitlement: 'premium' | Products: weekly_premium, monthly_premium, year_premium
     uiPlans.value = [
       SubscriptionPlan(
         id: 'weekly_premium',
-        storeId: '3847587345',
-        name: 'Weekly Premium',
+        storeId: 'weekly_premium',
+        name: 'Weekly',
         price: '\$5.99',
         subtitle: 'Billed weekly',
       ),
       SubscriptionPlan(
         id: 'monthly_premium',
-        storeId: '7634587638',
-        name: 'Monthly Premium',
-        price: '\$9.99',
+        storeId: 'monthly_premium',
+        name: 'Monthly',
+        price: '\$6.99',
         subtitle: 'Billed monthly',
       ),
       SubscriptionPlan(
         id: 'year_premium',
-        storeId: '7634587657',
-        name: 'Yearly Premium',
+        storeId: 'year_premium',
+        name: 'Yearly',
         price: '\$39.99',
-        subtitle: 'Best value',
+        subtitle: 'Best value · \$3.33/mo',
         isPopular: true,
         discount: 'Save 65%',
-      ),
-      SubscriptionPlan(
-        id: 'lifetime_premium',
-        storeId: '7634587098',
-        name: 'Lifetime Premium',
-        price: '\$159.99',
-        subtitle: 'One-time payment',
       ),
     ];
   }
@@ -78,19 +73,15 @@ class PaywallController extends GetxController {
   Future<void> loadOfferings() async {
     isProcessing.value = true;
     try {
-      final offerings = await _qonversionService.getOfferings();
-      if (offerings != null && offerings.main != null) {
-        products.value = offerings.main!.products;
+      final offering = await _qonversionService.getOfferings();
+      if (offering != null) {
+        products.value = offering.products;
 
-        // Link real products to UI plans
+        // Link real products to UI plans by Qonversion ID, then storeId
         for (var plan in uiPlans) {
-          try {
-            plan.product = products.firstWhere(
-              (p) => p.qonversionId == plan.id || p.storeId == plan.storeId,
-            );
-          } catch (_) {
-            // Product not found in dashboard yet
-          }
+          plan.product =
+              offering.productForIdentifier(plan.id) ??
+              products.firstWhereOrNull((p) => p.storeId == plan.storeId);
         }
         uiPlans.refresh();
       }

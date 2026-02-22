@@ -125,8 +125,46 @@ class PaywallScreen extends StatelessWidget {
 
   Widget _buildSubscriptionOptions(PaywallController controller) {
     return Obx(() {
+      if (controller.isProcessing.value && controller.uiPlans.isEmpty) {
+        return const SizedBox(
+          height: 160,
+          child: Center(child: CircularProgressIndicator()),
+        );
+      }
+
       if (controller.uiPlans.isEmpty) {
-        return const Center(child: CircularProgressIndicator());
+        return SizedBox(
+          height: 160,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.wifi_off,
+                  color: AppColors.textSecondary,
+                  size: 36,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Could not load plans. Check your connection.',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: controller.loadOfferings,
+                  child: Text(
+                    'Retry',
+                    style: TextStyle(color: AppColors.primary),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
       }
 
       return Column(

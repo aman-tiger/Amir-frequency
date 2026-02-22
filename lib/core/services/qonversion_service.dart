@@ -5,7 +5,7 @@ import 'storage_service.dart';
 
 class QonversionService extends GetxService {
   static const String _projectKey =
-      'k-GBNKoiVRKnP6tgTv2TLZPzCov_fVRh'; // Replace with your real key
+      'R1ffTLoQqb-f0LKsbzipYtvql31Is0uh'; // Replace with your real key
 
   Future<QonversionService> init() async {
     try {
@@ -28,17 +28,22 @@ class QonversionService extends GetxService {
           .checkEntitlements();
       final storage = Get.find<StorageService>();
 
-      // Check for active entitlement (adjust name to match your Qonversion dashboard)
-      final premium = entitlements.values.any((e) => e.isActive);
-      await storage.setSubscriptionStatus(premium);
+      // Check for the 'premium' entitlement specifically
+      final premiumEntitlement = entitlements['premium'];
+      final isPremium = premiumEntitlement?.isActive ?? false;
+      await storage.setSubscriptionStatus(isPremium);
     } catch (e) {
       debugPrint('Error checking entitlements: $e');
     }
   }
 
-  Future<QOfferings?> getOfferings() async {
+  static const String _offeringId = 'premium_offering';
+
+  Future<QOffering?> getOfferings() async {
     try {
-      return await Qonversion.getSharedInstance().offerings();
+      final offerings = await Qonversion.getSharedInstance().offerings();
+      // Look up by our offering ID, fall back to the 'main' tagged offering
+      return offerings.offeringForIdentifier(_offeringId) ?? offerings.main;
     } catch (e) {
       debugPrint('Error fetching offerings: $e');
       return null;
@@ -50,7 +55,7 @@ class QonversionService extends GetxService {
       final entitlements = await Qonversion.getSharedInstance().purchase(
         QPurchaseModel(product.qonversionId),
       );
-      final isPremium = entitlements.values.any((e) => e.isActive);
+      final isPremium = entitlements['premium']?.isActive ?? false;
 
       if (isPremium) {
         final storage = Get.find<StorageService>();
@@ -67,7 +72,7 @@ class QonversionService extends GetxService {
   Future<bool> restorePurchases() async {
     try {
       final entitlements = await Qonversion.getSharedInstance().restore();
-      final isPremium = entitlements.values.any((e) => e.isActive);
+      final isPremium = entitlements['premium']?.isActive ?? false;
 
       final storage = Get.find<StorageService>();
       await storage.setSubscriptionStatus(isPremium);
