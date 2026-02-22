@@ -193,21 +193,23 @@ jobs:
 
           cp "$VARIANT_FILE" "$VARIANT_FILE.backup"
 
-          sed -i '' 's/^const _fontWeightToFilenameWeightParts = {$/final _fontWeightToFilenameWeightParts = {/' "$VARIANT_FILE"
-          sed -i '' 's/^const _fontStyleToFilenameStyleParts = {$/final _fontStyleToFilenameStyleParts = {/' "$VARIANT_FILE"
+          # Use more flexible sed patterns without strict start/end anchors to avoid whitespace/line-ending issues
+          sed -i '' 's/const _fontWeightToFilenameWeightParts = {/final _fontWeightToFilenameWeightParts = {/' "$VARIANT_FILE"
+          sed -i '' 's/const _fontStyleToFilenameStyleParts = {/final _fontStyleToFilenameStyleParts = {/' "$VARIANT_FILE"
 
-          if grep -q "^final _fontWeightToFilenameWeightParts = {" "$VARIANT_FILE"; then
+          if grep -q "final _fontWeightToFilenameWeightParts = {" "$VARIANT_FILE"; then
             echo "Successfully patched _fontWeightToFilenameWeightParts"
           else
             echo "Failed to patch _fontWeightToFilenameWeightParts"
-            sed -n '148,152p' "$VARIANT_FILE"
+            echo "Searching for the variable in the file..."
+            grep -n "_fontWeightToFilenameWeightParts" "$VARIANT_FILE" || echo "Variable not found at all."
             exit 1
           fi
 
-          if grep -q "^final _fontStyleToFilenameStyleParts = {" "$VARIANT_FILE"; then
+          if grep -q "final _fontStyleToFilenameStyleParts = {" "$VARIANT_FILE"; then
             echo "Successfully patched _fontStyleToFilenameStyleParts"
           else
-            echo "Warning: _fontStyleToFilenameStyleParts not found (may not exist in this version)"
+            echo "Warning: _fontStyleToFilenameStyleParts not found or patch failed (may not exist in this version)"
           fi
 
           echo "google_fonts patching completed"
