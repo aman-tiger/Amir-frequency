@@ -69,6 +69,15 @@ jobs:
           name: android-release-aab
           path: build/app/outputs/bundle/release/*.aab
 
+      - name: Upload to Google Play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonRaw: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.hidavo.frequencygenerator
+          releaseFiles: build/app/outputs/bundle/release/*.aab
+          track: internal
+          status: completed
+
   ios:
     name: Build iOS IPA
     runs-on: macos-26
@@ -315,6 +324,7 @@ jobs:
           fi
           echo "IPA found: $IPA_PATH"
           ls -la "$IPA_PATH"
+          echo "IPA_PATH=$IPA_PATH" >> $GITHUB_ENV
 
       - name: Upload IPA as artifact
         uses: actions/upload-artifact@v4
@@ -322,6 +332,14 @@ jobs:
           name: ios-release-ipa
           path: build/ios/ipa/*.ipa
           retention-days: 30
+
+      - name: Upload to TestFlight
+        uses: apple-actions/upload-testflight-build@v1
+        with:
+          app-path: ${{ env.IPA_PATH }}
+          issuer-id: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          api-key-id: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          api-key-content: ${{ secrets.APP_STORE_CONNECT_KEY_CONTENT }}
 
       - name: Cleanup
         if: always()
