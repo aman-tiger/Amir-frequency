@@ -57,7 +57,7 @@ jobs:
           echo "google-services.json injected successfully (size: $FILE_SIZE bytes)"
 
       - name: Build Android AAB
-        run: flutter build appbundle --release
+        run: flutter build appbundle --release --build-number=${{ github.run_number }}
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
