@@ -193,23 +193,28 @@ jobs:
 
           cp "$VARIANT_FILE" "$VARIANT_FILE.backup"
 
-          # Use more flexible sed patterns without strict start/end anchors to avoid whitespace/line-ending issues
-          sed -i '' 's/const _fontWeightToFilenameWeightParts = {/final _fontWeightToFilenameWeightParts = {/' "$VARIANT_FILE"
-          sed -i '' 's/const _fontStyleToFilenameStyleParts = {/final _fontStyleToFilenameStyleParts = {/' "$VARIANT_FILE"
+          # Replace 'const' with 'final' regardless of type declaration presence or same-line brace
+          # We handle cases like:
+          # const _var = {
+          # const Map<K, V> _var = {
+          # const Map<K, V> _var = 
+          sed -i '' 's/const \(.*\) _fontWeightToFilenameWeightParts/final \1 _fontWeightToFilenameWeightParts/' "$VARIANT_FILE"
+          sed -i '' 's/const \(.*\) _fontStyleToFilenameStyleParts/final \1 _fontStyleToFilenameStyleParts/' "$VARIANT_FILE"
 
-          if grep -q "final _fontWeightToFilenameWeightParts = {" "$VARIANT_FILE"; then
-            echo "Successfully patched _fontWeightToFilenameWeightParts"
+          # Verify that they are now 'final'
+          if grep -qE "final .*_fontWeightToFilenameWeightParts" "$VARIANT_FILE"; then
+            echo "Successfully verified _fontWeightToFilenameWeightParts is final"
           else
-            echo "Failed to patch _fontWeightToFilenameWeightParts"
-            echo "Searching for the variable in the file..."
-            grep -n "_fontWeightToFilenameWeightParts" "$VARIANT_FILE" || echo "Variable not found at all."
+            echo "Failed to verify _fontWeightToFilenameWeightParts is final"
+            echo "Current content of declaration line:"
+            grep "_fontWeightToFilenameWeightParts" "$VARIANT_FILE" | grep "="
             exit 1
           fi
 
-          if grep -q "final _fontStyleToFilenameStyleParts = {" "$VARIANT_FILE"; then
-            echo "Successfully patched _fontStyleToFilenameStyleParts"
+          if grep -qE "final .*_fontStyleToFilenameStyleParts" "$VARIANT_FILE"; then
+            echo "Successfully verified _fontStyleToFilenameStyleParts is final"
           else
-            echo "Warning: _fontStyleToFilenameStyleParts not found or patch failed (may not exist in this version)"
+            echo "Warning: _fontStyleToFilenameStyleParts not found or patch failed"
           fi
 
           echo "google_fonts patching completed"
