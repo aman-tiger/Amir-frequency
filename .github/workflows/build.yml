@@ -33,6 +33,29 @@ jobs:
       - name: Decode Android Keystore
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/key.jks
 
+      - name: Inject google-services.json
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "Error: GOOGLE_SERVICES_JSON_BASE64 secret is not set or is empty"
+            echo "Please add the GOOGLE_SERVICES_JSON_BASE64 secret to your GitHub repository secrets"
+            exit 1
+          fi
+          echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+
+          if [ ! -f android/app/google-services.json ]; then
+            echo "Error: Failed to create google-services.json file"
+            exit 1
+          fi
+
+          FILE_SIZE=$(wc -c < android/app/google-services.json)
+          if [ "$FILE_SIZE" -eq 0 ]; then
+            echo "Error: google-services.json file is empty"
+            exit 1
+          fi
+          echo "google-services.json injected successfully (size: $FILE_SIZE bytes)"
+
       - name: Build Android AAB
         run: flutter build appbundle --release
         env:
