@@ -75,7 +75,7 @@ jobs:
           packageName: com.hidavo.frequencygenerator
           releaseFiles: build/app/outputs/bundle/release/*.aab
           track: internal
-          status: completed
+          status: draft
 
   ios:
     name: Build iOS IPA (Release)
