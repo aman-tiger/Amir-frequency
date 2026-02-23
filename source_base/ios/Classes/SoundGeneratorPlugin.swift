@@ -8,10 +8,14 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
   var sampleRate: Double = 44100
   var isPlaying: Bool = false
   
-  var carrierFrequency: Double = 200.0
-  var binauralFrequency: Double = 10.0
-  var volume: Double = 0.5
-  var waveType: String = "SINUSOIDAL"
+  var targetCarrierFrequency: Double = 200.0
+  var currentCarrierFrequency: Double = 200.0
+  var targetBinauralFrequency: Double = 10.0
+  var currentBinauralFrequency: Double = 10.0
+  var targetVolume: Double = 0.5
+  var currentVolume: Double = 0.0
+  var smoothingFactor: Double = 0.005
+  var isStopping: Bool = false
   
   var audioEngine: AVAudioEngine?
   var playerNode: AVAudioPlayerNode?
@@ -56,7 +60,7 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
     }
   }
   
-  func generateSample(phase: Double) -> Float {
+  func generateSample(phase: Double, vol: Double) -> Float {
     var value: Double
     switch waveType {
     case "SQUAREWAVE":
@@ -68,7 +72,7 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
     default:
       value = sin(phase)
     }
-    return Float(value * volume * 1.0)
+    return Float(value * vol)
   }
   
   func startBinauralPlayback() {
@@ -79,6 +83,8 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
     }
     
     isPlaying = true
+    isStopping = false
+    currentVolume = 0.0
     onChangeIsPlaying?.sendEvent(event: true)
     
     let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)!
@@ -86,6 +92,8 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
     
     leftPhase = 0
     rightPhase = 0
+    currentCarrierFrequency = targetCarrierFrequency
+    currentBinauralFrequency = targetBinauralFrequency
     
     func scheduleBuffer() {
       guard self.isPlaying else { return }
@@ -96,15 +104,31 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
       let leftChannel = buffer.floatChannelData?[0]
       let rightChannel = buffer.floatChannelData?[1]
       
-      let leftFreq = self.carrierFrequency
-      let rightFreq = self.carrierFrequency + self.binauralFrequency
-      
-      let leftPhaseIncrement = 2.0 * .pi * leftFreq / self.sampleRate
-      let rightPhaseIncrement = 2.0 * .pi * rightFreq / self.sampleRate
-      
       for i in 0..<Int(bufferSize) {
-        leftChannel?[i] = self.generateSample(phase: self.leftPhase)
-        rightChannel?[i] = self.generateSample(phase: self.rightPhase)
+        if self.isStopping {
+            self.currentVolume += (0.0 - self.currentVolume) * (self.smoothingFactor * 2.0)
+            if self.currentVolume < 0.001 {
+                self.isPlaying = false
+                self.isStopping = false
+                self.playerNode?.stop()
+                self.onChangeIsPlaying?.sendEvent(event: false)
+                return
+            }
+        } else {
+            self.currentVolume += (self.targetVolume - self.currentVolume) * self.smoothingFactor
+        }
+        
+        self.currentCarrierFrequency += (self.targetCarrierFrequency - self.currentCarrierFrequency) * self.smoothingFactor
+        self.currentBinauralFrequency += (self.targetBinauralFrequency - self.currentBinauralFrequency) * self.smoothingFactor
+        
+        let leftFreq = self.currentCarrierFrequency
+        let rightFreq = self.currentCarrierFrequency + self.currentBinauralFrequency
+        
+        let leftPhaseIncrement = 2.0 * .pi * leftFreq / self.sampleRate
+        let rightPhaseIncrement = 2.0 * .pi * rightFreq / self.sampleRate
+        
+        leftChannel?[i] = self.generateSample(phase: self.leftPhase, vol: self.currentVolume)
+        rightChannel?[i] = self.generateSample(phase: self.rightPhase, vol: self.currentVolume)
         
         self.leftPhase += leftPhaseIncrement
         self.rightPhase += rightPhaseIncrement
@@ -125,9 +149,7 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
   }
   
   func stopPlayback() {
-    isPlaying = false
-    playerNode?.stop()
-    onChangeIsPlaying?.sendEvent(event: false)
+    isStopping = true
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -138,7 +160,8 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
       setupAudioEngine()
       result(true)
     case "release":
-      stopPlayback()
+      isPlaying = false
+      playerNode?.stop()
       audioEngine?.stop()
       result(nil)
     case "play":
@@ -148,24 +171,24 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
       stopPlayback()
       result(nil)
     case "dB":
-      if volume >= 0.000001 {
-        result(20.0 * log10(volume))
+      if targetVolume >= 0.000001 {
+        result(20.0 * log10(targetVolume))
       } else {
         result(-120.0)
       }
     case "volume":
-      result(volume)
+      result(targetVolume)
     case "isPlaying":
       result(isPlaying)
     case "setAutoUpdateOneCycleSample":
       result(nil)
     case "setFrequency":
       let args = call.arguments as! [String: Any]
-      carrierFrequency = args["frequency"] as! Double
+      targetCarrierFrequency = args["frequency"] as! Double
       result(nil)
     case "setBinauralFrequency":
       let args = call.arguments as! [String: Any]
-      binauralFrequency = args["binauralFrequency"] as! Double
+      targetBinauralFrequency = args["binauralFrequency"] as! Double
       result(nil)
     case "setWaveform":
       let args = call.arguments as! [String: Any]
@@ -175,12 +198,12 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
       result(nil)
     case "setVolume":
       let args = call.arguments as! [String: Any]
-      volume = max(0, min(1, args["volume"] as! Double))
+      targetVolume = max(0, min(1, args["volume"] as! Double))
       result(nil)
     case "setDecibel":
       let args = call.arguments as! [String: Any]
       let dB = max(-120, min(0, args["dB"] as! Double))
-      volume = pow(10.0, dB / 20.0)
+      targetVolume = pow(10.0, dB / 20.0)
       result(nil)
     case "getSampleRate":
       result(Int(sampleRate))

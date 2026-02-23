@@ -54,6 +54,10 @@ android {
     }
 }
 
+dependencies {
+    implementation("com.google.android.gms:play-services-appset:16.0.2")
+}
+
 flutter {
     source = "../.."
 }

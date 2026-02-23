@@ -24,10 +24,16 @@ public class SoundGenerator {
     private float rightVolume = 1, leftVolume = 1, volume = 1, dB = -20;
     private boolean cleanStart = false;
     
-    private float carrierFrequency = 200f;
-    private float binauralFrequency = 10f;
+    private float targetCarrierFrequency = 200f;
+    private float currentCarrierFrequency = 200f;
+    private float targetBinauralFrequency = 10f;
+    private float currentBinauralFrequency = 10f;
+    private float targetVolume = 1f;
+    private float currentVolume = 0f;
+    
     private float leftPhase = 0;
     private float rightPhase = 0;
+    private float smoothingFactor = 0.005f; // Adjust for faster/slower transitions
 
     public void setCleanStart(boolean cleanStart) {
         this.cleanStart = cleanStart;
@@ -48,29 +54,32 @@ public class SoundGenerator {
     }
 
     public void setFrequency(float v) {
-        this.carrierFrequency = v;
+        this.targetCarrierFrequency = v;
+        if (!isPlaying) {
+            this.currentCarrierFrequency = v;
+        }
     }
 
     public void setBinauralFrequency(float v) {
-        this.binauralFrequency = v;
+        this.targetBinauralFrequency = v;
+        if (!isPlaying) {
+            this.currentBinauralFrequency = v;
+        }
     }
 
     public float getFrequency() {
-        return carrierFrequency;
+        return targetCarrierFrequency;
     }
 
     public void setBalance(float balance) {
         balance = Math.max(-1, Math.min(1, balance));
         rightVolume = (balance >= 0) ? 1 : (balance == -1) ? 0 : (1 + balance);
         leftVolume = (balance <= 0) ? 1 : (balance == 1) ? 0 : (1 - balance);
-        if (audioTrack != null) {
-            audioTrack.setStereoVolume(leftVolume * volume, rightVolume * volume);
-        }
     }
 
     public void setVolume(float volume, boolean recalculateDecibel) {
         volume = Math.max(0, Math.min(1, volume));
-        this.volume = volume;
+        this.targetVolume = volume;
 
         if(recalculateDecibel) {
             if (volume >= 0.000001f) {
@@ -79,14 +88,10 @@ public class SoundGenerator {
                 this.dB = -120f;
             }
         }
-
-        if (audioTrack != null) {
-            audioTrack.setStereoVolume(leftVolume * volume, rightVolume * volume);
-        }
     }
 
     public float getVolume() {
-        return volume;
+        return targetVolume;
     }
 
     public void setDecibel(float dB) {
@@ -144,7 +149,7 @@ public class SoundGenerator {
         return isPlaying;
     }
 
-    private short generateSample(float phase) {
+    private short generateSample(float phase, float vol) {
         double value;
         switch (waveType) {
             case SQUAREWAVE:
@@ -161,7 +166,8 @@ public class SoundGenerator {
                 value = Math.sin(phase);
                 break;
         }
-        return (short) (Short.MAX_VALUE * value * 1.0f);
+        // Multiply by volume here for per-sample smoothing
+        return (short) (Short.MAX_VALUE * value * vol);
     }
 
     public void startPlayback() {
@@ -173,6 +179,9 @@ public class SoundGenerator {
             leftPhase = 0;
             rightPhase = 0;
         }
+        
+        // Start volume from 0 for fade-in
+        currentVolume = 0f;
 
         final float twoPi = (float) (2 * Math.PI);
         final int bufferSize = minSamplesSize;
@@ -187,15 +196,22 @@ public class SoundGenerator {
                 audioTrack.play();
                 
                 while (isPlaying) {
-                    float leftFreq = carrierFrequency;
-                    float rightFreq = carrierFrequency + binauralFrequency;
-                    
-                    float leftPhaseIncrement = twoPi * leftFreq / sampleRate;
-                    float rightPhaseIncrement = twoPi * rightFreq / sampleRate;
-                    
                     for (int i = 0; i < bufferSize; i++) {
-                        short leftSample = generateSample(leftPhase);
-                        short rightSample = generateSample(rightPhase);
+                        // Smoothly interpolate frequencies
+                        currentCarrierFrequency += (targetCarrierFrequency - currentCarrierFrequency) * smoothingFactor;
+                        currentBinauralFrequency += (targetBinauralFrequency - currentBinauralFrequency) * smoothingFactor;
+                        
+                        // Smoothly interpolate volume
+                        currentVolume += (targetVolume - currentVolume) * smoothingFactor;
+                        
+                        float leftFreq = currentCarrierFrequency;
+                        float rightFreq = currentCarrierFrequency + currentBinauralFrequency;
+                        
+                        float leftPhaseIncrement = twoPi * leftFreq / sampleRate;
+                        float rightPhaseIncrement = twoPi * rightFreq / sampleRate;
+                        
+                        short leftSample = generateSample(leftPhase, currentVolume * leftVolume);
+                        short rightSample = generateSample(rightPhase, currentVolume * rightVolume);
                         
                         stereoBuffer[i * 2] = leftSample;
                         stereoBuffer[i * 2 + 1] = rightSample;
@@ -209,6 +225,26 @@ public class SoundGenerator {
                     
                     audioTrack.write(stereoBuffer, 0, stereoBuffer.length);
                 }
+                
+                // Fade out before stopping
+                int fadeOutSamples = bufferSize;
+                short[] fadeOutBuffer = new short[fadeOutSamples * 2];
+                for (int i = 0; i < fadeOutSamples; i++) {
+                    currentVolume += (0 - currentVolume) * (smoothingFactor * 2); // Faster fade out
+                    
+                    float leftPhaseIncrement = twoPi * currentCarrierFrequency / sampleRate;
+                    float rightPhaseIncrement = twoPi * (currentCarrierFrequency + currentBinauralFrequency) / sampleRate;
+                    
+                    fadeOutBuffer[i * 2] = generateSample(leftPhase, currentVolume * leftVolume);
+                    fadeOutBuffer[i * 2 + 1] = generateSample(rightPhase, currentVolume * rightVolume);
+                    
+                    leftPhase += leftPhaseIncrement;
+                    rightPhase += rightPhaseIncrement;
+                    if (leftPhase > twoPi) leftPhase -= twoPi;
+                    if (rightPhase > twoPi) rightPhase -= twoPi;
+                }
+                audioTrack.write(fadeOutBuffer, 0, fadeOutBuffer.length);
+                audioTrack.stop();
             }
         });
 
