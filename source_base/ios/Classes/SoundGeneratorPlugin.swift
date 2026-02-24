@@ -16,6 +16,7 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
   var currentVolume: Double = 0.0
   var smoothingFactor: Double = 0.005
   var isStopping: Bool = false
+  var waveType: String = "SINE"
   
   var audioEngine: AVAudioEngine?
   var playerNode: AVAudioPlayerNode?
