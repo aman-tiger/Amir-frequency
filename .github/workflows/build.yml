@@ -76,11 +76,11 @@ jobs:
           packageName: com.hidavo.frequencygenerator
           releaseFiles: build/app/outputs/bundle/release/*.aab
           track: internal
-          status: draft
+          status: completed
 
   ios:
     name: Build iOS IPA
-    runs-on: macos-latest
+    runs-on: macos-26
 
     steps:
       - uses: actions/checkout@v4
