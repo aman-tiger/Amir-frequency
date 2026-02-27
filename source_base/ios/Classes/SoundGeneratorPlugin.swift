@@ -179,7 +179,6 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
       }
     }
   }
-  }
   
   func stopPlayback() {
     isStopping = true
