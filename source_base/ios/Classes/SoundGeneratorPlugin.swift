@@ -20,6 +20,8 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
   
   var audioEngine: AVAudioEngine?
   var playerNode: AVAudioPlayerNode?
+  var audioFormat: AVAudioFormat?
+  let bufferSize: AVAudioFrameCount = 4096
   var leftPhase: Double = 0
   var rightPhase: Double = 0
 
@@ -76,6 +78,7 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
     engine.attach(player)
     
     let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)!
+    self.audioFormat = format
     engine.connect(player, to: engine.mainMixerNode, format: format)
     
     do {
@@ -114,68 +117,68 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
     currentVolume = 0.0
     onChangeIsPlaying?.sendEvent(event: true)
     
-    let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)!
-    let bufferSize: AVAudioFrameCount = 4096
-    
     leftPhase = 0
     rightPhase = 0
     currentCarrierFrequency = targetCarrierFrequency
     currentBinauralFrequency = targetBinauralFrequency
     
-    func scheduleBuffer() {
-      guard self.isPlaying else { return }
-      
-      guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: bufferSize) else { return }
-      buffer.frameLength = bufferSize
-      
-      let leftChannel = buffer.floatChannelData?[0]
-      let rightChannel = buffer.floatChannelData?[1]
-      
-      for i in 0..<Int(bufferSize) {
-        if self.isStopping {
-            self.currentVolume += (0.0 - self.currentVolume) * (self.smoothingFactor * 2.0)
-            if self.currentVolume < 0.001 {
-                self.isPlaying = false
-                self.isStopping = false
-                self.playerNode?.stop()
-                self.onChangeIsPlaying?.sendEvent(event: false)
-                return
-            }
-        } else {
-            self.currentVolume += (self.targetVolume - self.currentVolume) * self.smoothingFactor
-        }
-        
-        self.currentCarrierFrequency += (self.targetCarrierFrequency - self.currentCarrierFrequency) * self.smoothingFactor
-        self.currentBinauralFrequency += (self.targetBinauralFrequency - self.currentBinauralFrequency) * self.smoothingFactor
-        
-        let leftFreq = self.currentCarrierFrequency
-        let rightFreq = self.currentCarrierFrequency + self.currentBinauralFrequency
-        
-        let leftPhaseIncrement = 2.0 * .pi * leftFreq / self.sampleRate
-        let rightPhaseIncrement = 2.0 * .pi * rightFreq / self.sampleRate
-        
-        leftChannel?[i] = self.generateSample(phase: self.leftPhase, vol: self.currentVolume)
-        rightChannel?[i] = self.generateSample(phase: self.rightPhase, vol: self.currentVolume)
-        
-        self.leftPhase += leftPhaseIncrement
-        self.rightPhase += rightPhaseIncrement
-        
-        if self.leftPhase > 2 * .pi { self.leftPhase -= 2 * .pi }
-        if self.rightPhase > 2 * .pi { self.rightPhase -= 2 * .pi }
-      }
-      
-      player.scheduleBuffer(buffer) { [weak self] in
-        DispatchQueue.main.async {
-          self?.scheduleBuffer()
-        }
-      }
-    }
-    
     if !engine.isRunning {
         try? engine.start()
     }
     player.play()
-    scheduleBuffer()
+    self.scheduleBuffer()
+  }
+
+  func scheduleBuffer() {
+    guard self.isPlaying,
+          let player = self.playerNode,
+          let format = self.audioFormat else { return }
+    
+    guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: bufferSize) else { return }
+    buffer.frameLength = bufferSize
+    
+    let leftChannel = buffer.floatChannelData?[0]
+    let rightChannel = buffer.floatChannelData?[1]
+    
+    for i in 0..<Int(bufferSize) {
+      if self.isStopping {
+        self.currentVolume += (0.0 - self.currentVolume) * (self.smoothingFactor * 2.0)
+        if self.currentVolume < 0.001 {
+          self.isPlaying = false
+          self.isStopping = false
+          self.playerNode?.stop()
+          self.onChangeIsPlaying?.sendEvent(event: false)
+          return
+        }
+      } else {
+        self.currentVolume += (self.targetVolume - self.currentVolume) * self.smoothingFactor
+      }
+      
+      self.currentCarrierFrequency += (self.targetCarrierFrequency - self.currentCarrierFrequency) * self.smoothingFactor
+      self.currentBinauralFrequency += (self.targetBinauralFrequency - self.currentBinauralFrequency) * self.smoothingFactor
+      
+      let leftFreq = self.currentCarrierFrequency
+      let rightFreq = self.currentCarrierFrequency + self.currentBinauralFrequency
+      
+      let leftPhaseIncrement = 2.0 * .pi * leftFreq / self.sampleRate
+      let rightPhaseIncrement = 2.0 * .pi * rightFreq / self.sampleRate
+      
+      leftChannel?[i] = self.generateSample(phase: self.leftPhase, vol: self.currentVolume)
+      rightChannel?[i] = self.generateSample(phase: self.rightPhase, vol: self.currentVolume)
+      
+      self.leftPhase += leftPhaseIncrement
+      self.rightPhase += rightPhaseIncrement
+      
+      if self.leftPhase > 2 * .pi { self.leftPhase -= 2 * .pi }
+      if self.rightPhase > 2 * .pi { self.rightPhase -= 2 * .pi }
+    }
+    
+    player.scheduleBuffer(buffer) { [weak self] in
+      DispatchQueue.main.async {
+        self?.scheduleBuffer()
+      }
+    }
+  }
   }
   
   func stopPlayback() {

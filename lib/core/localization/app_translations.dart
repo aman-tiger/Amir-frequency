@@ -655,6 +655,536 @@ class AppTranslations extends Translations {
       'error': 'エラー',
       'success': '成功',
     },
+    'pt_BR': {
+      // Navigation
+      'app_name': 'HertzGen',
+      'home': 'Início',
+      'favorites': 'Favoritos',
+      'player': 'Player',
+      'water': 'Água',
+      'pro': 'Pro',
+      'more': 'Mais',
+
+      // Home Screen
+      'sound_therapy': 'Terapia de Som',
+      'unlock_all_sounds': 'Desbloquear Todos os Sons',
+      'access_premium': 'Acesse frequências premium e recursos avançados.',
+      'try_free': 'Teste Grátis',
+
+      // Settings/Pro Screen
+      'settings': 'Pro e Assinatura',
+      'get_pro_access': 'Obter Acesso PRO',
+      'unlock_features':
+          'Desbloqueie todas as frequências, remova limites e acesse recursos premium.',
+      'upgrade_now': 'Atualizar Agora',
+      'premium_active': 'Premium Ativo',
+      'premium_access': 'Você tem acesso a todos os recursos premium',
+      'account': 'Conta',
+      'restore_purchases': 'Restaurar Compras',
+      'support': 'Suporte',
+      'rate_us': 'Avalie-nos',
+      'contact_support': 'Contatar Suporte',
+      'privacy_policy': 'Política de Privacidade',
+      'terms_of_service': 'Termos de Serviço',
+      'language': 'Idioma',
+      'select_language': 'Selecionar Idioma',
+      'language_changed': 'Idioma Alterado',
+      'language_set_to': 'Idioma do app definido para',
+
+      // Favorites
+      'no_favorites': 'Nenhum favorito ainda',
+
+      // Player
+      'sound_player': 'Reprodutor de Som',
+      'volume': 'Volume',
+      'timer': 'Temporizador',
+      'off': 'Desligado',
+      'minutes': 'min',
+
+      // Water Eject
+      'water_eject': 'Expulsar Água',
+      'water_eject_desc':
+          'Remova água dos seus alto-falantes usando pulsos de baixa frequência.',
+      'seconds': 'Segundos',
+      'cancel': 'Cancelar',
+
+      // Onboarding
+      'later': 'Depois',
+      'continue_btn': 'Continuar',
+      'get_started': 'Começar',
+      'under_18': 'Menos de 18',
+      'age_18_35': '18 - 35',
+      'age_36_55': '36 - 55',
+      'age_55_plus': '55+',
+      'speaker_cleaning': 'Limpeza de Alto-falante',
+      'restful_sleep': 'Sono Reparador',
+      'audio_testing': 'Teste de Áudio',
+      'research_purpose': 'Pesquisa',
+
+      // Paywall
+      'unlock_premium': 'Desbloquear Premium',
+      'paywall_subtitle': 'Experimente todo o potencial da terapia de som',
+      'access_all_frequencies': 'Acesse todas as frequências premium',
+      'enhanced_wellness': 'Ondas de bem-estar mental aprimoradas',
+      'unlimited_favorites': 'Favoritos ilimitados',
+      'offline_mode': 'Modo offline',
+      'free_trial': '7 dias de teste grátis',
+      'then_yearly': 'Depois R\$ 39,99/ano',
+      'free_price': 'R\$ 0,00',
+      'free_for_days': 'Grátis por 7 dias',
+      'monthly': 'Mensal',
+      'billed_monthly': 'Cobrado mensalmente',
+      'monthly_price': 'R\$ 2,00/mês',
+      'monthly_per_day': 'R\$ 0,07/dia',
+      'annual': 'Anual',
+      'best_value': 'Melhor valor - Economize 83%',
+      'annual_price': 'R\$ 39,99/ano',
+      'annual_per_day': 'R\$ 0,11/dia',
+      'start_free_trial': 'Iniciar Teste Grátis',
+      'popular': 'POPULAR',
+      'terms': 'Termos',
+      'privacy': 'Privacidade',
+      'restore': 'Restaurar',
+
+      // Home Screen Additional
+      'categories': 'Categorias',
+      'sounds': 'Sons',
+      'all': 'Todos',
+      'no_sounds': 'Nenhum som disponível',
+      'rating_coming_soon':
+          'O recurso de avaliação estará disponível em breve!',
+      'support_email': 'Envie-nos um e-mail para support@hertzgen.com',
+
+      // General
+      'coming_soon': 'Em breve',
+      'close': 'Fechar',
+      'error': 'Erro',
+      'success': 'Sucesso',
+    },
+    'es_MX': {
+      // Navigation
+      'app_name': 'HertzGen',
+      'home': 'Inicio',
+      'favorites': 'Favoritos',
+      'player': 'Reproductor',
+      'water': 'Agua',
+      'pro': 'Pro',
+      'more': 'Más',
+
+      // Home Screen
+      'sound_therapy': 'Terapia de Sonido',
+      'unlock_all_sounds': 'Desbloquear Todos los Sonidos',
+      'access_premium': 'Accede a frecuencias premium y funciones avanzadas.',
+      'try_free': 'Probar Gratis',
+
+      // Settings/Pro Screen
+      'settings': 'Pro y Suscripción',
+      'get_pro_access': 'Obtener Acceso PRO',
+      'unlock_features':
+          'Desbloquea todas las frecuencias, elimina límites y accede a funciones premium.',
+      'upgrade_now': 'Mejorar Ahora',
+      'premium_active': 'Premium Activo',
+      'premium_access': 'Tienes acceso a todas las funciones premium',
+      'account': 'Cuenta',
+      'restore_purchases': 'Restaurar Compras',
+      'support': 'Soporte',
+      'rate_us': 'Califícanos',
+      'contact_support': 'Contactar Soporte',
+      'privacy_policy': 'Política de Privacidad',
+      'terms_of_service': 'Términos de Servicio',
+      'language': 'Idioma',
+      'select_language': 'Seleccionar Idioma',
+      'language_changed': 'Idioma Cambiado',
+      'language_set_to': 'Idioma de la app configurado a',
+
+      // Favorites
+      'no_favorites': 'Sin favoritos aún',
+
+      // Player
+      'sound_player': 'Reproductor de Sonido',
+      'volume': 'Volumen',
+      'timer': 'Temporizador',
+      'off': 'Apagado',
+      'minutes': 'min',
+
+      // Water Eject
+      'water_eject': 'Expulsar Agua',
+      'water_eject_desc':
+          'Elimina el agua de tus altavoces usando pulsos de baja frecuencia.',
+      'seconds': 'Segundos',
+      'cancel': 'Cancelar',
+
+      // Onboarding
+      'later': 'Más tarde',
+      'continue_btn': 'Continuar',
+      'get_started': 'Comenzar',
+      'under_18': 'Menor de 18',
+      'age_18_35': '18 - 35',
+      'age_36_55': '36 - 55',
+      'age_55_plus': '55+',
+      'speaker_cleaning': 'Limpieza de Altavoces',
+      'restful_sleep': 'Sueño Reparador',
+      'audio_testing': 'Prueba de Audio',
+      'research_purpose': 'Propósito de Investigación',
+
+      // Paywall
+      'unlock_premium': 'Desbloquear Premium',
+      'paywall_subtitle':
+          'Experimenta el potencial completo de la terapia de sonido',
+      'access_all_frequencies': 'Accede a todas las frecuencias premium',
+      'enhanced_wellness': 'Ondas de bienestar mental mejoradas',
+      'unlimited_favorites': 'Favoritos ilimitados',
+      'offline_mode': 'Modo sin conexión',
+      'free_trial': 'Prueba Gratis de 7 Días',
+      'then_yearly': 'Luego \$39.99/año',
+      'free_price': '\$0.00',
+      'free_for_days': 'Gratis por 7 días',
+      'monthly': 'Mensual',
+      'billed_monthly': 'Facturado mensualmente',
+      'monthly_price': '\$2.00/mes',
+      'monthly_per_day': '\$0.07/día',
+      'annual': 'Anual',
+      'best_value': 'Mejor valor - Ahorra 83%',
+      'annual_price': '\$39.99/año',
+      'annual_per_day': '\$0.11/día',
+      'start_free_trial': 'Iniciar Prueba Gratis',
+      'popular': 'POPULAR',
+      'terms': 'Términos',
+      'privacy': 'Privacidad',
+      'restore': 'Restaurar',
+
+      // Home Screen Additional
+      'categories': 'Categorías',
+      'sounds': 'Sonidos',
+      'all': 'Todos',
+      'no_sounds': 'No hay sonidos disponibles',
+      'rating_coming_soon':
+          '¡La función de calificación estará disponible pronto!',
+      'support_email': 'Envíenos un correo a support@hertzgen.com',
+
+      // General
+      'coming_soon': 'Próximamente',
+      'close': 'Cerrar',
+      'error': 'Error',
+      'success': 'Éxito',
+    },
+    'ko_KR': {
+      // Navigation
+      'app_name': 'HertzGen',
+      'home': '홈',
+      'favorites': '즐겨찾기',
+      'player': '플레이어',
+      'water': '물 빼기',
+      'pro': '프로',
+      'more': '더 보기',
+
+      // Home Screen
+      'sound_therapy': '사운드 테라피',
+      'unlock_all_sounds': '모든 사운드 잠금 해제',
+      'access_premium': '프리미엄 주파수 및 고급 기능을 이용하세요.',
+      'try_free': '무료 체험',
+
+      // Settings/Pro Screen
+      'settings': '프로 및 구독',
+      'get_pro_access': '프로 액세스 권한 얻기',
+      'unlock_features': '모든 주파수 잠금 해제, 제한 제거 및 프리미엄 기능 액세스.',
+      'upgrade_now': '지금 업그레이드',
+      'premium_active': '프리미엄 활성화됨',
+      'premium_access': '모든 프리미엄 기능을 사용할 수 있습니다',
+      'account': '계정',
+      'restore_purchases': '구매 복원',
+      'support': '지원',
+      'rate_us': '평가하기',
+      'contact_support': '고객 지원 문의',
+      'privacy_policy': '개인정보 보호정책',
+      'terms_of_service': '서비스 약관',
+      'language': '언어',
+      'select_language': '언어 선택',
+      'language_changed': '언어 변경됨',
+      'language_set_to': '앱 언어가 다음으로 설정됨:',
+
+      // Favorites
+      'no_favorites': '즐겨찾기가 없습니다',
+
+      // Player
+      'sound_player': '사운드 플레이어',
+      'volume': '볼륨',
+      'timer': '타이머',
+      'off': '끄기',
+      'minutes': '분',
+
+      // Water Eject
+      'water_eject': '물 빼기',
+      'water_eject_desc': '저주파 펄스를 사용하여 스피커에서 물을 제거합니다.',
+      'seconds': '초',
+      'cancel': '취소',
+
+      // Onboarding
+      'later': '나중에',
+      'continue_btn': '계속',
+      'get_started': '시작하기',
+      'under_18': '18세 미만',
+      'age_18_35': '18 - 35세',
+      'age_36_55': '36 - 55세',
+      'age_55_plus': '55세 이상',
+      'speaker_cleaning': '스피커 청소',
+      'restful_sleep': '편안한 수면',
+      'audio_testing': '오디오 테스트',
+      'research_purpose': '연구 목적',
+
+      // Paywall
+      'unlock_premium': '프리미엄 잠금 해제',
+      'paywall_subtitle': '사운드 테라피의 모든 잠재력을 경험하세요',
+      'access_all_frequencies': '모든 프리미엄 주파수 액세스',
+      'enhanced_wellness': '강화된 정신 건강 파동',
+      'unlimited_favorites': '무제한 즐겨찾기',
+      'offline_mode': '오프라인 모드',
+      'free_trial': '7일 무료 체험',
+      'then_yearly': '그 후 ₩39,900/년',
+      'free_price': '₩0',
+      'free_for_days': '7일 동안 무료',
+      'monthly': '월간',
+      'billed_monthly': '매월 청구',
+      'monthly_price': '₩2,000/월',
+      'monthly_per_day': '₩70/일',
+      'annual': '연간',
+      'best_value': '최고의 가치 - 83% 절약',
+      'annual_price': '₩39,900/년',
+      'annual_per_day': '₩110/일',
+      'start_free_trial': '무료 체험 시작',
+      'popular': '인기',
+      'terms': '약관',
+      'privacy': '개인정보',
+      'restore': '복원',
+
+      // Home Screen Additional
+      'categories': '카테고리',
+      'sounds': '사운드',
+      'all': '전체',
+      'no_sounds': '사용 가능한 사운드가 없습니다',
+      'rating_coming_soon': '평가 기능이 곧 제공될 예정입니다!',
+      'support_email': 'support@hertzgen.com으로 이메일을 보내주세요',
+
+      // General
+      'coming_soon': '출시 예정',
+      'close': '닫기',
+      'error': '오류',
+      'success': '성공',
+    },
+    'it_IT': {
+      // Navigation
+      'app_name': 'HertzGen',
+      'home': 'Home',
+      'favorites': 'Preferiti',
+      'player': 'Lettore',
+      'water': 'Espulsione Acqua',
+      'pro': 'Pro',
+      'more': 'Altro',
+
+      // Home Screen
+      'sound_therapy': 'Terapia del Suono',
+      'unlock_all_sounds': 'Sblocca Tutti i Suoni',
+      'access_premium':
+          'Accedi alle frequenze premium e alle funzionalità avanzate.',
+      'try_free': 'Prova Gratis',
+
+      // Settings/Pro Screen
+      'settings': 'Pro e Abbonamento',
+      'get_pro_access': 'Ottieni Accesso PRO',
+      'unlock_features':
+          'Sblocca tutte le frequenze, rimuovi i limiti e accedi alle funzioni premium.',
+      'upgrade_now': 'Aggiorna Ora',
+      'premium_active': 'Premium Attivo',
+      'premium_access': 'Hai accesso a tutte le funzioni premium',
+      'account': 'Account',
+      'restore_purchases': 'Ripristina Acquisti',
+      'support': 'Supporto',
+      'rate_us': 'Valutaci',
+      'contact_support': 'Contatta il Supporto',
+      'privacy_policy': 'Informativa sulla Privacy',
+      'terms_of_service': 'Termini di Servizio',
+      'language': 'Lingua',
+      'select_language': 'Seleziona Lingua',
+      'language_changed': 'Lingua Cambiata',
+      'language_set_to': 'Lingua dell\'app impostata su',
+
+      // Favorites
+      'no_favorites': 'Ancora nessun preferito',
+
+      // Player
+      'sound_player': 'Lettore Audio',
+      'volume': 'Volume',
+      'timer': 'Timer',
+      'off': 'Off',
+      'minutes': 'min',
+
+      // Water Eject
+      'water_eject': 'Espulsione Acqua',
+      'water_eject_desc':
+          'Rimuovi l\'acqua dagli altoparlanti usando impulsi a bassa frequenza.',
+      'seconds': 'Secondi',
+      'cancel': 'Annulla',
+
+      // Onboarding
+      'later': 'Più tardi',
+      'continue_btn': 'Continua',
+      'get_started': 'Inizia',
+      'under_18': 'Sotto i 18',
+      'age_18_35': '18 - 35',
+      'age_36_55': '36 - 55',
+      'age_55_plus': '55+',
+      'speaker_cleaning': 'Pulizia Altoparlanti',
+      'restful_sleep': 'Sonno Riposante',
+      'audio_testing': 'Test Audio',
+      'research_purpose': 'Scopo di Ricerca',
+
+      // Paywall
+      'unlock_premium': 'Sblocca Premium',
+      'paywall_subtitle':
+          'Sperimenta il pieno potenziale della terapia del suono',
+      'access_all_frequencies': 'Accedi a tutte le frequenze premium',
+      'enhanced_wellness': 'Onde di benessere mentale potenziate',
+      'unlimited_favorites': 'Preferiti illimitati',
+      'offline_mode': 'Modalità offline',
+      'free_trial': '7 giorni di prova gratuita',
+      'then_yearly': 'Poi 39,99€/anno',
+      'free_price': '0,00€',
+      'free_for_days': 'Gratis per 7 giorni',
+      'monthly': 'Mensile',
+      'billed_monthly': 'Fatturato mensilmente',
+      'monthly_price': '2,00€/mese',
+      'monthly_per_day': '0,07€/giorno',
+      'annual': 'Annuale',
+      'best_value': 'Miglior valore - Risparmia l\'83%',
+      'annual_price': '39,99€/anno',
+      'annual_per_day': '0,11€/giorno',
+      'start_free_trial': 'Inizia Prova Gratuita',
+      'popular': 'POPOLARE',
+      'terms': 'Termini',
+      'privacy': 'Privacy',
+      'restore': 'Ripristina',
+
+      // Home Screen Additional
+      'categories': 'Categorie',
+      'sounds': 'Suoni',
+      'all': 'Tutti',
+      'no_sounds': 'Nessun suono disponibile',
+      'rating_coming_soon':
+          'La funzione di valutazione sarà disponibile a breve!',
+      'support_email': 'Inviaci un\'email a support@hertzgen.com',
+
+      // General
+      'coming_soon': 'Prossimamente',
+      'close': 'Chiudi',
+      'error': 'Errore',
+      'success': 'Successo',
+    },
+    'tr_TR': {
+      // Navigation
+      'app_name': 'HertzGen',
+      'home': 'Ana Sayfa',
+      'favorites': 'Favoriler',
+      'player': 'Oynatıcı',
+      'water': 'Su Çıkarma',
+      'pro': 'Pro',
+      'more': 'Daha Fazla',
+
+      // Home Screen
+      'sound_therapy': 'Ses Terapisi',
+      'unlock_all_sounds': 'Tüm Seslerin Kilidini Aç',
+      'access_premium': 'Premium frekanslara ve gelişmiş özelliklere erişin.',
+      'try_free': 'Ücretsiz Dene',
+
+      // Settings/Pro Screen
+      'settings': 'Pro ve Abonelik',
+      'get_pro_access': 'PRO Erişimi Al',
+      'unlock_features':
+          'Tüm frekansların kilidini açın, limitleri kaldırın ve premium özelliklere erişin.',
+      'upgrade_now': 'Şimdi Yükselt',
+      'premium_active': 'Premium Aktif',
+      'premium_access': 'Tüm premium özelliklere erişiminiz var',
+      'account': 'Hesap',
+      'restore_purchases': 'Satın Almaları Geri Yükle',
+      'support': 'Destek',
+      'rate_us': 'Bizi Değerlendirin',
+      'contact_support': 'Destekle İletişime Geç',
+      'privacy_policy': 'Gizlilik Politikası',
+      'terms_of_service': 'Kullanım Koşulları',
+      'language': 'Dil',
+      'select_language': 'Dil Seçin',
+      'language_changed': 'Dil Değiştirildi',
+      'language_set_to': 'Uygulama dili şu şekilde ayarlandı:',
+
+      // Favorites
+      'no_favorites': 'Henüz favori yok',
+
+      // Player
+      'sound_player': 'Ses Oynatıcı',
+      'volume': 'Ses Seviyesi',
+      'timer': 'Zamanlayıcı',
+      'off': 'Kapalı',
+      'minutes': 'dk',
+
+      // Water Eject
+      'water_eject': 'Su Çıkarma',
+      'water_eject_desc':
+          'Düşük frekanslı darbeler kullanarak hoparlörlerinizdeki suyu çıkarın.',
+      'seconds': 'Saniye',
+      'cancel': 'İptal',
+
+      // Onboarding
+      'later': 'Sonra',
+      'continue_btn': 'Devam Et',
+      'get_started': 'Başla',
+      'under_18': '18 Yaş Altı',
+      'age_18_35': '18 - 35',
+      'age_36_55': '36 - 55',
+      'age_55_plus': '55+',
+      'speaker_cleaning': 'Hoparlör Temizliği',
+      'restful_sleep': 'Rahat Uyku',
+      'audio_testing': 'Ses Testi',
+      'research_purpose': 'Araştırma Amacı',
+
+      // Paywall
+      'unlock_premium': 'Premium Kilidini Aç',
+      'paywall_subtitle': 'Ses terapisinin tüm potansiyelini deneyimleyin',
+      'access_all_frequencies': 'Tüm premium frekanslara erişin',
+      'enhanced_wellness': 'Gelişmiş zihinsel iyilik hali dalgaları',
+      'unlimited_favorites': 'Sınırsız favori',
+      'offline_mode': 'Çevrimdışı mod',
+      'free_trial': '7 Günlük Ücretsiz Deneme',
+      'then_yearly': 'Sonra ₺349,99/yıl',
+      'free_price': '₺0,00',
+      'free_for_days': '7 gün boyunca ücretsiz',
+      'monthly': 'Aylık',
+      'billed_monthly': 'Aylık faturalandırılır',
+      'monthly_price': '₺19,99/ay',
+      'monthly_per_day': '₺0,67/gün',
+      'annual': 'Yıllık',
+      'best_value': 'En iyi değer - %83 Tasarruf Et',
+      'annual_price': '₺349,99/yıl',
+      'annual_per_day': '₺0,96/gün',
+      'start_free_trial': 'Ücretsiz Denemeyi Başlat',
+      'popular': 'POPÜLER',
+      'terms': 'Koşullar',
+      'privacy': 'Gizlilik',
+      'restore': 'Geri Yükle',
+
+      // Home Screen Additional
+      'categories': 'Kategoriler',
+      'sounds': 'Sesler',
+      'all': 'Tümü',
+      'no_sounds': 'Ses bulunamadı',
+      'rating_coming_soon':
+          'Değerlendirme özelliği yakında kullanıma sunulacak!',
+      'support_email': 'Lütfen support@hertzgen.com adresine e-posta gönderin',
+
+      // General
+      'coming_soon': 'Yakında',
+      'close': 'Kapat',
+      'error': 'Hata',
+      'success': 'Başarılı',
+    },
   };
 }
 
@@ -674,8 +1204,13 @@ class SupportedLanguages {
   static const List<LanguageOption> languages = [
     LanguageOption(name: 'English', code: 'en', countryCode: 'US'),
     LanguageOption(name: 'Español', code: 'es', countryCode: 'ES'),
+    LanguageOption(name: 'Español (México)', code: 'es', countryCode: 'MX'),
+    LanguageOption(name: 'Português (Brasil)', code: 'pt', countryCode: 'BR'),
     LanguageOption(name: 'Français', code: 'fr', countryCode: 'FR'),
     LanguageOption(name: 'Deutsch', code: 'de', countryCode: 'DE'),
+    LanguageOption(name: 'Italiano', code: 'it', countryCode: 'IT'),
+    LanguageOption(name: 'Türkçe', code: 'tr', countryCode: 'TR'),
+    LanguageOption(name: '한국어', code: 'ko', countryCode: 'KR'),
     LanguageOption(name: '中文', code: 'zh', countryCode: 'CN'),
     LanguageOption(name: '日本語', code: 'ja', countryCode: 'JP'),
   ];

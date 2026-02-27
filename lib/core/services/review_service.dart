@@ -17,19 +17,22 @@ class ReviewService extends GetxService {
   /// On Android this calls the Play In-App Review API.
   ///
   /// The OS ultimately decides whether to show the dialog (e.g. it may be
-  /// rate-limited). If the platform is not supported we fall back silently.
+  /// rate-limited). Following the requirement, we do not redirect to the
+  /// external store listing if the native prompt is unavailable or already
+  /// shown recently.
   Future<void> requestReview() async {
     try {
       final bool available = await _inAppReview.isAvailable();
       if (available) {
+        debugPrint('ReviewService: Requesting native in-app review prompt.');
         await _inAppReview.requestReview();
       } else {
-        // Fallback: open the App Store / Play Store listing directly.
+        // We do NOT redirect to the store listing here to ensure the user
+        // stays within the app, as requested.
         debugPrint(
-          'ReviewService: in-app review not available, '
-          'opening store listing as fallback.',
+          'ReviewService: native in-app review not available or '
+          'quota reached. Skipping to avoid store redirection.',
         );
-        await _inAppReview.openStoreListing();
       }
     } catch (e) {
       debugPrint('ReviewService.requestReview error: $e');
