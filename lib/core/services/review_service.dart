@@ -27,12 +27,11 @@ class ReviewService extends GetxService {
         debugPrint('ReviewService: Requesting native in-app review prompt.');
         await _inAppReview.requestReview();
       } else {
-        // We do NOT redirect to the store listing here to ensure the user
-        // stays within the app, as requested.
         debugPrint(
-          'ReviewService: native in-app review not available or '
-          'quota reached. Skipping to avoid store redirection.',
+          'ReviewService: native in-app review not available. '
+          'Falling back to store listing.',
         );
+        await _inAppReview.openStoreListing();
       }
     } catch (e) {
       debugPrint('ReviewService.requestReview error: $e');
