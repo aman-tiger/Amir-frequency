@@ -1,5 +1,11 @@
 package io.github.mertguner.sound_generator;
 
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.os.IBinder;
+
 import androidx.annotation.NonNull;
 
 import io.flutter.embedding.engine.plugins.FlutterPlugin;
@@ -16,12 +22,30 @@ public class SoundGeneratorPlugin implements FlutterPlugin, MethodCallHandler {
     private MethodChannel channel;
     private EventChannel onChangeIsPlayingChannel;
     private EventChannel onOneCycleDataChannel;
-    private final SoundGenerator soundGenerator = new SoundGenerator();
     private isPlayingStreamHandler isPlayingHandler;
     private getOneCycleDataHandler oneCycleDataHandler;
+    
+    private SoundGeneratorService soundService;
+    private boolean isBound = false;
+    private Context context;
+
+    private final ServiceConnection connection = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder service) {
+            SoundGeneratorService.LocalBinder binder = (SoundGeneratorService.LocalBinder) service;
+            soundService = binder.getService();
+            isBound = true;
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            isBound = false;
+        }
+    };
 
     @Override
     public void onAttachedToEngine(@NonNull FlutterPluginBinding flutterPluginBinding) {
+        context = flutterPluginBinding.getApplicationContext();
         channel = new MethodChannel(flutterPluginBinding.getBinaryMessenger(), "sound_generator");
         channel.setMethodCallHandler(this);
 
@@ -33,84 +57,86 @@ public class SoundGeneratorPlugin implements FlutterPlugin, MethodCallHandler {
 
         onOneCycleDataChannel = new EventChannel(flutterPluginBinding.getBinaryMessenger(), getOneCycleDataHandler.NATIVE_CHANNEL_EVENT);
         onOneCycleDataChannel.setStreamHandler(oneCycleDataHandler);
+
+        Intent intent = new Intent(context, SoundGeneratorService.class);
+        context.startService(intent);
+        context.bindService(intent, connection, Context.BIND_AUTO_CREATE);
     }
 
     @Override
     public void onMethodCall(@NonNull MethodCall call, @NonNull Result result) {
+        if (!isBound || soundService == null) {
+            result.error("SERVICE_NOT_READY", "Sound generator service is not yet bound", null);
+            return;
+        }
+
         switch (call.method) {
-            case "getPlatformVersion":
-                result.success("Android " + android.os.Build.VERSION.RELEASE);
-                break;
             case "init":
                 int sampleRate = call.argument("sampleRate");
-                result.success(soundGenerator.init(sampleRate));
-                break;
-            case "release":
-                soundGenerator.release();
-                result.success(null);
+                result.success(soundService.init(sampleRate));
                 break;
             case "play":
-                soundGenerator.startPlayback();
+                soundService.startPlayback();
                 result.success(null);
                 break;
             case "stop":
-                soundGenerator.stopPlayback();
+                soundService.stopPlayback();
                 result.success(null);
                 break;
             case "isPlaying":
-                result.success(soundGenerator.isPlaying());
+                result.success(soundService.isPlaying());
                 break;
             case "dB":
-                result.success(soundGenerator.getDecibel());
+                result.success(soundService.getDecibel());
                 break;
             case "volume":
-                result.success(soundGenerator.getVolume());
-                break;
-            case "setAutoUpdateOneCycleSample":
-                boolean autoUpdateOneCycleSample = call.argument("autoUpdateOneCycleSample");
-                soundGenerator.setAutoUpdateOneCycleSample(autoUpdateOneCycleSample);
-                result.success(null);
-                break;
-            case "setFrequency":
-                double frequency = call.argument("frequency");
-                soundGenerator.setFrequency((float) frequency);
-                result.success(null);
-                break;
-            case "setBinauralFrequency":
-                double binauralFreq = call.argument("binauralFrequency");
-                soundGenerator.setBinauralFrequency((float) binauralFreq);
-                result.success(null);
-                break;
-            case "setWaveform":
-                String waveType = call.argument("waveType");
-                soundGenerator.setWaveform(WaveTypes.valueOf(waveType));
-                result.success(null);
-                break;
-            case "setBalance":
-                double balance = call.argument("balance");
-                soundGenerator.setBalance((float) balance);
-                result.success(null);
-                break;
-            case "setVolume":
-                double volume = call.argument("volume");
-                soundGenerator.setVolume((float) volume, true);
-                result.success(null);
-                break;
-            case "setDecibel":
-                double dB = call.argument("dB");
-                soundGenerator.setDecibel((float) dB);
-                result.success(null);
+                result.success(soundService.getVolume());
                 break;
             case "getSampleRate":
-                result.success(soundGenerator.getSampleRate());
+                result.success(soundService.getSampleRate());
+                break;
+            case "setAutoUpdateOneCycleSample":
+                result.success(null);
                 break;
             case "refreshOneCycleData":
-                soundGenerator.refreshOneCycleData();
+                soundService.refreshOneCycleData();
                 result.success(null);
                 break;
             case "setCleanStart":
                 boolean cleanStart = call.argument("cleanStart");
-                soundGenerator.setCleanStart(cleanStart);
+                soundService.setCleanStart(cleanStart);
+                result.success(null);
+                break;
+            case "setFrequency":
+                double frequency = call.argument("frequency");
+                soundService.setFrequency((float) frequency);
+                result.success(null);
+                break;
+            case "setBinauralFrequency":
+                double binauralFreq = call.argument("binauralFrequency");
+                soundService.setBinauralFrequency((float) binauralFreq);
+                result.success(null);
+                break;
+            case "setWaveform":
+                String waveType = call.argument("waveType");
+                soundService.setWaveform(WaveTypes.valueOf(waveType));
+                result.success(null);
+                break;
+            case "setVolume":
+                double volume = call.argument("volume");
+                soundService.setVolume((float) volume);
+                result.success(null);
+                break;
+            case "setBalance":
+                double balance = call.argument("balance");
+                soundService.setBalance((float) balance);
+                result.success(null);
+                break;
+            case "release":
+                if (isBound) {
+                    context.unbindService(connection);
+                    isBound = false;
+                }
                 result.success(null);
                 break;
             default:
@@ -122,17 +148,9 @@ public class SoundGeneratorPlugin implements FlutterPlugin, MethodCallHandler {
     @Override
     public void onDetachedFromEngine(@NonNull FlutterPluginBinding binding) {
         channel.setMethodCallHandler(null);
-        channel = null;
-
-        onChangeIsPlayingChannel.setStreamHandler(null);
-        onChangeIsPlayingChannel = null;
-
-        onOneCycleDataChannel.setStreamHandler(null);
-        onOneCycleDataChannel = null;
-
-        isPlayingHandler = null;
-        oneCycleDataHandler = null;
-
-        soundGenerator.release();
+        if (isBound) {
+            context.unbindService(connection);
+            isBound = false;
+        }
     }
 }

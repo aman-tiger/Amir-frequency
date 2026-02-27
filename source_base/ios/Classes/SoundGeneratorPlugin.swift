@@ -24,13 +24,16 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
   var rightPhase: Double = 0
 
   public static func register(with registrar: FlutterPluginRegistrar) {
-    _ = SwiftSoundGeneratorPlugin(registrar: registrar)
+    let instance = SwiftSoundGeneratorPlugin(registrar: registrar)
+    registrar.addMethodCallDelegate(instance, channel: instance.methodChannel!)
   }
+
+  var methodChannel: FlutterMethodChannel?
 
   public init(registrar: FlutterPluginRegistrar) {
     super.init()
     
-    let methodChannel = FlutterMethodChannel(
+    self.methodChannel = FlutterMethodChannel(
       name: "sound_generator", binaryMessenger: registrar.messenger())
     self.onChangeIsPlaying = BetterEventChannel(
       name: "io.github.mertguner.sound_generator/onChangeIsPlaying",
@@ -38,9 +41,32 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
     self.onOneCycleDataHandler = BetterEventChannel(
       name: "io.github.mertguner.sound_generator/onOneCycleDataHandler",
       messenger: registrar.messenger())
-    registrar.addMethodCallDelegate(self, channel: methodChannel)
+      
+    NotificationCenter.default.addObserver(self, selector: #selector(handleInterruption), name: AVAudioSession.interruptionNotification, object: nil)
   }
   
+  @objc func handleInterruption(notification: Notification) {
+    guard let userInfo = notification.userInfo,
+          let typeValue = userInfo[AVAudioSessionInterruptionTypeKey] as? UInt,
+          let type = AVAudioSession.InterruptionType(rawValue: typeValue) else {
+        return
+    }
+    
+    if type == .began {
+        // Interruption began, engine might be paused by system
+    } else if type == .ended {
+        if let optionsValue = userInfo[AVAudioSessionInterruptionOptionKey] as? UInt {
+            let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue)
+            if options.contains(.shouldResume) {
+                try? audioEngine?.start()
+                if isPlaying {
+                    playerNode?.play()
+                }
+            }
+        }
+    }
+  }
+
   func setupAudioEngine() {
     audioEngine = AVAudioEngine()
     playerNode = AVAudioPlayerNode()
@@ -53,7 +79,7 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
     engine.connect(player, to: engine.mainMixerNode, format: format)
     
     do {
-      try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+      try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers, .allowBluetooth])
       try AVAudioSession.sharedInstance().setActive(true)
       try engine.start()
     } catch {
@@ -138,13 +164,16 @@ public class SwiftSoundGeneratorPlugin: NSObject, FlutterPlugin {
         if self.rightPhase > 2 * .pi { self.rightPhase -= 2 * .pi }
       }
       
-      player.scheduleBuffer(buffer) {
+      player.scheduleBuffer(buffer) { [weak self] in
         DispatchQueue.main.async {
-          scheduleBuffer()
+          self?.scheduleBuffer()
         }
       }
     }
     
+    if !engine.isRunning {
+        try? engine.start()
+    }
     player.play()
     scheduleBuffer()
   }

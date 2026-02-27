@@ -35,7 +35,7 @@ class _WaterEjectScreenState extends State<WaterEjectScreen>
       'water_eject'.tr,
       'running_in_background'.tr,
       snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.secondary.withOpacity(0.9),
+      backgroundColor: AppColors.secondary.withValues(alpha: 0.9),
       colorText: Colors.white,
       margin: const EdgeInsets.all(20),
     );
@@ -80,9 +80,9 @@ class _WaterEjectScreenState extends State<WaterEjectScreen>
           width: 200,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.secondary.withOpacity(0.1),
+            color: AppColors.secondary.withValues(alpha: 0.1),
             border: Border.all(
-              color: AppColors.secondary.withOpacity(0.5),
+              color: AppColors.secondary.withValues(alpha: 0.5),
               width: 1 + value * 10,
             ),
           ),
@@ -90,7 +90,7 @@ class _WaterEjectScreenState extends State<WaterEjectScreen>
             child: Icon(
               Icons.water_drop,
               size: 80,
-              color: AppColors.secondary.withOpacity(0.5 + value * 0.5),
+              color: AppColors.secondary.withValues(alpha: 0.5 + value * 0.5),
             ),
           ),
         );

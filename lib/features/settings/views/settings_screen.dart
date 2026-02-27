@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/localization/app_translations.dart';
+import '../../../core/services/review_service.dart';
 import '../../subscription/controllers/paywall_controller.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -30,6 +31,7 @@ class SettingsScreen extends StatelessWidget {
             final controller = Get.put(PaywallController());
             controller.restorePurchases();
           }),
+
           _buildListTile(Icons.language, 'language'.tr, () {
             _showLanguageSelector(context);
           }),
@@ -37,11 +39,12 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 24),
           _buildSectionHeader('support'.tr),
           _buildListTile(Icons.star_outline, 'rate_us'.tr, () {
-            Get.snackbar('coming_soon'.tr, 'rating_coming_soon'.tr);
+            Get.find<ReviewService>().requestReview();
           }),
           _buildListTile(Icons.mail_outline, 'contact_support'.tr, () {
             Get.toNamed('/support');
           }),
+
           _buildListTile(Icons.description_outlined, 'privacy_policy'.tr, () {
             _showDummyPolicy('privacy_policy'.tr);
           }),
@@ -59,6 +62,14 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
+
+  // ---------------------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------------------
+
+  /// Opens the native iOS Mail composer (MFMailComposeViewController via the
+  /// mailto: scheme) with the support address and subject pre-filled.
+  /// Falls back to a friendly snackbar if no mail client is available.
 
   Widget _buildPremiumStatusCard() {
     return Container(
@@ -87,7 +98,7 @@ class SettingsScreen extends StatelessWidget {
           Text(
             'premium_access'.tr,
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white.withOpacity(0.9)),
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.9)),
           ),
         ],
       ),

@@ -1,14 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:sound_generator/waveTypes.dart';
+import 'package:sound_generator/wave_types.dart';
 
 class SoundGenerator {
-  static const MethodChannel _channel = const MethodChannel('sound_generator');
-  static const EventChannel _onChangeIsPlayingDataHandler = const EventChannel(
-      'io.github.mertguner.sound_generator/onChangeIsPlaying');
-  static const EventChannel _onOneCycleDataHandler = const EventChannel(
-      'io.github.mertguner.sound_generator/onOneCycleDataHandler');
+  static const MethodChannel _channel = MethodChannel('sound_generator');
+  static const EventChannel _onChangeIsPlayingDataHandler = EventChannel(
+    'io.github.mertguner.sound_generator/onChangeIsPlaying',
+  );
+  static const EventChannel _onOneCycleDataHandler = EventChannel(
+    'io.github.mertguner.sound_generator/onOneCycleDataHandler',
+  );
 
   static bool _onIsPlayingChangedInitialized = false;
   static late Stream<bool> _onGetIsPlayingChanged;
@@ -30,7 +32,7 @@ class SoundGenerator {
     if (!_onGetOneCycleDataHandlerInitialized) {
       _onGetOneCycleDataHandler = _onOneCycleDataHandler
           .receiveBroadcastStream()
-          .map<List<int>>((value) => new List<int>.from(value));
+          .map<List<int>>((value) => List<int>.from(value));
       _onGetOneCycleDataHandlerInitialized = true;
     }
 
@@ -38,8 +40,9 @@ class SoundGenerator {
   }
 
   static Future<bool> init(int sampleRate) async {
-    final bool init = await _channel
-        .invokeMethod("init", <String, dynamic>{"sampleRate": sampleRate});
+    final bool init = await _channel.invokeMethod("init", <String, dynamic>{
+      "sampleRate": sampleRate,
+    });
     return init;
   }
 
@@ -70,7 +73,9 @@ class SoundGenerator {
   }
 
   static Future<String> get getPlatformVersion async {
-    final String platformVersion = await _channel.invokeMethod('getPlatformVersion');
+    final String platformVersion = await _channel.invokeMethod(
+      'getPlatformVersion',
+    );
     return platformVersion;
   }
 
@@ -86,44 +91,51 @@ class SoundGenerator {
 
   static void setAutoUpdateOneCycleSample(bool autoUpdateOneCycleSample) async {
     await _channel.invokeMethod(
-        "setAutoUpdateOneCycleSample", <String, dynamic>{
-      "autoUpdateOneCycleSample": autoUpdateOneCycleSample
-    });
+      "setAutoUpdateOneCycleSample",
+      <String, dynamic>{"autoUpdateOneCycleSample": autoUpdateOneCycleSample},
+    );
   }
 
   static void setFrequency(double frequency) async {
-    await _channel.invokeMethod(
-        "setFrequency", <String, dynamic>{"frequency": frequency});
+    await _channel.invokeMethod("setFrequency", <String, dynamic>{
+      "frequency": frequency,
+    });
   }
 
   static void setBinauralFrequency(double binauralFrequency) async {
-    await _channel.invokeMethod(
-        "setBinauralFrequency", <String, dynamic>{"binauralFrequency": binauralFrequency});
+    await _channel.invokeMethod("setBinauralFrequency", <String, dynamic>{
+      "binauralFrequency": binauralFrequency,
+    });
   }
 
   static void setBalance(double balance) async {
-    await _channel
-        .invokeMethod("setBalance", <String, dynamic>{"balance": balance});
+    await _channel.invokeMethod("setBalance", <String, dynamic>{
+      "balance": balance,
+    });
   }
 
-  static void setWaveType(waveTypes waveType) async {
+  static void setWaveType(WaveTypes waveType) async {
     await _channel.invokeMethod("setWaveform", <String, dynamic>{
-      "waveType": waveType.toString().replaceAll("waveTypes.", "")
+      "waveType": waveType
+          .toString()
+          .replaceAll("WaveTypes.", "")
+          .toUpperCase(),
     });
   }
 
   static void setVolume(double volume) async {
-    await _channel
-        .invokeMethod("setVolume", <String, dynamic>{"volume": volume});
+    await _channel.invokeMethod("setVolume", <String, dynamic>{
+      "volume": volume,
+    });
   }
 
   static void setDecibel(double dB) async {
-    await _channel
-        .invokeMethod("setDecibel", <String, dynamic>{"dB": dB});
+    await _channel.invokeMethod("setDecibel", <String, dynamic>{"dB": dB});
   }
 
   static void setCleanStart(bool cleanStart) async {
-    await _channel
-        .invokeMethod("setCleanStart", <String, dynamic>{"cleanStart": cleanStart});
+    await _channel.invokeMethod("setCleanStart", <String, dynamic>{
+      "cleanStart": cleanStart,
+    });
   }
 }

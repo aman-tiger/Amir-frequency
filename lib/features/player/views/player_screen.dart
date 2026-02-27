@@ -51,7 +51,7 @@ class PlayerScreen extends StatelessWidget {
           color: AppColors.surface,
           boxShadow: [
             BoxShadow(
-              color: AppColors.primary.withOpacity(0.15),
+              color: AppColors.primary.withValues(alpha: 0.15),
               blurRadius: 30,
               spreadRadius: 8,
             ),
@@ -115,7 +115,7 @@ class PlayerScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -140,7 +140,7 @@ class PlayerScreen extends StatelessWidget {
     final minutes = audioService.remainingSeconds.value ~/ 60;
     final seconds = audioService.remainingSeconds.value % 60;
     return _buildStatusBadge(
-      '${minutes}:${seconds.toString().padLeft(2, '0')}',
+      '$minutes:${seconds.toString().padLeft(2, '0')}',
       Icons.timer,
       AppColors.primary,
     );
@@ -414,10 +414,10 @@ class PlayerScreen extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
         ),
         child: Text(
-          '${minutes}\nmins',
+          '$minutes\nmins',
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 13),
         ),
@@ -442,7 +442,7 @@ class WaveRingPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = size.width / 2 - 16;
     final paint = Paint()
-      ..color = color.withOpacity(isPlaying ? 1.0 : 0.3)
+      ..color = color.withValues(alpha: isPlaying ? 1.0 : 0.3)
       ..strokeWidth = 3
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;

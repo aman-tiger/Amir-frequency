@@ -11,6 +11,7 @@ class AppTranslations extends Translations {
       'player': 'Player',
       'water': 'Water',
       'pro': 'Pro',
+      'more': 'More',
 
       // Home Screen
       'sound_therapy': 'Sound Therapy',
@@ -99,7 +100,7 @@ class AppTranslations extends Translations {
       'all': 'All',
       'no_sounds': 'No sounds available',
       'rating_coming_soon': 'Rating feature will be available shortly!',
-      'support_email': 'Please email us at support@hertzgen.com',
+      'support_email': 'support@flyprox.com',
 
       // General
       'coming_soon': 'Coming Soon',
@@ -134,6 +135,7 @@ class AppTranslations extends Translations {
       'player': 'Reproductor',
       'water': 'Agua',
       'pro': 'Pro',
+      'more': 'Más',
 
       // Home Screen
       'sound_therapy': 'Terapia de Sonido',
@@ -240,6 +242,7 @@ class AppTranslations extends Translations {
       'player': 'Lecteur',
       'water': 'Eau',
       'pro': 'Pro',
+      'more': 'Plus',
 
       // Home Screen
       'sound_therapy': 'Thérapie Sonore',
@@ -346,6 +349,7 @@ class AppTranslations extends Translations {
       'player': 'Player',
       'water': 'Wasser',
       'pro': 'Pro',
+      'more': 'Mehr',
 
       // Home Screen
       'sound_therapy': 'Klangtherapie',
@@ -453,6 +457,7 @@ class AppTranslations extends Translations {
       'player': '播放器',
       'water': '排水',
       'pro': '专业版',
+      'more': '更多',
 
       // Home Screen
       'sound_therapy': '声音治疗',
@@ -555,6 +560,7 @@ class AppTranslations extends Translations {
       'player': 'プレーヤー',
       'water': '水',
       'pro': 'プロ',
+      'more': 'もっと',
 
       // Home Screen
       'sound_therapy': 'サウンドセラピー',

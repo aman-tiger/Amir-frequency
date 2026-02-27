@@ -45,6 +45,7 @@ dependencies:
   in_app_purchase: ^3.2.0
   intl: ^0.19.0
   qonversion_flutter: ^11.3.0
+  url_launcher: ^6.3.1
   sound_generator:
     path: ./source_base
 

@@ -63,9 +63,9 @@ class MainShell extends StatelessWidget {
               label: 'water'.tr,
             ),
             BottomNavigationBarItem(
-              icon: const Icon(Icons.workspace_premium_outlined),
-              activeIcon: const Icon(Icons.workspace_premium),
-              label: 'pro'.tr,
+              icon: const Icon(Icons.more_horiz),
+              activeIcon: const Icon(Icons.more_horiz),
+              label: 'more'.tr,
             ),
           ],
         ),

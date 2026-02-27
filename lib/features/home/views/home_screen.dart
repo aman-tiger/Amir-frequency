@@ -15,10 +15,15 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text('sound_therapy'.tr),
         actions: [
-          IconButton(
-            onPressed: () => Get.toNamed('/paywall'),
-            icon: const Icon(Icons.stars, color: AppColors.warning),
-          ),
+          Obx(() {
+            if (controller.isPremiumUser.value) {
+              return const SizedBox.shrink();
+            }
+            return IconButton(
+              onPressed: () => Get.toNamed('/paywall'),
+              icon: const Icon(Icons.stars, color: AppColors.warning),
+            );
+          }),
         ],
       ),
       body: SingleChildScrollView(
@@ -78,7 +83,7 @@ class HomeScreen extends StatelessWidget {
                   Text(
                     'access_premium'.tr,
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.9),
+                      color: Colors.white.withValues(alpha: 0.9),
                       fontSize: 13,
                     ),
                   ),
@@ -215,10 +220,10 @@ class HomeScreen extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: cardColor.withOpacity(0.2)),
+          border: Border.all(color: cardColor.withValues(alpha: 0.2)),
           boxShadow: [
             BoxShadow(
-              color: cardColor.withOpacity(0.1),
+              color: cardColor.withValues(alpha: 0.1),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -234,7 +239,7 @@ class HomeScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: cardColor.withOpacity(0.15),
+                    color: cardColor.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
@@ -250,7 +255,7 @@ class HomeScreen extends StatelessWidget {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.warning.withOpacity(0.2),
+                      color: AppColors.warning.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: const Icon(

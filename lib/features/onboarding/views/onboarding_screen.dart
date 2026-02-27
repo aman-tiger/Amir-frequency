@@ -44,7 +44,7 @@ class OnboardingScreen extends StatelessWidget {
                             height: 250,
                             width: 250,
                             decoration: BoxDecoration(
-                              color: AppColors.primary.withOpacity(0.1),
+                              color: AppColors.primary.withValues(alpha: 0.1),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
@@ -152,12 +152,12 @@ class OnboardingScreen extends StatelessWidget {
           border: Border.all(
             color: isSelected
                 ? AppColors.primary
-                : AppColors.primary.withOpacity(0.2),
+                : AppColors.primary.withValues(alpha: 0.2),
           ),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: AppColors.primary.withOpacity(0.3),
+                    color: AppColors.primary.withValues(alpha: 0.3),
                     blurRadius: 8,
                     offset: const Offset(0, 4),
                   ),
@@ -307,7 +307,7 @@ class Sun3DPainter extends CustomPainter {
 
     for (int i = 5; i >= 1; i--) {
       final glowPaint = Paint()
-        ..color = const Color(0xFFFFB347).withOpacity(0.1 * (6 - i) / 5)
+        ..color = const Color(0xFFFFB347).withValues(alpha: 0.1 * (6 - i) / 5)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, (i * 15).toDouble());
       canvas.drawCircle(center, baseRadius + (i * 20), glowPaint);
     }
@@ -318,7 +318,7 @@ class Sun3DPainter extends CustomPainter {
       final rayLength = baseRadius * 0.8 + math.sin(rotation * 2 + i) * 15;
 
       final rayPaint = Paint()
-        ..color = const Color(0xFFFFD700).withOpacity(rayOpacity)
+        ..color = const Color(0xFFFFD700).withValues(alpha: rayOpacity)
         ..strokeWidth = 3
         ..strokeCap = StrokeCap.round;
 
@@ -354,7 +354,7 @@ class Sun3DPainter extends CustomPainter {
     canvas.drawCircle(center, baseRadius, sunPaint);
 
     final highlightPaint = Paint()
-      ..color = Colors.white.withOpacity(0.4)
+      ..color = Colors.white.withValues(alpha: 0.4)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
 
     canvas.drawCircle(
@@ -364,7 +364,7 @@ class Sun3DPainter extends CustomPainter {
     );
 
     final coronaPaint = Paint()
-      ..color = const Color(0xFFFFD700).withOpacity(0.3)
+      ..color = const Color(0xFFFFD700).withValues(alpha: 0.3)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
 

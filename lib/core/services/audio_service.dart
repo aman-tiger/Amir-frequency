@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import '../models/track_model.dart';
 import 'package:sound_generator/sound_generator.dart';
-import 'package:sound_generator/waveTypes.dart';
+import 'package:sound_generator/wave_types.dart';
 
 class AudioService extends GetxService {
   final RxBool isPlaying = false.obs;
@@ -27,7 +27,7 @@ class AudioService extends GetxService {
   double? _prevVolume;
   String? _prevTrackName;
   String? _prevTrackId;
-  waveTypes _prevWaveType = waveTypes.SINUSOIDAL;
+  WaveTypes _prevWaveType = WaveTypes.sinusoidal;
   bool _prevWasPlaying = false;
 
   @override
@@ -55,7 +55,7 @@ class AudioService extends GetxService {
       SoundGenerator.setFrequency(carrierFrequency.value);
       SoundGenerator.setBinauralFrequency(binauralFrequency.value);
       SoundGenerator.setVolume(volume.value);
-      SoundGenerator.setWaveType(waveTypes.SINUSOIDAL);
+      SoundGenerator.setWaveType(WaveTypes.sinusoidal);
     } catch (e) {
       debugPrint('AudioService init error: $e');
     }
@@ -175,8 +175,8 @@ class AudioService extends GetxService {
     _prevTrackName = currentTrackName.value;
     _prevTrackId = currentTrackId.value;
     _prevWasPlaying = isPlaying.value;
-    // Note: We don't have a waveType observable, but it's set to SINUSOIDAL by default
-    _prevWaveType = waveTypes.SINUSOIDAL;
+    // Note: We don't have a waveType observable, but it's set to sinusoidal by default
+    _prevWaveType = WaveTypes.sinusoidal;
 
     isWaterEjecting.value = true;
     waterEjectRemainingSeconds.value = seconds;
@@ -185,7 +185,7 @@ class AudioService extends GetxService {
     // Using SQUAREWAVE for maximum physical speaker movement and "higher" intensity
     setFrequency(165.0);
     setVolume(1.0);
-    SoundGenerator.setWaveType(waveTypes.SQUAREWAVE);
+    SoundGenerator.setWaveType(WaveTypes.squareWave);
     startPlayback();
 
     _waterEjectTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -223,7 +223,7 @@ class AudioService extends GetxService {
         stopPlayback();
       }
     } else {
-      SoundGenerator.setWaveType(waveTypes.SINUSOIDAL);
+      SoundGenerator.setWaveType(WaveTypes.sinusoidal);
       stopPlayback();
     }
   }

@@ -52,10 +52,10 @@ class QonversionService extends GetxService {
 
   Future<bool> purchase(QProduct product) async {
     try {
-      final entitlements = await Qonversion.getSharedInstance().purchase(
-        QPurchaseModel(product.qonversionId),
+      final result = await Qonversion.getSharedInstance().purchaseWithResult(
+        product,
       );
-      final isPremium = entitlements['premium']?.isActive ?? false;
+      final isPremium = result.entitlements?['premium']?.isActive ?? false;
 
       if (isPremium) {
         final storage = Get.find<StorageService>();
