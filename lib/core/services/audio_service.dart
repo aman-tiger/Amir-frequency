@@ -26,7 +26,6 @@ class AudioService extends GetxService {
 
   // Backup state for restoring after water ejection
   double? _prevBinauralFreq;
-  double? _prevCarrierFreq;
   double? _prevVolume;
   String? _prevTrackName;
   String? _prevTrackId;
@@ -210,7 +209,6 @@ class AudioService extends GetxService {
 
     // Save current state
     _prevBinauralFreq = binauralFrequency.value;
-    _prevCarrierFreq = carrierFrequency.value;
     _prevVolume = volume.value;
     _prevTrackName = currentTrackName.value;
     _prevTrackId = currentTrackId.value;

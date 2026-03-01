@@ -248,7 +248,10 @@ jobs:
           RUBY
 
       - name: Build iOS IPA
-        run: flutter build ipa --release
+        run: |
+          flutter build ipa --release \
+            --dart-define=APPSFLYER_DEV_KEY=${{ secrets.APPSFLYER_DEV_KEY }} \
+            --dart-define=APPSFLYER_APP_ID=${{ secrets.APPSFLYER_APP_ID }}
 
       - name: Export IPA from archive (if Flutter did not create ipa/)
         env:

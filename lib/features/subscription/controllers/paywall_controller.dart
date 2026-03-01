@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:qonversion_flutter/qonversion_flutter.dart';
+import 'package:appsflyer_sdk/appsflyer_sdk.dart';
 import '../../../core/services/qonversion_service.dart';
+import '../../../core/services/analytics_service.dart';
+import '../../../core/services/notification_service.dart';
+import '../../../../main.dart'; // to access appsflyerSdk
 
 /// A plan built entirely from a real [QProduct] returned by Qonversion.
 class SubscriptionPlan {
@@ -116,6 +120,7 @@ class PaywallController extends GetxController {
   void onInit() {
     super.onInit();
     loadOfferings();
+    _analytics?.logEvent('Paywall_View');
   }
 
   // -------------------------------------------------------------------------
@@ -239,18 +244,44 @@ class PaywallController extends GetxController {
 
     final plan = uiPlans[selectedPlan.value];
 
+    _analytics?.logEvent(
+      'Paywall_Tap_Subscribe',
+      parameters: {
+        'plan_id': plan.id,
+        'plan_name': plan.name,
+        'price': plan.displayPrice,
+      },
+    );
+
     isProcessing.value = true;
     try {
       final success = await _qonversionService.purchase(plan.product);
 
       if (success) {
+        _analytics?.logEvent(
+          'Purchase_Success',
+          parameters: {
+            'plan_id': plan.id,
+            'plan_name': plan.name,
+            'price': plan.displayPrice,
+          },
+        );
+        _notificationService?.onPurchaseSuccess();
         Get.offAllNamed('/main');
         Get.snackbar('Success', 'Welcome to Premium!');
       } else {
+        _analytics?.logEvent(
+          'Purchase_Failed',
+          parameters: {'plan_id': plan.id, 'reason': 'not_completed'},
+        );
         Get.snackbar('Error', 'Purchase was not completed. Please try again.');
       }
     } catch (e) {
       debugPrint('PaywallController purchase error: $e');
+      _analytics?.logEvent(
+        'Purchase_Failed',
+        parameters: {'plan_id': plan.id, 'reason': e.toString()},
+      );
       Get.snackbar('Error', 'Purchase failed. Please try again.');
     } finally {
       isProcessing.value = false;
@@ -258,6 +289,7 @@ class PaywallController extends GetxController {
   }
 
   Future<void> restorePurchases() async {
+    appsflyerSdk.logEvent('Paywall_Restore_Tapped', {});
     isProcessing.value = true;
     try {
       final isPremium = await _qonversionService.restorePurchases();
@@ -276,5 +308,24 @@ class PaywallController extends GetxController {
 
   void continueTapped() => purchase();
 
-  void skipPaywall() => Get.offAllNamed('/main');
+  AnalyticsService? get _analytics {
+    try {
+      return Get.find<AnalyticsService>();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  NotificationService? get _notificationService {
+    try {
+      return Get.find<NotificationService>();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void skipPaywall() {
+    appsflyerSdk.logEvent('Paywall_Close', {});
+    Get.offAllNamed('/main');
+  }
 }

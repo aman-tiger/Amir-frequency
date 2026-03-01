@@ -4,6 +4,7 @@ import '../../../core/models/track_model.dart';
 import '../../../core/data/tracks_data.dart';
 import '../../../core/services/audio_service.dart';
 import '../../../core/services/storage_service.dart';
+import '../../../core/services/analytics_service.dart';
 import '../views/main_shell.dart';
 
 class HomeController extends GetxController {
@@ -17,6 +18,7 @@ class HomeController extends GetxController {
     super.onInit();
     _loadCategories();
     _checkPremiumStatus();
+    _analytics?.logEvent('Home_Screen_View');
   }
 
   void _loadCategories() {
@@ -52,9 +54,25 @@ class HomeController extends GetxController {
         newPlaylist: displayedTracks,
       );
 
+      _analytics?.logEvent(
+        'Feature_Used',
+        parameters: {
+          'feature': 'play_track',
+          'track_id': track.id,
+          'track_name': track.name,
+          'frequency': track.frequency,
+          'category': track.categoryId,
+          'is_free': track.isFree,
+        },
+      );
+
       final shellController = Get.find<MainShellController>();
       shellController.changeTab(2);
     } else {
+      _analytics?.logEvent(
+        'Paywall_Triggered',
+        parameters: {'from': 'track_tap', 'track_id': track.id},
+      );
       Get.toNamed('/paywall');
     }
   }
@@ -68,5 +86,13 @@ class HomeController extends GetxController {
       return true;
     }
     return selectedCategory.value?.id == category?.id;
+  }
+
+  AnalyticsService? get _analytics {
+    try {
+      return Get.find<AnalyticsService>();
+    } catch (_) {
+      return null;
+    }
   }
 }

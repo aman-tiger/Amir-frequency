@@ -1,0 +1,96 @@
+{
+  "parameters": {
+    "notif_no_sub_1h": {
+      "defaultValue": {
+        "value": "🎁 Your 7-day free trial is waiting — unlock all frequencies"
+      },
+      "description": "no_subscription: 1 hour after onboarding"
+    },
+    "notif_no_sub_day2": {
+      "defaultValue": {
+        "value": "Still need to eject water from your speaker? Try it free 💧"
+      },
+      "description": "no_subscription: Day 2"
+    },
+    "notif_no_sub_day5": {
+      "defaultValue": {
+        "value": "🔓 Unlock all frequencies & Water Eject — 7 days free"
+      },
+      "description": "no_subscription: Day 5"
+    },
+    "notif_no_sub_day7": {
+      "defaultValue": {
+        "value": "⚡ Special deal just for you — limited time offer inside"
+      },
+      "description": "no_subscription: Day 7"
+    },
+    "notif_inactive_day2": {
+      "defaultValue": {
+        "value": "🎵 Miss the calm? Open your frequency player and unwind"
+      },
+      "description": "All users inactivity: Day 2"
+    },
+    "notif_inactive_day4": {
+      "defaultValue": {
+        "value": "🧘 Your sound therapy session is waiting for you"
+      },
+      "description": "All users inactivity: Day 4"
+    },
+    "notif_inactive_day7": {
+      "defaultValue": {
+        "value": "🌊 It's been a week! Come back and restore your balance"
+      },
+      "description": "All users inactivity: Day 7"
+    },
+    "notif_inactive_day10": {
+      "defaultValue": {
+        "value": "💤 Better sleep is just one tap away"
+      },
+      "description": "All users inactivity: Day 10"
+    },
+    "notif_inactive_day15": {
+      "defaultValue": {
+        "value": "⚡ Boost your focus with healing frequencies — open now"
+      },
+      "description": "All users inactivity: Day 15"
+    },
+    "notif_inactive_day20": {
+      "defaultValue": {
+        "value": "🔔 We saved your spot — your frequencies are ready"
+      },
+      "description": "All users inactivity: Day 20"
+    },
+    "notif_inactive_day30": {
+      "defaultValue": {
+        "value": "🌟 A month since your last session. Time to reconnect!"
+      },
+      "description": "All users inactivity: Day 30"
+    },
+    "notif_weekly_monday": {
+      "defaultValue": {
+        "value": "🎵 Start your week right — open your frequency player"
+      },
+      "description": "Weekly Monday 10:00 local time notification"
+    },
+    "notif_purchase_success": {
+      "defaultValue": {
+        "value": "Welcome to Pro! All frequencies & Water Eject unlocked 🎉"
+      },
+      "description": "active_subscription: Immediately after purchase"
+    },
+    "notif_churned_day1": {
+      "defaultValue": {
+        "value": "Your Pro access ended. Renew to keep all frequencies 🔓"
+      },
+      "description": "churned: Day 1 after expiration"
+    }
+  },
+  "version": {
+    "versionNumber": "1",
+    "updateTime": "2026-03-01T00:00:00Z",
+    "updateUser": { "email": "admin@app.com" },
+    "description": "Initial notification texts",
+    "updateOrigin": "REST_API",
+    "updateType": "INCREMENTAL_UPDATE"
+  }
+}

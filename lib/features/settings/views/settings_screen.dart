@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/services/storage_service.dart';
+import '../../../core/services/analytics_service.dart';
 import '../../../core/localization/app_translations.dart';
 import '../../../core/services/review_service.dart';
 import '../../subscription/controllers/paywall_controller.dart';
@@ -18,6 +19,13 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final storage = Get.find<StorageService>();
+
+    // Fire Settings_Open once per visit
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      try {
+        Get.find<AnalyticsService>().logEvent('Settings_Open');
+      } catch (_) {}
+    });
 
     return Scaffold(
       appBar: AppBar(title: Text('settings'.tr)),

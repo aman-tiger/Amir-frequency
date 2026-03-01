@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'dart:async';
+import 'package:appsflyer_sdk/appsflyer_sdk.dart';
 import '../../../core/services/storage_service.dart';
+import '../../../core/services/analytics_service.dart';
+import '../../../core/services/notification_service.dart';
+import '../../../../main.dart'; // to access appsflyerSdk
 
 class OnboardingController extends GetxController {
   final PageController pageController = PageController();
@@ -38,13 +42,41 @@ class OnboardingController extends GetxController {
       isReasonSelection: true,
     ),
   ];
+
   bool _reviewRequested = false;
   bool _isNavigating = false;
-
   Timer? _reviewTimer;
+
+  AnalyticsService? get _analytics {
+    try {
+      return Get.find<AnalyticsService>();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  NotificationService? get _notificationService {
+    try {
+      return Get.find<NotificationService>();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  void onInit() {
+    super.onInit();
+    _analytics?.logEvent('Onboarding_Start');
+  }
 
   void onPageChanged(int index) {
     currentPage.value = index;
+
+    // Track step events (pages are 0-indexed, steps are 1-indexed)
+    _analytics?.logEvent(
+      'Onboarding_Step_${index + 1}',
+      parameters: {'step': index + 1, 'total_steps': screens.length},
+    );
 
     // Track user engagement when they reach selection screens
     if (index == 2 || index == 3) {
@@ -81,18 +113,26 @@ class OnboardingController extends GetxController {
     } else {
       _isNavigating = true;
 
+      // Track onboarding completion with user selections
+      _analytics?.logEvent(
+        'Onboarding_Complete',
+        parameters: {
+          'age_group': selectedAge.value,
+          'reason': selectedReason.value,
+        },
+      );
+
       try {
-        // Save engagement status and onboarding completion
         final storage = Get.find<StorageService>();
         await storage.setUserEngaged(userEngaged.value);
         await storage.setOnboardingCompleted(true);
-
-        // Navigate to Paywall
+        _notificationService?.onOnboardingComplete();
+        // Track onboarding completion
+        appsflyerSdk.logEvent('af_tutorial_completion', {});
         Get.offAllNamed('/paywall');
       } catch (e) {
         debugPrint('Navigation error: $e');
         _isNavigating = false;
-        // Fallback navigation if needed
         Get.offAllNamed('/paywall');
       }
     }
@@ -102,11 +142,16 @@ class OnboardingController extends GetxController {
     if (_isNavigating) return;
     _isNavigating = true;
 
+    _analytics?.logEvent(
+      'Onboarding_Skip',
+      parameters: {'skipped_at_step': currentPage.value + 1},
+    );
+
     try {
-      // User skipped, so not engaged
       final storage = Get.find<StorageService>();
       await storage.setUserEngaged(false);
       await storage.setOnboardingCompleted(true);
+      _notificationService?.onOnboardingComplete();
       Get.offAllNamed('/paywall');
     } catch (e) {
       debugPrint('Skip error: $e');

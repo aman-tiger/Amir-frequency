@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:qonversion_flutter/qonversion_flutter.dart';
 import 'storage_service.dart';
+import '../../main.dart'; // to access appsflyerSdk global
 
 class QonversionService extends GetxService {
   static const String _projectKey =
@@ -58,12 +59,40 @@ class QonversionService extends GetxService {
       final isPremium = result.entitlements?['premium']?.isActive ?? false;
 
       if (isPremium) {
+        // Fire AppsFlyer event ONLY after Apple confirmed payment
+        // Check trial status based on ID matching, as used in PaywallController
+        final id = product.qonversionId.toLowerCase();
+        final hasTrial =
+            id.contains('trial') ||
+            id.contains('yearly') ||
+            id.contains('annual') ||
+            id.contains('premium');
+        final currency = product.currencyCode ?? 'USD';
+        final productId = product.qonversionId;
+
+        if (hasTrial) {
+          appsflyerSdk.logEvent('af_start_trial', {
+            'af_currency': currency,
+            'af_revenue': 0,
+            'af_order_id': productId,
+          });
+        } else {
+          final price = product.price ?? 0;
+          appsflyerSdk.logEvent('af_subscribe', {
+            'af_currency': currency,
+            'af_revenue': price,
+            'af_quantity': 1,
+            'af_order_id': productId,
+          });
+        }
+
         final storage = Get.find<StorageService>();
         await storage.setSubscriptionStatus(true);
         return true;
       }
       return false;
     } catch (e) {
+      appsflyerSdk.logEvent('Purchase_Failed', {'af_error': e.toString()});
       debugPrint('Purchase error: $e');
       return false;
     }
@@ -73,6 +102,11 @@ class QonversionService extends GetxService {
     try {
       final entitlements = await Qonversion.getSharedInstance().restore();
       final isPremium = entitlements['premium']?.isActive ?? false;
+
+      if (isPremium) {
+        // Fire restore event only when subscription is actually active
+        appsflyerSdk.logEvent('af_restore', {'af_success': true});
+      }
 
       final storage = Get.find<StorageService>();
       await storage.setSubscriptionStatus(isPremium);

@@ -12,14 +12,48 @@ import 'features/home/views/main_shell.dart';
 import 'features/settings/views/support_screen.dart';
 import 'core/services/analytics_service.dart';
 import 'core/services/notification_service.dart';
+import 'package:appsflyer_sdk/appsflyer_sdk.dart';
+import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 
+late AppsflyerSdk appsflyerSdk;
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Show ATT permission on first launch (required by Apple for AppsFlyer)
+  await AppTrackingTransparency.requestTrackingAuthorization();
+
+  // Initialize AppsFlyer
+  const afDevKey = String.fromEnvironment('APPSFLYER_DEV_KEY');
+  const afAppId = String.fromEnvironment('APPSFLYER_APP_ID');
+
+  final AppsFlyerOptions afOptions = AppsFlyerOptions(
+    afDevKey: afDevKey,
+    appId: afAppId,
+    showDebug: kDebugMode,
+    timeToWaitForATTUserAuthorization: 60,
+  );
+
+  appsflyerSdk = AppsflyerSdk(afOptions);
+
+  if (afDevKey.isNotEmpty) {
+    try {
+      await appsflyerSdk.initSdk(
+        registerConversionDataCallback: true,
+        registerOnAppOpenAttributionCallback: true,
+        registerOnDeepLinkingCallback: true,
+      );
+    } catch (e) {
+      debugPrint('AppsFlyer init error: $e');
+    }
+  } else {
+    debugPrint('AppsFlyer keys not found. Skipping initialization.');
+  }
 
   // Initialize Firebase
   try {
@@ -66,12 +100,12 @@ void main() async {
 
   runApp(MyApp(initialRoute: initialRoute));
 
-  // Test Amplitude & Firebase Analytics connection
+  // Track App_Open on every launch
   Get.find<AnalyticsService>().logEvent(
-    'app_start_test',
+    'App_Open',
     parameters: {
       'platform': GetPlatform.isAndroid ? 'android' : 'ios',
-      'time': DateTime.now().toIso8601String(),
+      'timestamp': DateTime.now().toIso8601String(),
     },
   );
 }
