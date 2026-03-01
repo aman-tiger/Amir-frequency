@@ -461,8 +461,9 @@ class PaywallScreen extends StatelessWidget {
   }
 
   Widget _buildLegalLinks(PaywallController controller) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         _legalButton('terms'.tr, _launchTerms),
         _legalDivider(),

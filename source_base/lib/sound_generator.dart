@@ -116,10 +116,7 @@ class SoundGenerator {
 
   static void setWaveType(WaveTypes waveType) async {
     await _channel.invokeMethod("setWaveform", <String, dynamic>{
-      "waveType": waveType
-          .toString()
-          .replaceAll("WaveTypes.", "")
-          .toUpperCase(),
+      "waveType": waveType.name.toUpperCase(),
     });
   }
 

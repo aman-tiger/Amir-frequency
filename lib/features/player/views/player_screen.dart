@@ -152,19 +152,22 @@ class PlayerScreen extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _buildTimerButton(audioService, isSmallScreen),
-            SizedBox(width: isSmallScreen ? 8 : 12),
-            _buildPrevButton(audioService, storage, isSmallScreen),
-            SizedBox(width: isSmallScreen ? 8 : 12),
-            _playPauseButton(audioService, isSmallScreen),
-            SizedBox(width: isSmallScreen ? 8 : 12),
-            _buildNextButton(audioService, storage, isSmallScreen),
-            SizedBox(width: isSmallScreen ? 8 : 12),
-            _buildFavoriteButton(audioService, isSmallScreen),
-          ],
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _buildTimerButton(audioService, isSmallScreen),
+              SizedBox(width: isSmallScreen ? 8 : 12),
+              _buildPrevButton(audioService, storage, isSmallScreen),
+              SizedBox(width: isSmallScreen ? 8 : 12),
+              _playPauseButton(audioService, isSmallScreen),
+              SizedBox(width: isSmallScreen ? 8 : 12),
+              _buildNextButton(audioService, storage, isSmallScreen),
+              SizedBox(width: isSmallScreen ? 8 : 12),
+              _buildFavoriteButton(audioService, isSmallScreen),
+            ],
+          ),
         ),
         SizedBox(height: isSmallScreen ? 16 : 24),
         _buildVolumeSlider(audioService),

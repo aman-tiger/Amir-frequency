@@ -13,7 +13,6 @@ import 'features/settings/views/support_screen.dart';
 import 'core/services/analytics_service.dart';
 import 'core/services/notification_service.dart';
 import 'package:appsflyer_sdk/appsflyer_sdk.dart';
-import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
@@ -25,8 +24,7 @@ late AppsflyerSdk appsflyerSdk;
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Show ATT permission on first launch (required by Apple for AppsFlyer)
-  await AppTrackingTransparency.requestTrackingAuthorization();
+  // Show ATT permission on first launch (required by Apple for AppsFlyer) -> Moved to OnboardingScreen viewDidAppear
 
   // Initialize AppsFlyer
   const afDevKey = String.fromEnvironment('APPSFLYER_DEV_KEY');
@@ -160,4 +158,3 @@ class MyApp extends StatelessWidget {
     );
   }
 }
-//push

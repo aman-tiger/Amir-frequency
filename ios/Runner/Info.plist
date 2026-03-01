@@ -61,7 +61,7 @@
 
 	<!-- ATT permission text (required by Apple) -->
 	<key>NSUserTrackingUsageDescription</key>
-	<string>We use this data to show you more relevant ads and improve your experience</string>
+	<string>We use this to show you relevant ads and improve your experience</string>
 
 	<key>SKAdNetworkItems</key>
 	<array>

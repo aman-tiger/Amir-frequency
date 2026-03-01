@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:in_app_review/in_app_review.dart';
+import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'dart:async';
 import 'package:appsflyer_sdk/appsflyer_sdk.dart';
 import '../../../core/services/storage_service.dart';
@@ -69,6 +70,20 @@ class OnboardingController extends GetxController {
     _analytics?.logEvent('Onboarding_Start');
   }
 
+  @override
+  void onReady() {
+    super.onReady();
+    _requestATT();
+  }
+
+  Future<void> _requestATT() async {
+    try {
+      await AppTrackingTransparency.requestTrackingAuthorization();
+    } catch (e) {
+      debugPrint('ATT error: $e');
+    }
+  }
+
   void onPageChanged(int index) {
     currentPage.value = index;
 
@@ -126,6 +141,12 @@ class OnboardingController extends GetxController {
         final storage = Get.find<StorageService>();
         await storage.setUserEngaged(userEngaged.value);
         await storage.setOnboardingCompleted(true);
+
+        // Request Push notification permission before proceeding
+        if (_notificationService != null) {
+          await _notificationService!.requestPermission();
+        }
+
         _notificationService?.onOnboardingComplete();
         // Track onboarding completion
         appsflyerSdk.logEvent('af_tutorial_completion', {});
