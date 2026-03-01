@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/localization/app_translations.dart';
 import '../../../core/services/review_service.dart';
 import '../../subscription/controllers/paywall_controller.dart';
+
+const String _privacyPolicyUrl =
+    'https://sites.google.com/view/privacy-policy-8743/privacy-policy';
+const String _termsUrl =
+    'https://sites.google.com/view/privacy-policy-8743/terms';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -46,10 +52,10 @@ class SettingsScreen extends StatelessWidget {
           }),
 
           _buildListTile(Icons.description_outlined, 'privacy_policy'.tr, () {
-            _showDummyPolicy('privacy_policy'.tr);
+            _launchPrivacyPolicy();
           }),
           _buildListTile(Icons.description_outlined, 'terms_of_service'.tr, () {
-            _showDummyPolicy('terms_of_service'.tr);
+            _launchTerms();
           }),
           const SizedBox(height: 40),
           Center(
@@ -236,37 +242,37 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  void _showDummyPolicy(String title) {
-    Get.bottomSheet(
-      Container(
-        padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'Lorem ipsum dolor sit amet, consectetur adipiscing elit. '
-              'Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. '
-              'Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () => Get.back(),
-              child: Center(child: Text('close'.tr)),
-            ),
-          ],
-        ),
-      ),
-    );
+  Future<void> _launchPrivacyPolicy() async {
+    final uri = Uri.parse(_privacyPolicyUrl);
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      try {
+        await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+      } catch (e) {
+        Get.snackbar(
+          'error'.tr,
+          'Could not open browser.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      }
+    }
+  }
+
+  Future<void> _launchTerms() async {
+    final uri = Uri.parse(_termsUrl);
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      try {
+        await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+      } catch (e) {
+        Get.snackbar(
+          'error'.tr,
+          'Could not open browser.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      }
+    }
   }
 }

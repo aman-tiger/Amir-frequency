@@ -90,16 +90,29 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
             ),
-            ElevatedButton(
-              onPressed: () {
-                Get.toNamed('/paywall');
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: AppColors.primary,
-                minimumSize: const Size(90, 40),
+            const SizedBox(width: 8),
+            Flexible(
+              child: ElevatedButton(
+                onPressed: () {
+                  Get.toNamed('/paywall');
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: AppColors.primary,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                ),
+                child: Text(
+                  'try_free'.tr,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
-              child: Text('try_free'.tr),
             ),
           ],
         ),

@@ -126,6 +126,10 @@ class AppTranslations extends Translations {
       'send_message': 'Send Message',
       'support_request_sent': 'Support request sent successfully!',
       'support_hours': 'Typical response time: 24-48 hours',
+      'ad_free': 'Ad-free experience',
+      'free_access_enabled': 'Free access enabled',
+      'continue_free': 'Continue for Free',
+      'three_day_trial': '3 DAYS FREE TRIAL',
     },
     'es_ES': {
       // Navigation
@@ -340,6 +344,10 @@ class AppTranslations extends Translations {
       'close': 'Fermer',
       'error': 'Erreur',
       'success': 'Succès',
+      'ad_free': 'Expérience sans publicité',
+      'free_access_enabled': 'Accès gratuit activé',
+      'continue_free': 'Continuer gratuitement',
+      'three_day_trial': '3 JOURS D\'ESSAI GRATUIT',
     },
     'de_DE': {
       // Navigation
@@ -448,6 +456,10 @@ class AppTranslations extends Translations {
       'close': 'Schließen',
       'error': 'Fehler',
       'success': 'Erfolg',
+      'ad_free': 'Werbefreies Erlebnis',
+      'free_access_enabled': 'Kostenloser Zugang aktiviert',
+      'continue_free': 'Kostenlos fortfahren',
+      'three_day_trial': '3 TAGE KOSTENLOS TESTEN',
     },
     'zh_CN': {
       // Navigation
@@ -1185,6 +1197,134 @@ class AppTranslations extends Translations {
       'error': 'Hata',
       'success': 'Başarılı',
     },
+    'ru_RU': {
+      // Navigation
+      'app_name': 'HertzGen',
+      'home': 'Главная',
+      'favorites': 'Избранное',
+      'player': 'Плеер',
+      'water': 'Очистка от воды',
+      'pro': 'Про',
+      'more': 'Еще',
+
+      // Home Screen
+      'sound_therapy': 'Звуковая терапия',
+      'unlock_all_sounds': 'Разблокировать все звуки',
+      'access_premium': 'Доступ к премиум-частотам и расширенным функциям.',
+      'try_free': 'Попробовать бесплатно',
+
+      // Settings/Pro Screen
+      'settings': 'Про и Подписка',
+      'get_pro_access': 'Получить ПРО доступ',
+      'unlock_features':
+          'Разблокируйте все частоты, снимите ограничения и получите доступ к премиум-функциям.',
+      'upgrade_now': 'Обновить сейчас',
+      'premium_active': 'Премиум активен',
+      'premium_access': 'У вас есть доступ ко всем премиум-функциям',
+      'account': 'Аккаунт',
+      'restore_purchases': 'Восстановить покупки',
+      'support': 'Поддержка',
+      'rate_us': 'Оцените нас',
+      'contact_support': 'Связаться с поддержкой',
+      'privacy_policy': 'Политика конфиденциальности',
+      'terms_of_service': 'Условия использования',
+      'language': 'Язык',
+      'select_language': 'Выберите язык',
+      'language_changed': 'Язык изменен',
+      'language_set_to': 'Язык приложения установлен на',
+
+      // Favorites
+      'no_favorites': 'В избранном пока ничего нет',
+
+      // Player
+      'sound_player': 'Звуковой плеер',
+      'volume': 'Громкость',
+      'timer': 'Таймер',
+      'off': 'Выкл',
+      'minutes': 'мин',
+
+      // Water Eject
+      'water_eject': 'Удаление воды',
+      'water_eject_desc':
+          'Удалите воду из динамиков с помощью низкочастотных импульсов.',
+      'seconds': 'Секунд',
+      'cancel': 'Отмена',
+
+      // Onboarding
+      'later': 'Позже',
+      'continue_btn': 'Продолжить',
+      'get_started': 'Начать',
+      'under_18': 'До 18',
+      'age_18_35': '18 - 35',
+      'age_36_55': '36 - 55',
+      'age_55_plus': '55+',
+      'speaker_cleaning': 'Чистка динамиков',
+      'restful_sleep': 'Спокойный сон',
+      'audio_testing': 'Тестирование аудио',
+      'research_purpose': 'Исследовательские цели',
+
+      // Paywall
+      'unlock_premium': 'Разблокировать Премиум',
+      'paywall_subtitle': 'Ощутите весь потенциал звуковой терапии',
+      'access_all_frequencies': 'Доступ ко всем премиум-частотам',
+      'enhanced_wellness': 'Улучшенные волны для ментального здоровья',
+      'unlimited_favorites': 'Неограниченное избранное',
+      'offline_mode': 'Оффлайн режим',
+      'free_trial': '7-дневная бесплатная пробная версия',
+      'then_yearly': 'Затем 3999 ₽/год',
+      'free_price': '0 ₽',
+      'free_for_days': 'Бесплатно в течение 7 дней',
+      'monthly': 'Месячная',
+      'billed_monthly': 'Оплата ежемесячно',
+      'monthly_price': '199 ₽/мес',
+      'monthly_per_day': '7 ₽/день',
+      'annual': 'Годовая',
+      'best_value': 'Лучшая цена - скидка 83%',
+      'annual_price': '3999 ₽/год',
+      'annual_per_day': '11 ₽/день',
+      'start_free_trial': 'Начать пробный период',
+      'popular': 'ПОПУЛЯРНО',
+      'terms': 'Условия',
+      'privacy': 'Приватность',
+      'restore': 'Восстановить',
+
+      // Home Screen Additional
+      'categories': 'Категории',
+      'sounds': 'Звуки',
+      'all': 'Все',
+      'no_sounds': 'Звуки не найдены',
+      'rating_coming_soon': 'Функция оценки появится в ближайшее время!',
+      'support_email': 'Напишите нам на support@hertzgen.com',
+
+      // General
+      'coming_soon': 'Скоро',
+      'close': 'Закрыть',
+      'error': 'Ошибка',
+      'success': 'Успешно',
+      'cleaning_speakers': 'Очистка динамиков...',
+      'running_in_background': 'Удаление воды запущено в фоновом режиме',
+      'support_description':
+          'Есть вопросы или нужна помощь? Отправьте нам сообщение, и мы вам ответим.',
+      'how_can_we_help': 'Чем мы можем помочь?',
+      'email_address': 'Электронная почта',
+      'enter_your_email': 'Введите вашу почту',
+      'please_enter_email': 'Пожалуйста, введите вашу почту',
+      'please_enter_valid_email': 'Введите корректный адрес почты',
+      'subject': 'Тема',
+      'selection_subject': 'Выберите тему',
+      'please_enter_subject': 'Пожалуйста, введите тему',
+      'message': 'Сообщение',
+      'describe_your_issue': 'Опишите вашу проблему...',
+      'please_enter_message': 'Пожалуйста, введите сообщение',
+      'message_too_short': 'Сообщение слишком короткое',
+      'send_message': 'Отправить',
+      'support_request_sent': 'Запрос в службу поддержки успешно отправлен!',
+      'support_hours': 'Ожидаемое время ответа: 24-48 часов',
+      'ad_free': 'Без рекламы',
+      'free_access_enabled': 'Бесплатный доступ включен',
+      'continue_free': 'Продолжить бесплатно',
+      'three_day_trial': '3 ДНЯ БЕСПЛАТНО',
+    },
   };
 }
 
@@ -1213,5 +1353,6 @@ class SupportedLanguages {
     LanguageOption(name: '한국어', code: 'ko', countryCode: 'KR'),
     LanguageOption(name: '中文', code: 'zh', countryCode: 'CN'),
     LanguageOption(name: '日本語', code: 'ja', countryCode: 'JP'),
+    LanguageOption(name: 'Русский', code: 'ru', countryCode: 'RU'),
   ];
 }

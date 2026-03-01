@@ -1,8 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../controllers/paywall_controller.dart';
 import '../../../core/theme/app_colors.dart';
+
+const String _privacyPolicyUrl =
+    'https://sites.google.com/view/privacy-policy-8743/privacy-policy';
+const String _termsUrl =
+    'https://sites.google.com/view/privacy-policy-8743/terms';
+
+Future<void> _launchPrivacyPolicy() async {
+  final uri = Uri.parse(_privacyPolicyUrl);
+  try {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+  }
+}
+
+Future<void> _launchTerms() async {
+  final uri = Uri.parse(_termsUrl);
+  try {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+  }
+}
 
 class PaywallScreen extends StatelessWidget {
   const PaywallScreen({super.key});
@@ -106,8 +130,8 @@ class PaywallScreen extends StatelessWidget {
           () => _buildContinueButton(
             controller,
             controller.isFreeAccessEnabled.value
-                ? 'Continue for Free'
-                : 'Continue',
+                ? 'continue_free'.tr
+                : 'continue_btn'.tr,
           ),
         ),
       ],
@@ -125,9 +149,9 @@ class PaywallScreen extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text(
-            'Free access enabled',
-            style: TextStyle(
+          Text(
+            'free_access_enabled'.tr,
+            style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
@@ -154,7 +178,7 @@ class PaywallScreen extends StatelessWidget {
         _benefitItem(Icons.music_note_rounded, 'access_all_frequencies'.tr),
         _benefitItem(Icons.psychology_rounded, 'enhanced_wellness'.tr),
         _benefitItem(Icons.offline_bolt_rounded, 'offline_mode'.tr),
-        _benefitItem(Icons.ad_units_rounded, 'Ad-free experience'),
+        _benefitItem(Icons.ad_units_rounded, 'ad_free'.tr),
       ],
     );
   }
@@ -173,9 +197,11 @@ class PaywallScreen extends StatelessWidget {
             child: Icon(icon, color: AppColors.primary, size: 18),
           ),
           const SizedBox(width: 14),
-          Text(
-            text,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+            ),
           ),
         ],
       ),
@@ -218,7 +244,7 @@ class PaywallScreen extends StatelessWidget {
                 price: yearly.displayPrice,
                 perDay: yearly.displayPricePerDay,
                 isPopular: yearly.isPopular,
-                trialText: '3 DAYS FREE TRIAL', // Hardcoded: Trial for yearly
+                trialText: 'three_day_trial'.tr, // Trial for yearly
               ),
             ),
         ],
@@ -354,19 +380,23 @@ class PaywallScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       if (isPopular) ...[
                         const SizedBox(width: 8),
-                        _buildBanner('POPULAR', AppColors.accent),
+                        _buildBanner('popular'.tr, AppColors.accent),
                       ],
                       if (trialText != null) ...[
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 4),
                         _buildBanner(
                           trialText,
                           const Color(0xFF4CAF50),
@@ -434,11 +464,11 @@ class PaywallScreen extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _legalButton('Terms', () {}),
+        _legalButton('terms'.tr, _launchTerms),
         _legalDivider(),
-        _legalButton('Privacy', () {}),
+        _legalButton('privacy'.tr, _launchPrivacyPolicy),
         _legalDivider(),
-        _legalButton('Restore', controller.restorePurchases),
+        _legalButton('restore'.tr, controller.restorePurchases),
       ],
     );
   }

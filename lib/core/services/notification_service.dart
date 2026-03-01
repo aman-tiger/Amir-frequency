@@ -1,5 +1,5 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 class NotificationService extends GetxService {
@@ -15,6 +15,9 @@ class NotificationService extends GetxService {
 
   Future<void> _setupMessaging() async {
     try {
+      // Ensure auto-initialization is enabled to help with APNS registration
+      await _fcm.setAutoInitEnabled(true);
+
       // Request permission
       NotificationSettings settings = await _fcm.requestPermission(
         alert: true,
@@ -29,11 +32,32 @@ class NotificationService extends GetxService {
 
       // Store whether user accepted push notifications (used for Paywall logic)
       if (accepted) {
+        // On iOS, we need to wait for the APNS token to be ready
+        if (GetPlatform.isIOS) {
+          String? apnsToken = await _fcm.getAPNSToken();
+          if (apnsToken == null) {
+            // A small delay to wait for APNS token to be available if it's not yet.
+            // This is a common workaround for this specific error.
+            await Future.delayed(const Duration(seconds: 2));
+            apnsToken = await _fcm.getAPNSToken();
+          }
+          if (apnsToken == null) {
+            debugPrint('Failed to get APNS token after delay.');
+            return;
+          }
+        }
+
         String? token = await _fcm.getToken();
         if (token != null) {
           fcmToken.value = token;
           debugPrint('FCM Token: $token');
         }
+
+        // Listen for token refresh
+        _fcm.onTokenRefresh.listen((newToken) {
+          fcmToken.value = newToken;
+          debugPrint('FCM Token Refreshed: $newToken');
+        });
       }
 
       // Handle background/terminated state
