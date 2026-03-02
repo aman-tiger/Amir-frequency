@@ -11,6 +11,7 @@ import 'features/subscription/views/paywall_screen.dart';
 import 'features/home/views/main_shell.dart';
 import 'features/settings/views/support_screen.dart';
 import 'core/services/analytics_service.dart';
+import 'core/services/firebase_service.dart';
 import 'core/services/notification_service.dart';
 import 'package:appsflyer_sdk/appsflyer_sdk.dart';
 
@@ -92,6 +93,7 @@ void main() async {
         Get.put(AudioService());
         await Get.putAsync(() => QonversionService().init());
         await Get.putAsync(() => AnalyticsService().init());
+        await Get.putAsync(() => FirebaseService().init());
         await Get.putAsync(() => ReviewService().init());
         await Get.putAsync(() => NotificationService().init());
 

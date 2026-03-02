@@ -5,6 +5,7 @@ import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'dart:async';
 import 'package:appsflyer_sdk/appsflyer_sdk.dart';
 import '../../../core/services/storage_service.dart';
+import '../../../core/services/firebase_service.dart';
 import '../../../core/services/analytics_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../../main.dart'; // to access appsflyerSdk
@@ -141,6 +142,12 @@ class OnboardingController extends GetxController {
         final storage = Get.find<StorageService>();
         await storage.setUserEngaged(userEngaged.value);
         await storage.setOnboardingCompleted(true);
+
+        // Sync to Firestore
+        try {
+          final firebase = Get.find<FirebaseService>();
+          firebase.saveUserOnboarding(selectedAge.value, selectedReason.value);
+        } catch (_) {}
 
         // Request Push notification permission before proceeding
         if (_notificationService != null) {

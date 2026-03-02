@@ -62,39 +62,44 @@ class PaywallScreen extends StatelessWidget {
                   ),
                 ),
                 Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(
-                      children: [
-                        const SizedBox(height: 16),
-                        Text(
-                          'unlock_premium'.tr,
-                          style: const TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
+                  child: Obx(() {
+                    if (controller.hasLoadError.value) {
+                      return _buildErrorState(controller);
+                    }
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Column(
+                        children: [
+                          const SizedBox(height: 16),
+                          Text(
+                            'unlock_premium'.tr,
+                            style: const TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'paywall_subtitle'.tr,
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
+                          const SizedBox(height: 8),
+                          Text(
+                            'paywall_subtitle'.tr,
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                            ),
+                            textAlign: TextAlign.center,
                           ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 32),
+                          const SizedBox(height: 32),
 
-                        // Switch between Paywall 1 and 2
-                        controller.showPaywall2
-                            ? _buildPaywall2Content(controller)
-                            : _buildPaywall1Content(controller),
+                          // Switch between Paywall 1 and 2
+                          controller.showPaywall2
+                              ? _buildPaywall2Content(controller)
+                              : _buildPaywall1Content(controller),
 
-                        const SizedBox(height: 32),
-                        _buildLegalLinks(controller),
-                        const SizedBox(height: 16),
-                      ],
-                    ),
-                  ),
+                          const SizedBox(height: 32),
+                          _buildLegalLinks(controller),
+                          const SizedBox(height: 16),
+                        ],
+                      ),
+                    );
+                  }),
                 ),
               ],
             ),
@@ -488,6 +493,51 @@ class PaywallScreen extends StatelessWidget {
     return const Text(
       '|',
       style: TextStyle(color: AppColors.textDisabled, fontSize: 12),
+    );
+  }
+
+  Widget _buildErrorState(PaywallController controller) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.error_outline_rounded,
+              color: AppColors.error,
+              size: 64,
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Oops!',
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              "We couldn't load the subscription plans. Please check your connection or Play Store account.",
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 32),
+            ElevatedButton(
+              onPressed: controller.loadOfferings,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                minimumSize: const Size(200, 50),
+              ),
+              child: const Text('Retry'),
+            ),
+            TextButton(
+              onPressed: controller.skipPaywall,
+              child: Text(
+                'continue_free'.tr,
+                style: const TextStyle(color: AppColors.textDisabled),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

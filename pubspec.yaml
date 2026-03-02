@@ -19,7 +19,8 @@ dependencies:
   firebase_core:
   firebase_analytics:
   firebase_crashlytics:
-  firebase_messaging:
+  firebase_auth: ^5.0.0
+  cloud_firestore: ^5.0.0
   amplitude_flutter: ^4.3.10
   superwallkit_flutter: ^1.0.0
   in_app_review: ^2.0.9

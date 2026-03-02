@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'firebase_service.dart';
+
 class StorageService extends GetxService {
   SharedPreferences? _prefs;
   final RxList<Map<String, dynamic>> favorites = <Map<String, dynamic>>[].obs;
@@ -14,19 +16,50 @@ class StorageService extends GetxService {
 
   Future<StorageService> init() async {
     if (_initialized) return this;
-    
+
     try {
-      _prefs = await SharedPreferences.getInstance()
-          .timeout(const Duration(seconds: 3));
+      _prefs = await SharedPreferences.getInstance().timeout(
+        const Duration(seconds: 3),
+      );
       _loadFavorites();
       _loadSubscriptionStatus();
       _loadOnboardingStatus();
       _loadLanguage();
+
+      // Sync with cloud after local load
+      _syncWithCloud();
+
       _initialized = true;
     } catch (e) {
       debugPrint('StorageService init error: $e');
     }
     return this;
+  }
+
+  Future<void> _syncWithCloud() async {
+    try {
+      // Delay slightly to ensure FirebaseService is ready if it's being initialized in parallel
+      await Future.delayed(const Duration(seconds: 2));
+      final firebaseSync = Get.find<FirebaseService>();
+
+      // 1. Fetch from cloud
+      final cloudFavs = await firebaseSync.fetchFavoritesFromCloud();
+      if (cloudFavs != null && cloudFavs.isNotEmpty) {
+        // Simple merge strategy: if cloud has more or different items, we could merge.
+        // For now, let's just use cloud as source of truth if it has data.
+        if (cloudFavs.length > favorites.length) {
+          favorites.value = cloudFavs;
+          await _prefs?.setString('favorites', jsonEncode(favorites.toList()));
+        }
+      }
+
+      // 2. Initial push if we have local data but cloud might be empty
+      if (favorites.isNotEmpty) {
+        await firebaseSync.syncFavoritesToCloud(favorites.toList());
+      }
+    } catch (e) {
+      debugPrint('StorageService Cloud Sync Error: $e');
+    }
   }
 
   void _loadFavorites() {
@@ -59,6 +92,8 @@ class StorageService extends GetxService {
   Future<void> _saveFavorites() async {
     try {
       await _prefs?.setString('favorites', jsonEncode(favorites.toList()));
+      // Push to cloud on every save to ensure sync
+      Get.find<FirebaseService>().syncFavoritesToCloud(favorites.toList());
     } catch (e) {
       debugPrint('Error saving favorites: $e');
     }
