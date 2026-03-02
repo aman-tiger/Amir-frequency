@@ -6,6 +6,8 @@ import '../../../core/services/storage_service.dart';
 import '../../../core/services/analytics_service.dart';
 import '../../../core/localization/app_translations.dart';
 import '../../../core/services/review_service.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import '../../subscription/controllers/paywall_controller.dart';
 
 const String _privacyPolicyUrl =
@@ -50,6 +52,45 @@ class SettingsScreen extends StatelessWidget {
             _showLanguageSelector(context);
           }),
 
+          _buildListTile(
+            Icons.bug_report_outlined,
+            'Test Firebase Analytics',
+            () async {
+              try {
+                await FirebaseAnalytics.instance.logEvent(name: 'test_event');
+                Get.snackbar(
+                  'Success',
+                  'Test event logged to Firebase',
+                  snackPosition: SnackPosition.BOTTOM,
+                );
+              } catch (e) {
+                Get.snackbar(
+                  'Error',
+                  'Failed to log event: $e',
+                  snackPosition: SnackPosition.BOTTOM,
+                );
+              }
+            },
+          ),
+          _buildListTile(Icons.bug_report_outlined, 'Test Sentry', () async {
+            try {
+              await Sentry.captureException(
+                Exception('Sentry test error — delete after verification'),
+                stackTrace: StackTrace.current,
+              );
+              Get.snackbar(
+                'Success',
+                'Error sent to Sentry',
+                snackPosition: SnackPosition.BOTTOM,
+              );
+            } catch (e) {
+              Get.snackbar(
+                'Error',
+                'Failed to send to Sentry: $e',
+                snackPosition: SnackPosition.BOTTOM,
+              );
+            }
+          }),
           const SizedBox(height: 24),
           _buildSectionHeader('support'.tr),
           _buildListTile(Icons.star_outline, 'rate_us'.tr, () {
@@ -182,6 +223,7 @@ class SettingsScreen extends StatelessWidget {
   }
 
   void _showLanguageSelector(BuildContext context) {
+    final storage = Get.find<StorageService>();
     Get.bottomSheet(
       Container(
         padding: const EdgeInsets.all(24),
@@ -203,38 +245,43 @@ class SettingsScreen extends StatelessWidget {
               child: SingleChildScrollView(
                 child: Column(
                   children: SupportedLanguages.languages.map((lang) {
-                    final isSelected = Get.locale?.languageCode == lang.code;
-                    return ListTile(
-                      onTap: () {
-                        final storage = Get.find<StorageService>();
-                        storage.setLanguage(lang.code, lang.countryCode);
-                        Get.updateLocale(Locale(lang.code, lang.countryCode));
-                        Get.back();
-                        Get.snackbar(
-                          'language_changed'.tr,
-                          '${'language_set_to'.tr} ${lang.name}',
-                          snackPosition: SnackPosition.BOTTOM,
-                        );
-                      },
-                      leading: Icon(
-                        isSelected ? Icons.check_circle : Icons.circle_outlined,
-                        color: isSelected
-                            ? AppColors.primary
-                            : AppColors.textDisabled,
-                      ),
-                      title: Text(
-                        lang.name,
-                        style: TextStyle(
-                          fontWeight: isSelected
-                              ? FontWeight.bold
-                              : FontWeight.normal,
+                    return Obx(() {
+                      final isSelected =
+                          storage.languageCode.value == lang.code &&
+                          storage.countryCode.value == lang.countryCode;
+                      return ListTile(
+                        onTap: () {
+                          storage.setLanguage(lang.code, lang.countryCode);
+                          Get.updateLocale(Locale(lang.code, lang.countryCode));
+                          Get.back();
+                          Get.snackbar(
+                            'language_changed'.tr,
+                            '${'language_set_to'.tr} ${lang.name}',
+                            snackPosition: SnackPosition.BOTTOM,
+                          );
+                        },
+                        leading: Icon(
+                          isSelected
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_off,
                           color: isSelected
                               ? AppColors.primary
-                              : AppColors.textPrimary,
+                              : AppColors.textDisabled,
                         ),
-                      ),
-                      contentPadding: EdgeInsets.zero,
-                    );
+                        title: Text(
+                          lang.name,
+                          style: TextStyle(
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.textPrimary,
+                          ),
+                        ),
+                        contentPadding: EdgeInsets.zero,
+                      );
+                    });
                   }).toList(),
                 ),
               ),

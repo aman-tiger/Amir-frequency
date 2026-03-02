@@ -57,7 +57,7 @@ jobs:
           echo "google-services.json injected successfully (size: $FILE_SIZE bytes)"
 
       - name: Build Android AAB
-        run: flutter build appbundle --release --build-number=${{ github.run_number }}
+        run: flutter build appbundle --release --build-number=${{ github.run_number }} --dart-define=SENTRY_DSN=${{ secrets.SENTRY_DSN }}
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -255,7 +255,8 @@ jobs:
           flutter build ipa --release \
             --build-number=${{ env.IOS_BUILD_NUMBER }} \
             --dart-define=APPSFLYER_DEV_KEY=${{ secrets.APPSFLYER_DEV_KEY }} \
-            --dart-define=APPSFLYER_APP_ID=${{ secrets.APPSFLYER_APP_ID }}
+            --dart-define=APPSFLYER_APP_ID=${{ secrets.APPSFLYER_APP_ID }} \
+            --dart-define=SENTRY_DSN=${{ secrets.SENTRY_DSN }}
 
       - name: Export IPA from archive (if Flutter did not create ipa/)
         env:

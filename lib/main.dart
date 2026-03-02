@@ -19,91 +19,100 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 
+import 'package:sentry_flutter/sentry_flutter.dart';
+
 late AppsflyerSdk appsflyerSdk;
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  await SentryFlutter.init(
+    (options) {
+      options.dsn = const String.fromEnvironment('SENTRY_DSN');
+      options.environment = kReleaseMode ? 'production' : 'development';
+      options.tracesSampleRate = 1.0;
+    },
+    appRunner: () async {
+      WidgetsFlutterBinding.ensureInitialized();
 
-  // Show ATT permission on first launch (required by Apple for AppsFlyer) -> Moved to OnboardingScreen viewDidAppear
+      // Initialize AppsFlyer
+      const afDevKey = String.fromEnvironment('APPSFLYER_DEV_KEY');
+      const afAppId = String.fromEnvironment('APPSFLYER_APP_ID');
 
-  // Initialize AppsFlyer
-  const afDevKey = String.fromEnvironment('APPSFLYER_DEV_KEY');
-  const afAppId = String.fromEnvironment('APPSFLYER_APP_ID');
-
-  final AppsFlyerOptions afOptions = AppsFlyerOptions(
-    afDevKey: afDevKey,
-    appId: afAppId,
-    showDebug: kDebugMode,
-    timeToWaitForATTUserAuthorization: 60,
-  );
-
-  appsflyerSdk = AppsflyerSdk(afOptions);
-
-  if (afDevKey.isNotEmpty) {
-    try {
-      await appsflyerSdk.initSdk(
-        registerConversionDataCallback: true,
-        registerOnAppOpenAttributionCallback: true,
-        registerOnDeepLinkingCallback: true,
+      final AppsFlyerOptions afOptions = AppsFlyerOptions(
+        afDevKey: afDevKey,
+        appId: afAppId,
+        showDebug: kDebugMode,
+        timeToWaitForATTUserAuthorization: 60,
       );
-    } catch (e) {
-      debugPrint('AppsFlyer init error: $e');
-    }
-  } else {
-    debugPrint('AppsFlyer keys not found. Skipping initialization.');
-  }
 
-  // Initialize Firebase
-  try {
-    await Firebase.initializeApp();
+      appsflyerSdk = AppsflyerSdk(afOptions);
 
-    // Pass after initialization to catch errors from the framework itself
-    FlutterError.onError = (errorDetails) {
-      FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
-    };
+      if (afDevKey.isNotEmpty) {
+        try {
+          await appsflyerSdk.initSdk(
+            registerConversionDataCallback: true,
+            registerOnAppOpenAttributionCallback: true,
+            registerOnDeepLinkingCallback: true,
+          );
+        } catch (e) {
+          debugPrint('AppsFlyer init error: $e');
+        }
+      } else {
+        debugPrint('AppsFlyer keys not found. Skipping initialization.');
+      }
 
-    // Pass errors from the underlying platform
-    PlatformDispatcher.instance.onError = (error, stack) {
-      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-      return true;
-    };
-  } catch (e) {
-    debugPrint('Firebase initialization error: $e');
-  }
+      // Initialize Firebase
+      try {
+        await Firebase.initializeApp();
 
-  String initialRoute = '/';
+        // Pass after initialization to catch errors from the framework itself
+        FlutterError.onError = (errorDetails) {
+          FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
+        };
 
-  try {
-    final storageService = await Get.putAsync(() => StorageService().init())
-        .timeout(
-          const Duration(seconds: 5),
-          onTimeout: () {
-            return StorageService();
-          },
-        );
+        // Pass errors from the underlying platform
+        PlatformDispatcher.instance.onError = (error, stack) {
+          FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+          return true;
+        };
+      } catch (e) {
+        debugPrint('Firebase initialization error: $e');
+      }
 
-    Get.put(AudioService());
-    await Get.putAsync(() => QonversionService().init());
-    await Get.putAsync(() => AnalyticsService().init());
-    await Get.putAsync(() => ReviewService().init());
-    await Get.putAsync(() => NotificationService().init());
+      String initialRoute = '/';
 
-    initialRoute = _determineInitialRoute(storageService);
-  } catch (e) {
-    debugPrint('Initialization error: $e');
-    Get.put(StorageService());
-    Get.put(AudioService());
-    Get.put(AnalyticsService());
-  }
+      try {
+        final storageService = await Get.putAsync(() => StorageService().init())
+            .timeout(
+              const Duration(seconds: 5),
+              onTimeout: () {
+                return StorageService();
+              },
+            );
 
-  runApp(MyApp(initialRoute: initialRoute));
+        Get.put(AudioService());
+        await Get.putAsync(() => QonversionService().init());
+        await Get.putAsync(() => AnalyticsService().init());
+        await Get.putAsync(() => ReviewService().init());
+        await Get.putAsync(() => NotificationService().init());
 
-  // Track App_Open on every launch
-  Get.find<AnalyticsService>().logEvent(
-    'App_Open',
-    parameters: {
-      'platform': GetPlatform.isAndroid ? 'android' : 'ios',
-      'timestamp': DateTime.now().toIso8601String(),
+        initialRoute = _determineInitialRoute(storageService);
+      } catch (e) {
+        debugPrint('Initialization error: $e');
+        Get.put(StorageService());
+        Get.put(AudioService());
+        Get.put(AnalyticsService());
+      }
+
+      runApp(MyApp(initialRoute: initialRoute));
+
+      // Track App_Open on every launch
+      Get.find<AnalyticsService>().logEvent(
+        'App_Open',
+        parameters: {
+          'platform': GetPlatform.isAndroid ? 'android' : 'ios',
+          'timestamp': DateTime.now().toIso8601String(),
+        },
+      );
     },
   );
 }
