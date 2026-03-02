@@ -247,9 +247,13 @@ jobs:
           project.save
           RUBY
 
+      - name: Compute iOS build number
+        run: echo "IOS_BUILD_NUMBER=$(( ${{ github.run_number }} + 33 ))" >> $GITHUB_ENV
+
       - name: Build iOS IPA
         run: |
           flutter build ipa --release \
+            --build-number=${{ env.IOS_BUILD_NUMBER }} \
             --dart-define=APPSFLYER_DEV_KEY=${{ secrets.APPSFLYER_DEV_KEY }} \
             --dart-define=APPSFLYER_APP_ID=${{ secrets.APPSFLYER_APP_ID }}
 
