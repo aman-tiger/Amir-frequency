@@ -42,6 +42,8 @@ post_install do |installer|
     # Ensure deployment target is at least 14.0 for all pods
     target.build_configurations.each do |config|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '14.0'
+      # Strip microphone code from audio_session and other libraries
+      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['$(inherited)', 'AUDIO_SESSION_MICROPHONE=0']
     end
   end
 end
