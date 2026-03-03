@@ -168,7 +168,7 @@ class HomeScreen extends StatelessWidget {
                           ? Colors.white
                           : category.color ?? AppColors.textSecondary,
                     ),
-                    label: Text(category.name),
+                    label: Text(category.name.tr),
                     backgroundColor: controller.isCategorySelected(category)
                         ? AppColors.primary
                         : AppColors.surface,

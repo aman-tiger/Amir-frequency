@@ -41,7 +41,7 @@ class _SupportScreenState extends State<SupportScreen> {
 
       final String email = 'support@flyprox.com';
       final String subject = _subjectController.text.isEmpty
-          ? 'Support Request - Frequency Generator'
+          ? '${'support'.tr} - Frequency Generator'
           : _subjectController.text;
       final String body = _messageController.text;
 
@@ -103,9 +103,9 @@ class _SupportScreenState extends State<SupportScreen> {
               color: AppColors.primary,
             ),
             const SizedBox(height: 16),
-            const Text(
-              'No Mail App Found',
-              style: TextStyle(
+            Text(
+              'no_mail_app_found'.tr,
+              style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: AppColors.textPrimary,
@@ -113,9 +113,9 @@ class _SupportScreenState extends State<SupportScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'We couldn\'t find a mail app to open the composer. You can copy our support email address instead.',
+              'no_mail_app_description'.tr,
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary),
+              style: const TextStyle(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 24),
             Container(
@@ -143,8 +143,8 @@ class _SupportScreenState extends State<SupportScreen> {
                       Clipboard.setData(ClipboardData(text: email));
                       Get.back();
                       Get.snackbar(
-                        'Copied',
-                        'Email address copied to clipboard',
+                        'copied'.tr,
+                        'email_copied_to_clipboard'.tr,
                         snackPosition: SnackPosition.BOTTOM,
                         backgroundColor: AppColors.primary.withValues(
                           alpha: 0.9,
@@ -167,7 +167,7 @@ class _SupportScreenState extends State<SupportScreen> {
               style: ElevatedButton.styleFrom(
                 minimumSize: const Size(double.infinity, 50),
               ),
-              child: const Text('Close'),
+              child: Text('close'.tr),
             ),
           ],
         ),
@@ -377,8 +377,8 @@ class _SupportScreenState extends State<SupportScreen> {
       onTap: () {
         Clipboard.setData(ClipboardData(text: email));
         Get.snackbar(
-          'Copied',
-          'Support email copied to clipboard',
+          'copied'.tr,
+          'email_copied_to_clipboard'.tr,
           snackPosition: SnackPosition.BOTTOM,
           backgroundColor: AppColors.primary.withValues(alpha: 0.9),
           colorText: Colors.white,

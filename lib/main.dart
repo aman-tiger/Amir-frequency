@@ -21,6 +21,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:just_audio_background/just_audio_background.dart';
 
 late AppsflyerSdk appsflyerSdk;
 
@@ -33,6 +34,14 @@ void main() async {
     },
     appRunner: () async {
       WidgetsFlutterBinding.ensureInitialized();
+
+      // Initialize Lock Screen Controls
+      await JustAudioBackground.init(
+        androidNotificationChannelId:
+            'com.ryanheise.audioservice.notifications',
+        androidNotificationChannelName: 'Audio playback',
+        androidNotificationOngoing: true,
+      );
 
       // Initialize AppsFlyer
       const afDevKey = String.fromEnvironment('APPSFLYER_DEV_KEY');
@@ -82,27 +91,36 @@ void main() async {
       String initialRoute = '/';
 
       try {
-        final storageService = await Get.putAsync(() => StorageService().init())
-            .timeout(
+        final storageService =
+            await Get.putAsync(
+              () => StorageService().init(),
+              permanent: true,
+            ).timeout(
               const Duration(seconds: 5),
               onTimeout: () {
                 return StorageService();
               },
             );
 
-        Get.put(AudioService());
-        await Get.putAsync(() => QonversionService().init());
-        await Get.putAsync(() => AnalyticsService().init());
-        await Get.putAsync(() => FirebaseService().init());
-        await Get.putAsync(() => ReviewService().init());
-        await Get.putAsync(() => NotificationService().init());
+        Get.put(AudioService(), permanent: true);
+        await Get.putAsync(() => QonversionService().init(), permanent: true);
+        await Get.putAsync(() => AnalyticsService().init(), permanent: true);
+        await Get.putAsync(() => FirebaseService().init(), permanent: true);
+        await Get.putAsync(() => ReviewService().init(), permanent: true);
+        await Get.putAsync(() => NotificationService().init(), permanent: true);
 
         initialRoute = _determineInitialRoute(storageService);
       } catch (e) {
         debugPrint('Initialization error: $e');
-        Get.put(StorageService());
-        Get.put(AudioService());
-        Get.put(AnalyticsService());
+        if (!Get.isRegistered<StorageService>()) {
+          Get.put(StorageService(), permanent: true);
+        }
+        if (!Get.isRegistered<AudioService>()) {
+          Get.put(AudioService(), permanent: true);
+        }
+        if (!Get.isRegistered<AnalyticsService>()) {
+          Get.put(AnalyticsService(), permanent: true);
+        }
       }
 
       runApp(MyApp(initialRoute: initialRoute));

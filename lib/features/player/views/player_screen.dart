@@ -7,12 +7,49 @@ import '../../../core/services/storage_service.dart';
 import '../../../core/data/tracks_data.dart';
 import '../../../core/models/track_model.dart';
 
-class PlayerScreen extends StatelessWidget {
+class PlayerScreen extends StatefulWidget {
   const PlayerScreen({super.key});
 
   @override
+  State<PlayerScreen> createState() => _PlayerScreenState();
+}
+
+class _PlayerScreenState extends State<PlayerScreen>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _rotationController;
+  final AudioService _audioService = Get.find<AudioService>();
+  Worker? _playerWorker;
+
+  @override
+  void initState() {
+    super.initState();
+    _rotationController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 12),
+    );
+
+    if (_audioService.isPlaying.value) {
+      _rotationController.repeat();
+    }
+
+    _playerWorker = ever(_audioService.isPlaying, (bool playing) {
+      if (playing) {
+        _rotationController.repeat();
+      } else {
+        _rotationController.stop();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _playerWorker?.dispose();
+    _rotationController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final audioService = Get.find<AudioService>();
     final screenHeight = MediaQuery.of(context).size.height;
     final isSmallScreen = screenHeight < 700;
 
@@ -30,9 +67,9 @@ class PlayerScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            _buildVisualization(audioService, isSmallScreen),
-            _buildFrequencyDisplay(audioService, isSmallScreen),
-            _buildControls(audioService, isSmallScreen),
+            _buildVisualization(_audioService, isSmallScreen),
+            _buildFrequencyDisplay(_audioService, isSmallScreen),
+            _buildControls(_audioService, isSmallScreen),
           ],
         ),
       ),
@@ -43,25 +80,28 @@ class PlayerScreen extends StatelessWidget {
     final size = isSmallScreen ? 180.0 : 220.0;
 
     return Obx(() {
-      return Container(
-        height: size,
-        width: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: AppColors.surface,
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.15),
-              blurRadius: 30,
-              spreadRadius: 8,
+      return RotationTransition(
+        turns: _rotationController,
+        child: Container(
+          height: size,
+          width: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.surface,
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primary.withValues(alpha: 0.15),
+                blurRadius: 30,
+                spreadRadius: 8,
+              ),
+            ],
+          ),
+          child: CustomPaint(
+            painter: WaveRingPainter(
+              data: audioService.oneCycleData,
+              color: AppColors.primary,
+              isPlaying: audioService.isPlaying.value,
             ),
-          ],
-        ),
-        child: CustomPaint(
-          painter: WaveRingPainter(
-            data: audioService.oneCycleData,
-            color: AppColors.primary,
-            isPlaying: audioService.isPlaying.value,
           ),
         ),
       );
@@ -208,12 +248,7 @@ class PlayerScreen extends StatelessWidget {
       return IconButton(
         onPressed: hasPrev
             ? () {
-                final prevTrack = tracks[currentIndex - 1];
-                audioService.playFrequency(
-                  prevTrack.frequency,
-                  name: prevTrack.name,
-                  trackId: prevTrack.id,
-                );
+                audioService.skipToPrevious();
               }
             : null,
         icon: Icon(
@@ -242,12 +277,7 @@ class PlayerScreen extends StatelessWidget {
       return IconButton(
         onPressed: hasNext
             ? () {
-                final nextTrack = tracks[currentIndex + 1];
-                audioService.playFrequency(
-                  nextTrack.frequency,
-                  name: nextTrack.name,
-                  trackId: nextTrack.id,
-                );
+                audioService.skipToNext();
               }
             : null,
         icon: Icon(
@@ -375,9 +405,9 @@ class PlayerScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Set Sleep Timer',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            Text(
+              'set_sleep_timer'.tr,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 20),
             Row(
@@ -395,9 +425,9 @@ class PlayerScreen extends StatelessWidget {
                 audioService.stopTimer();
                 Get.back();
               },
-              child: const Text(
-                'Cancel Timer',
-                style: TextStyle(color: Colors.red),
+              child: Text(
+                'cancel_timer'.tr,
+                style: const TextStyle(color: Colors.red),
               ),
             ),
           ],
@@ -420,7 +450,7 @@ class PlayerScreen extends StatelessWidget {
           border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
         ),
         child: Text(
-          '$minutes\nmins',
+          '$minutes\n${'mins'.tr}',
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 13),
         ),

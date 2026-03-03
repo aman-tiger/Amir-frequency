@@ -20,7 +20,13 @@ class FirebaseService extends GetxService {
       try {
         await _auth.signInAnonymously();
       } catch (e) {
-        debugPrint('Firebase Anonymous Sign-In Error: $e');
+        if (e.toString().contains('CONFIGURATION_NOT_FOUND')) {
+          debugPrint(
+            'CRITICAL: Anonymous Authentication is DISABLED in Firebase Console.',
+          );
+        } else {
+          debugPrint('Firebase Anonymous Sign-In Error: $e');
+        }
       }
     }
 
@@ -75,6 +81,28 @@ class FirebaseService extends GetxService {
       }, SetOptions(merge: true));
     } catch (e) {
       debugPrint('Firestore Onboarding Save Error: $e');
+    }
+  }
+
+  Future<void> updateUserProfile({
+    String? fcmToken,
+    String? segment,
+    String? event,
+  }) async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return;
+
+    try {
+      final Map<String, dynamic> data = {
+        'last_active_at': FieldValue.serverTimestamp(),
+      };
+      if (fcmToken != null) data['fcm_token'] = fcmToken;
+      if (segment != null) data['segment'] = segment;
+      if (event != null) data['event'] = event;
+
+      await _db.collection('users').doc(uid).set(data, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('Error updating user profile in Firestore: $e');
     }
   }
 }

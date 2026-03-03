@@ -7,7 +7,7 @@ class TracksData {
     return [
       Category(
         id: 'deep_rest',
-        name: 'Deep Rest',
+        name: 'deep_rest',
         description: 'Restore body and mind through profound relaxation',
         icon: Icons.nightlight_round,
         color: const Color(0xFF6C5CE7),
@@ -79,7 +79,7 @@ class TracksData {
       ),
       Category(
         id: 'mental_focus',
-        name: 'Mental Focus',
+        name: 'mental_focus',
         description: 'Sharpen concentration and enhance brain performance',
         icon: Icons.psychology,
         color: const Color(0xFF0984E3),
@@ -151,7 +151,7 @@ class TracksData {
       ),
       Category(
         id: 'calm_relaxation',
-        name: 'Calm Relaxation',
+        name: 'calm_relaxation',
         description: 'Release tension and embrace inner peace',
         icon: Icons.spa,
         color: const Color(0xFF00CEC9),
@@ -223,7 +223,7 @@ class TracksData {
       ),
       Category(
         id: 'meditation_zen',
-        name: 'Meditation Zen',
+        name: 'meditation_zen',
         description: 'Deepen meditation and self-awareness',
         icon: Icons.self_improvement,
         color: const Color(0xFFFAB1A0),
@@ -295,7 +295,7 @@ class TracksData {
       ),
       Category(
         id: 'energy_vitality',
-        name: 'Energy Vitality',
+        name: 'energy_vitality',
         description: 'Boost energy and revitalize your spirit',
         icon: Icons.bolt,
         color: const Color(0xFFFFD700),
@@ -367,7 +367,7 @@ class TracksData {
       ),
       Category(
         id: 'healing_wellness',
-        name: 'Healing Wellness',
+        name: 'healing_wellness',
         description: 'Support natural healing and body restoration',
         icon: Icons.healing,
         color: const Color(0xFF55EFC4),

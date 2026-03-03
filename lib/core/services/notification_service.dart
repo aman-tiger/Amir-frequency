@@ -1,12 +1,11 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../services/analytics_service.dart';
+import '../services/firebase_service.dart';
 
 class NotificationService extends GetxService {
   final FirebaseMessaging _fcm = FirebaseMessaging.instance;
-  final FirebaseFunctions _functions = FirebaseFunctions.instance;
 
   final RxString fcmToken = ''.obs;
   final RxBool hasPermission = false.obs;
@@ -168,14 +167,12 @@ class NotificationService extends GetxService {
     String? event,
   }) async {
     try {
-      final effectiveToken = token ?? fcmToken.value;
-      if (effectiveToken.isEmpty) return;
-
-      await _functions.httpsCallable('updateUserProfile').call({
-        'fcmToken': effectiveToken,
-        if (segment != null) 'segment': segment,
-        if (event != null) 'event': event,
-      });
+      final firebaseService = Get.find<FirebaseService>();
+      await firebaseService.updateUserProfile(
+        fcmToken: token ?? fcmToken.value,
+        segment: segment,
+        event: event,
+      );
     } catch (e) {
       debugPrint('_registerUserProfile error: $e');
     }
@@ -184,9 +181,8 @@ class NotificationService extends GetxService {
   Future<void> _pingActive() async {
     try {
       if (fcmToken.value.isEmpty) return;
-      await _functions.httpsCallable('pingActive').call({
-        'fcmToken': fcmToken.value,
-      });
+      final firebaseService = Get.find<FirebaseService>();
+      await firebaseService.updateUserProfile(fcmToken: fcmToken.value);
     } catch (e) {
       debugPrint('_pingActive error: $e');
     }

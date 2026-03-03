@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import '../models/track_model.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:just_audio_background/just_audio_background.dart';
 import 'package:audio_session/audio_session.dart';
 
-class AudioService extends GetxService {
+class AudioService extends GetxService with WidgetsBindingObserver {
   final AudioPlayer _player = AudioPlayer();
   final RxBool isPlaying = false.obs;
   final RxDouble binauralFrequency = 10.0.obs;
@@ -19,10 +21,15 @@ class AudioService extends GetxService {
   final RxString currentTrackId = ''.obs;
   final RxBool isWaterEjecting = false.obs;
   final RxInt waterEjectRemainingSeconds = 0.obs;
+
   Timer? _sleepTimer;
   Timer? _waterEjectTimer;
   Timer? _vizTimer;
   bool _initialized = false;
+
+  final ConcatenatingAudioSource _playlistSource = ConcatenatingAudioSource(
+    children: [],
+  );
 
   // Backup state for restoring after water ejection
   double? _prevBinauralFreq;
@@ -34,6 +41,7 @@ class AudioService extends GetxService {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     _initAudio();
   }
 
@@ -43,14 +51,14 @@ class AudioService extends GetxService {
     try {
       final session = await AudioSession.instance;
       await session.configure(
-        AudioSessionConfiguration(
+        const AudioSessionConfiguration(
           avAudioSessionCategory: AVAudioSessionCategory.playback,
-          avAudioSessionCategoryOptions:
-              AVAudioSessionCategoryOptions.mixWithOthers,
+          avAudioSessionCategoryOptions: AVAudioSessionCategoryOptions
+              .none, // Usually preferred for exclusive playback
           avAudioSessionMode: AVAudioSessionMode.defaultMode,
           avAudioSessionRouteSharingPolicy:
               AVAudioSessionRouteSharingPolicy.defaultPolicy,
-          androidAudioAttributes: const AndroidAudioAttributes(
+          androidAudioAttributes: AndroidAudioAttributes(
             contentType: AndroidAudioContentType.music,
             flags: AndroidAudioFlags.none,
             usage: AndroidAudioUsage.media,
@@ -66,6 +74,15 @@ class AudioService extends GetxService {
           _startViz();
         } else {
           _stopViz();
+        }
+      });
+
+      _player.currentIndexStream.listen((index) {
+        if (index != null && index < playlist.length) {
+          final track = playlist[index];
+          currentTrackName.value = track.name;
+          currentTrackId.value = track.id;
+          binauralFrequency.value = track.frequency;
         }
       });
 
@@ -85,7 +102,6 @@ class AudioService extends GetxService {
         _stopViz();
         return;
       }
-      // Generate some dummy sine data for visualization
       final List<int> data = List.generate(441, (index) {
         return (32767 * 0.5 * math.sin(2 * math.pi * index / 441)).toInt();
       });
@@ -107,9 +123,43 @@ class AudioService extends GetxService {
   }) async {
     if (newPlaylist != null) {
       playlist.assignAll(newPlaylist);
+
+      // Rebuild AudioSource playlist
+      final List<AudioSource> sources = newPlaylist.map((t) {
+        return AudioSource.asset(
+          'assets/audio/${t.id}.wav',
+          tag: MediaItem(
+            id: t.id,
+            album: 'Frequencies',
+            title: t.name,
+            artist: 'HertzGen',
+            artUri: Uri.parse('https://example.com/icon.png'), // Placeholder
+          ),
+        );
+      }).toList();
+
+      await _playlistSource.clear();
+      await _playlistSource.addAll(sources);
+
+      if (_player.audioSource != _playlistSource) {
+        await _player.setAudioSource(_playlistSource);
+      }
+
+      // Find index of the requested track
+      int index = newPlaylist.indexWhere((t) => t.id == trackId);
+      if (index == -1) {
+        index = newPlaylist.indexWhere(
+          (t) => (t.frequency - targetFreq).abs() < 0.1,
+        );
+      }
+
+      if (index != -1) {
+        await _player.seek(Duration.zero, index: index);
+      }
+    } else {
+      await setFrequency(targetFreq, name: name, trackId: trackId);
     }
 
-    await setFrequency(targetFreq, name: name, trackId: trackId);
     startPlayback();
   }
 
@@ -128,10 +178,8 @@ class AudioService extends GetxService {
 
   void stopPlayback() {
     try {
-      if (isPlaying.value) {
-        _player.stop();
-        stopTimer();
-      }
+      _player.stop();
+      stopTimer();
     } catch (e) {
       debugPrint('AudioService stopPlayback error: $e');
     }
@@ -140,12 +188,24 @@ class AudioService extends GetxService {
   void togglePlay() {
     try {
       if (isPlaying.value) {
-        stopPlayback();
+        _player.pause();
       } else {
-        startPlayback();
+        _player.play();
       }
     } catch (e) {
       debugPrint('AudioService togglePlay error: $e');
+    }
+  }
+
+  void skipToNext() {
+    if (_player.hasNext) {
+      _player.seekToNext();
+    }
+  }
+
+  void skipToPrevious() {
+    if (_player.hasPrevious) {
+      _player.seekToPrevious();
     }
   }
 
@@ -162,23 +222,20 @@ class AudioService extends GetxService {
       currentTrackId.value = trackId;
     }
     try {
-      // Load corresponding audio file
-      String assetPath = 'assets/audio/$trackId.wav';
-      if (trackId == null) {
-        // Find a track by frequency if trackId is null (fallback)
-        final track = playlist.firstWhere(
-          (t) => (t.frequency - targetFreq).abs() < 0.1,
-          orElse: () => Track(
-            id: 'velvet_night',
-            name: 'Velvet Night',
-            frequency: 3.5,
-            categoryId: 'deep_rest',
-          ),
-        );
-        assetPath = 'assets/audio/${track.id}.wav';
-      }
+      String id = trackId ?? 'custom_freq';
+      String n = name ?? 'Custom Frequency';
 
-      await _player.setAsset(assetPath);
+      final source = AudioSource.asset(
+        'assets/audio/$id.wav',
+        tag: MediaItem(
+          id: id,
+          album: 'Frequencies',
+          title: n,
+          artist: 'HertzGen',
+        ),
+      );
+
+      await _player.setAudioSource(source);
       await _player.setVolume(volume.value);
     } catch (e) {
       debugPrint('AudioService setFrequency error: $e');
@@ -187,8 +244,6 @@ class AudioService extends GetxService {
 
   void setCarrierFrequency(double carrier) {
     carrierFrequency.value = carrier;
-    // Static asset doesn't support changing carrier on the fly
-    // This is a limitation of playing from assets.
   }
 
   void setVolume(double vol) {
@@ -224,7 +279,6 @@ class AudioService extends GetxService {
   Future<void> startWaterEjection(int seconds) async {
     if (isWaterEjecting.value) return;
 
-    // Save current state
     _prevBinauralFreq = binauralFrequency.value;
     _prevVolume = volume.value;
     _prevTrackName = currentTrackName.value;
@@ -234,7 +288,6 @@ class AudioService extends GetxService {
     isWaterEjecting.value = true;
     waterEjectRemainingSeconds.value = seconds;
 
-    // Water ejection uses 165Hz square wave track
     await setFrequency(165.0, name: 'Water Eject', trackId: 'water_eject');
     setVolume(1.0);
     startPlayback();
@@ -254,7 +307,6 @@ class AudioService extends GetxService {
     isWaterEjecting.value = false;
     waterEjectRemainingSeconds.value = 0;
 
-    // Restore previous state
     if (_prevBinauralFreq != null) {
       await setFrequency(
         _prevBinauralFreq!,
@@ -275,13 +327,18 @@ class AudioService extends GetxService {
 
   @override
   void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
     stopTimer();
     _stopViz();
-    try {
-      _player.dispose();
-    } catch (e) {
-      debugPrint('AudioService dispose error: $e');
-    }
+    _player.dispose();
     super.onClose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.detached) {
+      stopPlayback();
+      _player.dispose();
+    }
   }
 }
