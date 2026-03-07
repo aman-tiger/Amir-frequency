@@ -100,9 +100,20 @@ class FirebaseService extends GetxService {
       if (segment != null) data['segment'] = segment;
       if (event != null) data['event'] = event;
 
+      if (_auth.currentUser == null) {
+        debugPrint('Skip profile update: No user signed in.');
+        return;
+      }
+
       await _db.collection('users').doc(uid).set(data, SetOptions(merge: true));
     } catch (e) {
-      debugPrint('Error updating user profile in Firestore: $e');
+      if (e.toString().contains('permission-denied')) {
+        debugPrint(
+          'Firestore Permission Denied: Check Security Rules for "users" collection.',
+        );
+      } else {
+        debugPrint('Error updating user profile in Firestore: $e');
+      }
     }
   }
 }

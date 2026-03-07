@@ -12,6 +12,7 @@ class NotificationService extends GetxService {
 
   Future<NotificationService> init() async {
     await _setupMessaging();
+    await requestPermission(); // Added this to trigger the prompt
     return this;
   }
 

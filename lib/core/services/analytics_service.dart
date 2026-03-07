@@ -17,14 +17,23 @@ class AnalyticsService extends GetxService {
   }
 
   void logEvent(String name, {Map<String, dynamic>? parameters}) {
+    final sanitizedParameters = parameters?.map((key, value) {
+      if (value is String || value is num) {
+        return MapEntry(key, value);
+      }
+      return MapEntry(key, value.toString());
+    });
+
     _firebaseAnalytics.logEvent(
       name: name,
-      parameters: parameters?.cast<String, Object>(),
+      parameters: sanitizedParameters?.cast<String, Object>(),
     );
     _amplitude.track(
       BaseEvent(
         name,
-        eventProperties: parameters?.map((k, v) => MapEntry(k, v as Object)),
+        eventProperties: sanitizedParameters?.map(
+          (k, v) => MapEntry(k, v as Object),
+        ),
       ),
     );
   }

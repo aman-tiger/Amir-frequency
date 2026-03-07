@@ -25,6 +25,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   Timer? _sleepTimer;
   Timer? _waterEjectTimer;
   Timer? _vizTimer;
+  final Completer<void> _initCompleter = Completer<void>();
   bool _initialized = false;
 
   final ConcatenatingAudioSource _playlistSource = ConcatenatingAudioSource(
@@ -46,15 +47,16 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   }
 
   Future<void> _initAudio() async {
-    if (_initialized) return;
+    if (_initialized) return _initCompleter.future;
 
     try {
       final session = await AudioSession.instance;
+      debugPrint('AudioService: Configuring AudioSession...');
       await session.configure(
         const AudioSessionConfiguration(
           avAudioSessionCategory: AVAudioSessionCategory.playback,
-          avAudioSessionCategoryOptions: AVAudioSessionCategoryOptions
-              .none, // Usually preferred for exclusive playback
+          avAudioSessionCategoryOptions:
+              AVAudioSessionCategoryOptions.allowBluetooth,
           avAudioSessionMode: AVAudioSessionMode.defaultMode,
           avAudioSessionRouteSharingPolicy:
               AVAudioSessionRouteSharingPolicy.defaultPolicy,
@@ -67,6 +69,11 @@ class AudioService extends GetxService with WidgetsBindingObserver {
           androidWillPauseWhenDucked: true,
         ),
       );
+
+      // Explicitly set the session as active for iOS
+      debugPrint('AudioService: Activating AudioSession...');
+      await session.setActive(true);
+      debugPrint('AudioService: AudioSession active.');
 
       _player.playingStream.listen((playing) {
         isPlaying.value = playing;
@@ -90,9 +97,14 @@ class AudioService extends GetxService with WidgetsBindingObserver {
       await _player.setVolume(volume.value);
 
       _initialized = true;
+      _initCompleter.complete();
     } catch (e) {
       debugPrint('AudioService init error: $e');
+      if (!_initCompleter.isCompleted) {
+        _initCompleter.completeError(e);
+      }
     }
+    return _initCompleter.future;
   }
 
   void _startViz() {
@@ -133,7 +145,6 @@ class AudioService extends GetxService with WidgetsBindingObserver {
             album: 'Frequencies',
             title: t.name,
             artist: 'HertzGen',
-            artUri: Uri.parse('https://example.com/icon.png'), // Placeholder
           ),
         );
       }).toList();
@@ -160,16 +171,16 @@ class AudioService extends GetxService with WidgetsBindingObserver {
       await setFrequency(targetFreq, name: name, trackId: trackId);
     }
 
-    startPlayback();
+    await startPlayback();
   }
 
-  void startPlayback() {
+  Future<void> startPlayback() async {
     try {
       if (!_initialized) {
-        _initAudio();
+        await _initAudio();
       }
       if (!isPlaying.value) {
-        _player.play();
+        await _player.play();
       }
     } catch (e) {
       debugPrint('AudioService startPlayback error: $e');
@@ -185,12 +196,12 @@ class AudioService extends GetxService with WidgetsBindingObserver {
     }
   }
 
-  void togglePlay() {
+  void togglePlay() async {
     try {
       if (isPlaying.value) {
-        _player.pause();
+        await _player.pause();
       } else {
-        _player.play();
+        await startPlayback();
       }
     } catch (e) {
       debugPrint('AudioService togglePlay error: $e');
@@ -290,7 +301,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
 
     await setFrequency(165.0, name: 'Water Eject', trackId: 'water_eject');
     setVolume(1.0);
-    startPlayback();
+    await startPlayback();
 
     _waterEjectTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (waterEjectRemainingSeconds.value > 0) {

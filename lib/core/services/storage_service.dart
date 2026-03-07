@@ -38,22 +38,35 @@ class StorageService extends GetxService {
 
   Future<void> _syncWithCloud() async {
     try {
-      // Delay slightly to ensure FirebaseService is ready if it's being initialized in parallel
-      await Future.delayed(const Duration(seconds: 2));
-      final firebaseSync = Get.find<FirebaseService>();
+      // 1. Wait for FirebaseService to be registered
+      FirebaseService? firebaseSync;
+      int attempts = 0;
+      while (firebaseSync == null && attempts < 10) {
+        if (Get.isRegistered<FirebaseService>()) {
+          firebaseSync = Get.find<FirebaseService>();
+          break;
+        }
+        await Future.delayed(const Duration(milliseconds: 500));
+        attempts++;
+      }
 
-      // 1. Fetch from cloud
+      if (firebaseSync == null) {
+        debugPrint(
+          'StorageService Cloud Sync Error: FirebaseService not ready after timeout.',
+        );
+        return;
+      }
+
+      // 2. Fetch from cloud
       final cloudFavs = await firebaseSync.fetchFavoritesFromCloud();
       if (cloudFavs != null && cloudFavs.isNotEmpty) {
-        // Simple merge strategy: if cloud has more or different items, we could merge.
-        // For now, let's just use cloud as source of truth if it has data.
         if (cloudFavs.length > favorites.length) {
           favorites.value = cloudFavs;
           await _prefs?.setString('favorites', jsonEncode(favorites.toList()));
         }
       }
 
-      // 2. Initial push if we have local data but cloud might be empty
+      // 3. Initial push if we have local data but cloud might be empty
       if (favorites.isNotEmpty) {
         await firebaseSync.syncFavoritesToCloud(favorites.toList());
       }

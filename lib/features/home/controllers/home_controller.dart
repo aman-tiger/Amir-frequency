@@ -62,7 +62,7 @@ class HomeController extends GetxController {
           'track_name': track.name,
           'frequency': track.frequency,
           'category': track.categoryId,
-          'is_free': track.isFree,
+          'is_free': track.isFree.toString(),
         },
       );
 
