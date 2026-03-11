@@ -14,7 +14,7 @@ class NotificationService extends GetxService {
 
   Future<NotificationService> init() async {
     await _setupMessaging();
-    await requestPermission();
+    // await requestPermission(); // Push permission requested in Release 2 (v1.1) only
     await syncCurrentSegment(); // Auto-sync segment for backend triggers
     return this;
   }
@@ -258,6 +258,15 @@ class NotificationService extends GetxService {
         segment: segment,
         event: event,
       );
+
+      // Log the segment to Firebase Analytics automatically so Audiences can use it
+      if (segment != null) {
+        Get.find<AnalyticsService>().setUserProperty('segment', segment);
+        Get.find<AnalyticsService>().logEvent(
+          'user_segment_updated',
+          parameters: {'segment': segment},
+        );
+      }
     } catch (e) {
       debugPrint('_registerUserProfile error: $e');
     }

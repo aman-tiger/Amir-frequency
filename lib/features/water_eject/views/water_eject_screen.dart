@@ -49,7 +49,8 @@ class _WaterEjectScreenState extends State<WaterEjectScreen>
       body: Padding(
         padding: const EdgeInsets.all(40.0),
         child: Obx(() {
-          final isRunning = audioService.isWaterEjecting.value;
+          final isEjecting = audioService.isWaterEjecting.value;
+          final isRunning = isEjecting && audioService.isPlaying.value;
           return Column(
             children: [
               const Spacer(),
@@ -61,7 +62,7 @@ class _WaterEjectScreenState extends State<WaterEjectScreen>
                 style: const TextStyle(color: AppColors.textSecondary),
               ),
               const Spacer(),
-              if (!isRunning) _buildPresets() else _buildProgress(audioService),
+              if (!isEjecting) _buildPresets() else _buildProgress(audioService),
               const Spacer(),
             ],
           );

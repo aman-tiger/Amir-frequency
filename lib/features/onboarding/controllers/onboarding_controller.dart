@@ -150,9 +150,9 @@ class OnboardingController extends GetxController {
         } catch (_) {}
 
         // Request Push notification permission before proceeding
-        if (_notificationService != null) {
-          await _notificationService!.requestPermission();
-        }
+        // if (_notificationService != null) {
+        //   await _notificationService!.requestPermission(); // v1.1 only
+        // }
 
         _notificationService?.onOnboardingComplete();
         // Track onboarding completion

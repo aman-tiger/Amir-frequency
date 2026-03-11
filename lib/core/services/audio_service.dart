@@ -7,6 +7,7 @@ import '../models/track_model.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:audio_session/audio_session.dart';
+import 'storage_service.dart';
 
 class AudioService extends GetxService with WidgetsBindingObserver {
   final AudioPlayer _player = AudioPlayer();
@@ -226,12 +227,68 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   }
 
   void skipToNext() {
+    if (playlist.isNotEmpty && playlist.first.categoryId == 'favourites') {
+      final storage = Get.find<StorageService>();
+      final favs = storage.favorites
+          .map(
+            (f) => Track(
+              id: f['id'],
+              name: f['name'],
+              frequency: f['frequency'],
+              categoryId: 'favourites',
+            ),
+          )
+          .toList();
+
+      int index = favs.indexWhere(
+        (t) => t.frequency == binauralFrequency.value,
+      );
+      if (index != -1 && index + 1 < favs.length) {
+        final nextTrack = favs[index + 1];
+        playFrequency(
+          nextTrack.frequency,
+          name: nextTrack.name,
+          trackId: nextTrack.id,
+          newPlaylist: favs,
+        );
+        return;
+      }
+    }
+
     if (_player.hasNext) {
       _player.seekToNext();
     }
   }
 
   void skipToPrevious() {
+    if (playlist.isNotEmpty && playlist.first.categoryId == 'favourites') {
+      final storage = Get.find<StorageService>();
+      final favs = storage.favorites
+          .map(
+            (f) => Track(
+              id: f['id'],
+              name: f['name'],
+              frequency: f['frequency'],
+              categoryId: 'favourites',
+            ),
+          )
+          .toList();
+
+      int index = favs.indexWhere(
+        (t) => t.frequency == binauralFrequency.value,
+      );
+      if (index > 0) {
+        final prevTrack = favs[index - 1];
+        playFrequency(
+          prevTrack.frequency,
+          name: prevTrack.name,
+          trackId: prevTrack.id,
+          newPlaylist: favs,
+        );
+        return;
+      }
+    }
+
     if (_player.hasPrevious) {
       _player.seekToPrevious();
     }
@@ -322,6 +379,8 @@ class AudioService extends GetxService with WidgetsBindingObserver {
     // Start timer IMMEDIATELY for responsive UI
     _waterEjectTimer?.cancel();
     _waterEjectTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!isPlaying.value) return;
+
       if (waterEjectRemainingSeconds.value > 0) {
         waterEjectRemainingSeconds.value--;
       } else {

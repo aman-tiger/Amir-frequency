@@ -44,4 +44,8 @@ class AnalyticsService extends GetxService {
       BaseEvent('screen_view', eventProperties: {'screen_name': screenName}),
     );
   }
+
+  void setUserProperty(String name, String value) {
+    _firebaseAnalytics.setUserProperty(name: name, value: value);
+  }
 }

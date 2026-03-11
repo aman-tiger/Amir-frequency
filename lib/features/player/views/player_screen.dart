@@ -231,6 +231,29 @@ class _PlayerScreenState extends State<PlayerScreen>
     return tracks.indexWhere((t) => t.id == currentId);
   }
 
+  List<Track> _getDynamicQueue(
+    AudioService audioService,
+    StorageService storage,
+  ) {
+    if (audioService.playlist.isNotEmpty &&
+        audioService.playlist.first.categoryId == 'favourites') {
+      return storage.favorites
+          .map(
+            (f) => Track(
+              id: f['id'],
+              name: f['name'],
+              frequency: f['frequency'],
+              categoryId: 'favourites',
+            ),
+          )
+          .toList();
+    }
+
+    return audioService.playlist.isNotEmpty
+        ? audioService.playlist
+        : _getAvailableTracks(storage);
+  }
+
   Widget _buildPrevButton(
     AudioService audioService,
     StorageService storage,
@@ -239,9 +262,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     final iconSize = isSmallScreen ? 28.0 : 32.0;
 
     return Obx(() {
-      final tracks = audioService.playlist.isNotEmpty
-          ? audioService.playlist
-          : _getAvailableTracks(storage);
+      final tracks = _getDynamicQueue(audioService, storage);
       final currentIndex = _getCurrentTrackIndex(audioService, tracks);
       final isWaterEjecting = audioService.isWaterEjecting.value;
       final hasPrev = currentIndex > 0 && !isWaterEjecting;
@@ -269,9 +290,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     final iconSize = isSmallScreen ? 28.0 : 32.0;
 
     return Obx(() {
-      final tracks = audioService.playlist.isNotEmpty
-          ? audioService.playlist
-          : _getAvailableTracks(storage);
+      final tracks = _getDynamicQueue(audioService, storage);
       final currentIndex = _getCurrentTrackIndex(audioService, tracks);
       final isWaterEjecting = audioService.isWaterEjecting.value;
       final hasNext =
