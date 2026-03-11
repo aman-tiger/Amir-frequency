@@ -87,11 +87,16 @@ class StorageService extends GetxService {
     }
   }
 
-  Future<void> addFavorite(double frequency, String name) async {
+  Future<void> addFavorite(
+    double frequency,
+    String name, {
+    String? trackId,
+  }) async {
     final Map<String, dynamic> fav = {
       'frequency': frequency,
       'name': name,
-      'id': DateTime.now().millisecondsSinceEpoch.toString(),
+      'id': trackId ?? DateTime.now().millisecondsSinceEpoch.toString(),
+      'assetId': trackId, // Explicitly store the asset name if available
     };
     favorites.add(fav);
     await _saveFavorites();

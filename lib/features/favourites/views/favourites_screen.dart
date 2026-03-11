@@ -98,8 +98,9 @@ class FavouritesScreen extends StatelessWidget {
                   subtitle: Text('${fav['frequency']} Hz'),
                   trailing: Obx(() {
                     final isCurrent =
+                        !audioService.isWaterEjecting.value &&
                         audioService.binauralFrequency.value ==
-                        fav['frequency'];
+                            fav['frequency'];
                     final isPlaying = isCurrent && audioService.isPlaying.value;
                     return IconButton(
                       icon: Icon(

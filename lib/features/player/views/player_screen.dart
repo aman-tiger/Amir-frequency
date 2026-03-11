@@ -243,7 +243,8 @@ class _PlayerScreenState extends State<PlayerScreen>
           ? audioService.playlist
           : _getAvailableTracks(storage);
       final currentIndex = _getCurrentTrackIndex(audioService, tracks);
-      final hasPrev = currentIndex > 0;
+      final isWaterEjecting = audioService.isWaterEjecting.value;
+      final hasPrev = currentIndex > 0 && !isWaterEjecting;
 
       return IconButton(
         onPressed: hasPrev
@@ -272,7 +273,11 @@ class _PlayerScreenState extends State<PlayerScreen>
           ? audioService.playlist
           : _getAvailableTracks(storage);
       final currentIndex = _getCurrentTrackIndex(audioService, tracks);
-      final hasNext = currentIndex >= 0 && currentIndex < tracks.length - 1;
+      final isWaterEjecting = audioService.isWaterEjecting.value;
+      final hasNext =
+          currentIndex >= 0 &&
+          currentIndex < tracks.length - 1 &&
+          !isWaterEjecting;
 
       return IconButton(
         onPressed: hasNext
@@ -350,26 +355,35 @@ class _PlayerScreenState extends State<PlayerScreen>
     final iconSize = isSmallScreen ? 28.0 : 32.0;
 
     return Obx(() {
+      final isWaterEjecting = audioService.isWaterEjecting.value;
       final isFav = storage.isFavorite(audioService.binauralFrequency.value);
+      final canFav = !isWaterEjecting;
+
       return IconButton(
-        onPressed: () {
-          if (isFav) {
-            final favItem = storage.favorites.firstWhere(
-              (item) =>
-                  item['frequency'] == audioService.binauralFrequency.value,
-            );
-            storage.removeFavorite(favItem['id']);
-          } else {
-            storage.addFavorite(
-              audioService.binauralFrequency.value,
-              audioService.currentTrackName.value,
-            );
-          }
-        },
+        onPressed: canFav
+            ? () {
+                if (isFav) {
+                  final favItem = storage.favorites.firstWhere(
+                    (item) =>
+                        item['frequency'] ==
+                        audioService.binauralFrequency.value,
+                  );
+                  storage.removeFavorite(favItem['id']);
+                } else {
+                  storage.addFavorite(
+                    audioService.binauralFrequency.value,
+                    audioService.currentTrackName.value,
+                    trackId: audioService.currentTrackId.value,
+                  );
+                }
+              }
+            : null,
         icon: Icon(
           isFav ? Icons.favorite : Icons.favorite_border,
           size: iconSize,
-          color: isFav ? AppColors.primary : AppColors.textSecondary,
+          color: canFav
+              ? (isFav ? AppColors.primary : AppColors.textSecondary)
+              : AppColors.textDisabled,
         ),
       );
     });

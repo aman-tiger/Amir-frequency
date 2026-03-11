@@ -11,16 +11,17 @@ import 'package:audio_session/audio_session.dart';
 class AudioService extends GetxService with WidgetsBindingObserver {
   final AudioPlayer _player = AudioPlayer();
   final RxBool isPlaying = false.obs;
-  final RxDouble binauralFrequency = 10.0.obs;
+  final RxDouble binauralFrequency = 3.5.obs;
   final RxDouble carrierFrequency = 300.0.obs;
   final RxDouble volume = 1.0.obs;
   final RxList<int> oneCycleData = <int>[].obs;
-  final RxString currentTrackName = 'Custom Frequency'.obs;
+  final RxString currentTrackName = 'Velvet Night'.obs;
   final RxList<Track> playlist = <Track>[].obs;
   final RxInt remainingSeconds = 0.obs;
-  final RxString currentTrackId = ''.obs;
+  final RxString currentTrackId = 'velvet_night'.obs;
   final RxBool isWaterEjecting = false.obs;
   final RxInt waterEjectRemainingSeconds = 0.obs;
+  final RxInt waterEjectTotalSeconds = 0.obs;
 
   Timer? _sleepTimer;
   Timer? _waterEjectTimer;
@@ -28,16 +29,11 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   final Completer<void> _initCompleter = Completer<void>();
   bool _initialized = false;
 
-  final ConcatenatingAudioSource _playlistSource = ConcatenatingAudioSource(
-    children: [],
-  );
+  // This field is no longer needed as we create fresh sources to avoid background handler crashes
+  // ConcatenatingAudioSource _playlistSource;
 
   // Backup state for restoring after water ejection
-  double? _prevBinauralFreq;
   double? _prevVolume;
-  String? _prevTrackName;
-  String? _prevTrackId;
-  bool _prevWasPlaying = false;
 
   @override
   void onInit() {
@@ -84,7 +80,10 @@ class AudioService extends GetxService with WidgetsBindingObserver {
       });
 
       _player.currentIndexStream.listen((index) {
-        if (index != null && index < playlist.length) {
+        if (isWaterEjecting.value) return;
+
+        // Use playlist.isNotEmpty as the source of truth for multi-track mode
+        if (playlist.isNotEmpty && index != null && index < playlist.length) {
           final track = playlist[index];
           currentTrackName.value = track.name;
           currentTrackId.value = track.id;
@@ -94,6 +93,9 @@ class AudioService extends GetxService with WidgetsBindingObserver {
 
       _player.setLoopMode(LoopMode.one);
       await _player.setVolume(volume.value);
+
+      // Pre-load Velvet Night as the initial source
+      await setFrequency(3.5, name: 'Velvet Night', trackId: 'velvet_night');
 
       _initialized = true;
       _initCompleter.complete();
@@ -137,8 +139,12 @@ class AudioService extends GetxService with WidgetsBindingObserver {
 
       // Rebuild AudioSource playlist
       final List<AudioSource> sources = newPlaylist.map((t) {
+        // Detect numeric IDs (timestamps from favorites) and use custom_freq engine
+        final isNumeric = double.tryParse(t.id) != null;
+        final assetName = (isNumeric || t.id.isEmpty) ? 'custom_freq' : t.id;
+
         return AudioSource.asset(
-          'assets/audio/${t.id}.wav',
+          'assets/audio/$assetName.wav',
           tag: MediaItem(
             id: t.id,
             album: 'Frequencies',
@@ -148,12 +154,15 @@ class AudioService extends GetxService with WidgetsBindingObserver {
         );
       }).toList();
 
-      await _playlistSource.clear();
-      await _playlistSource.addAll(sources);
+      // Create a fresh source instead of mutating the active one to avoid background handler crashes
+      final newSource = ConcatenatingAudioSource(children: sources);
 
-      if (_player.audioSource != _playlistSource) {
-        await _player.setAudioSource(_playlistSource);
-      }
+      // Disable shuffle during source swaps to prevent RangeErrors in background handler
+      await _player.setShuffleModeEnabled(false);
+
+      // Stop player and load new source for maximum stability
+      await _player.stop();
+      await _player.setAudioSource(newSource);
 
       // Find index of the requested track
       int index = newPlaylist.indexWhere((t) => t.id == trackId);
@@ -164,9 +173,18 @@ class AudioService extends GetxService with WidgetsBindingObserver {
       }
 
       if (index != -1) {
+        // Update metadata manually before seek for immediate UI response
+        final track = newPlaylist[index];
+        currentTrackName.value = track.name;
+        currentTrackId.value = track.id;
+        binauralFrequency.value = track.frequency;
+
         await _player.seek(Duration.zero, index: index);
       }
     } else {
+      playlist.clear(); // Clear playlist when switching to single track
+      // Disable shuffle during source swaps
+      await _player.setShuffleModeEnabled(false);
       await setFrequency(targetFreq, name: name, trackId: trackId);
     }
 
@@ -232,19 +250,25 @@ class AudioService extends GetxService with WidgetsBindingObserver {
       currentTrackId.value = trackId;
     }
     try {
-      String id = trackId ?? 'custom_freq';
+      // Detect numeric IDs (timestamps from favorites) and use custom_freq engine
+      final isNumeric = trackId != null && double.tryParse(trackId) != null;
+      final assetId = (trackId == null || trackId.isEmpty || isNumeric)
+          ? 'custom_freq'
+          : trackId;
       String n = name ?? 'Custom Frequency';
 
       final source = AudioSource.asset(
-        'assets/audio/$id.wav',
+        'assets/audio/$assetId.wav',
         tag: MediaItem(
-          id: id,
+          id: trackId ?? 'custom_freq',
           album: 'Frequencies',
           title: n,
           artist: 'HertzGen',
         ),
       );
 
+      // Stop player before loading single source for stability
+      await _player.stop();
       await _player.setAudioSource(source);
       await _player.setVolume(volume.value);
     } catch (e) {
@@ -289,19 +313,14 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   Future<void> startWaterEjection(int seconds) async {
     if (isWaterEjecting.value) return;
 
-    _prevBinauralFreq = binauralFrequency.value;
     _prevVolume = volume.value;
-    _prevTrackName = currentTrackName.value;
-    _prevTrackId = currentTrackId.value;
-    _prevWasPlaying = isPlaying.value;
 
     isWaterEjecting.value = true;
+    waterEjectTotalSeconds.value = seconds;
     waterEjectRemainingSeconds.value = seconds;
 
-    await setFrequency(165.0, name: 'Water Eject', trackId: 'water_eject');
-    setVolume(1.0);
-    await startPlayback();
-
+    // Start timer IMMEDIATELY for responsive UI
+    _waterEjectTimer?.cancel();
     _waterEjectTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (waterEjectRemainingSeconds.value > 0) {
         waterEjectRemainingSeconds.value--;
@@ -309,6 +328,51 @@ class AudioService extends GetxService with WidgetsBindingObserver {
         stopWaterEjection();
       }
     });
+
+    try {
+      // 1. Prepare Audio Engine
+      if (!_initialized) await _initAudio();
+
+      // Force stop any current playback for a clean source swap
+      await _player.stop();
+
+      // 2. Configure Source
+      final source = AudioSource.asset(
+        'assets/audio/water_eject_4s.mp3',
+        tag: const MediaItem(
+          id: 'water_eject',
+          album: 'Utilities',
+          title: 'Water Eject',
+          artist: 'HertzGen',
+        ),
+      );
+
+      // 3. Load and Play
+      await _player.setAudioSource(source, preload: true);
+      await _player.setLoopMode(LoopMode.one);
+      await _player.setVolume(1.0);
+
+      final session = await AudioSession.instance;
+      await session.setActive(true);
+
+      // Force play
+      await _player.play();
+
+      // RACE CONDITION FIX: If the timer or user already stopped the process while we were loading,
+      // do not overwrite the transition metadata (like Velvet Night) with 150Hz.
+      if (!isWaterEjecting.value) return;
+
+      // 4. Update state variables AFTER successful play setup
+      volume.value = 1.0;
+      binauralFrequency.value = 150.0;
+      currentTrackName.value = 'Water Eject';
+      currentTrackId.value = 'water_eject';
+
+      // Double tap on volume to ensure it's maxed out
+      await _player.setVolume(1.0);
+    } catch (e) {
+      debugPrint('AudioService water eject audio error (timer continuing): $e');
+    }
   }
 
   Future<void> stopWaterEjection() async {
@@ -317,21 +381,25 @@ class AudioService extends GetxService with WidgetsBindingObserver {
     isWaterEjecting.value = false;
     waterEjectRemainingSeconds.value = 0;
 
-    if (_prevBinauralFreq != null) {
-      await setFrequency(
-        _prevBinauralFreq!,
-        name: _prevTrackName,
-        trackId: _prevTrackId,
-      );
-      if (_prevVolume != null) {
-        setVolume(_prevVolume!);
-      }
+    // Immediately set UI to Velvet Night so it never shows "Water Eject" after finishing
+    binauralFrequency.value = 3.5;
+    currentTrackName.value = 'Velvet Night';
+    currentTrackId.value = 'velvet_night';
+    playlist.clear();
 
-      if (!_prevWasPlaying) {
-        stopPlayback();
-      }
+    // Start Velvet Night audio
+    await playFrequency(
+      3.5,
+      name: 'Velvet Night',
+      trackId: 'velvet_night',
+      newPlaylist: null,
+    );
+
+    // Restore volume
+    if (_prevVolume != null) {
+      setVolume(_prevVolume!);
     } else {
-      stopPlayback();
+      setVolume(0.8);
     }
   }
 

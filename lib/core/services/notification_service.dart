@@ -1,8 +1,10 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../services/analytics_service.dart';
 import '../services/firebase_service.dart';
+import '../services/storage_service.dart';
 
 class NotificationService extends GetxService {
   final FirebaseMessaging _fcm = FirebaseMessaging.instance;
@@ -12,7 +14,8 @@ class NotificationService extends GetxService {
 
   Future<NotificationService> init() async {
     await _setupMessaging();
-    await requestPermission(); // Added this to trigger the prompt
+    await requestPermission();
+    await syncCurrentSegment(); // Auto-sync segment for backend triggers
     return this;
   }
 
@@ -106,9 +109,90 @@ class NotificationService extends GetxService {
     hasPermission.value =
         settings.authorizationStatus == AuthorizationStatus.authorized;
 
+    // Log the permission event for marketing analytics
+    try {
+      Get.find<AnalyticsService>().logEvent(
+        hasPermission.value
+            ? 'Notification_Permission_Granted'
+            : 'Notification_Permission_Denied',
+      );
+    } catch (_) {}
+
     if (hasPermission.value) {
       await _fetchAndRegisterToken();
     }
+  }
+
+  /// Automatically detects and syncs the user segment to Firestore for Cloud Functions
+  Future<void> syncCurrentSegment() async {
+    final storage = Get.find<StorageService>();
+    String segment = 'no_subscription';
+
+    if (storage.isPremiumUser) {
+      segment = 'active_subscription';
+    } else {
+      // Logic for churned (simplified for v1.0)
+      // If they were once pro but aren't now, they are churned.
+      // For now, if not pro, default to no_subscription for testing triggers.
+      segment = 'no_subscription';
+    }
+
+    await _registerUserProfile(segment: segment);
+  }
+
+  Future<void> copyTokenToClipboard() async {
+    if (fcmToken.value.isNotEmpty) {
+      await Clipboard.setData(ClipboardData(text: fcmToken.value));
+      Get.snackbar(
+        'Success',
+        'FCM Token copied to clipboard',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.green.withOpacity(0.9),
+        colorText: Colors.white,
+      );
+    } else {
+      Get.snackbar(
+        'Error',
+        'Token not available yet. Please wait a moment.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red.withOpacity(0.9),
+        colorText: Colors.white,
+      );
+    }
+  }
+
+  /// Mimics a scheduled notification arrival for testing purposes
+  Future<void> simulateAutomation(
+    int seconds,
+    String title,
+    String body,
+  ) async {
+    Get.snackbar(
+      'Simulation Started',
+      'The "$title" push will arrive in $seconds seconds.',
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: Colors.blue.withOpacity(0.9),
+      colorText: Colors.white,
+    );
+
+    await Future.delayed(Duration(seconds: seconds));
+
+    Get.snackbar(
+      title,
+      body,
+      snackPosition: SnackPosition.TOP,
+      duration: const Duration(seconds: 5),
+      backgroundColor: Colors.white,
+      colorText: Colors.black,
+      icon: const Icon(Icons.notifications_active, color: Colors.blue),
+      boxShadows: [
+        const BoxShadow(
+          color: Colors.black26,
+          blurRadius: 10,
+          offset: Offset(0, 4),
+        ),
+      ],
+    );
   }
 
   // ---------------------------------------------------------------------------

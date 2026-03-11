@@ -126,14 +126,35 @@ class _WaterEjectScreenState extends State<WaterEjectScreen>
   Widget _buildProgress(AudioService audioService) {
     return Column(
       children: [
-        Text(
-          '${audioService.waterEjectRemainingSeconds.value}s',
-          style: const TextStyle(fontSize: 48, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 16),
-        const LinearProgressIndicator(
-          color: AppColors.secondary,
-          backgroundColor: AppColors.surface,
+        Obx(() {
+          final remaining = audioService.waterEjectRemainingSeconds.value;
+          String timeLabel;
+          if (remaining >= 60) {
+            final m = remaining ~/ 60;
+            final s = remaining % 60;
+            timeLabel = '$m:${s.toString().padLeft(2, '0')}';
+          } else {
+            timeLabel = '${remaining}s';
+          }
+          return Text(
+            timeLabel,
+            style: const TextStyle(fontSize: 52, fontWeight: FontWeight.bold),
+          );
+        }),
+        const SizedBox(height: 20),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Obx(() {
+            final remaining = audioService.waterEjectRemainingSeconds.value;
+            final total = audioService.waterEjectTotalSeconds.value;
+            final progress = total > 0 ? remaining / total : 0.0;
+            return LinearProgressIndicator(
+              value: progress,
+              minHeight: 8,
+              color: AppColors.secondary,
+              backgroundColor: AppColors.surface,
+            );
+          }),
         ),
         const SizedBox(height: 32),
         TextButton(

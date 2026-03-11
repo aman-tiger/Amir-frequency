@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // Added for PlatformException
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
@@ -9,6 +10,7 @@ import '../../../core/services/review_service.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import '../../subscription/controllers/paywall_controller.dart';
+import '../../../core/services/notification_service.dart';
 
 const String _privacyPolicyUrl =
     'https://sites.google.com/view/privacy-policy-8743/privacy-policy';
@@ -71,6 +73,11 @@ class SettingsScreen extends StatelessWidget {
                 );
               }
             },
+          ),
+          _buildListTile(
+            Icons.notifications_active_outlined,
+            'Test Notifications',
+            () => _showNotificationDebugger(context),
           ),
           _buildListTile(Icons.bug_report_outlined, 'Test Sentry', () async {
             try {
@@ -291,6 +298,82 @@ class SettingsScreen extends StatelessWidget {
               onPressed: () => Get.back(),
               child: Center(child: Text('close'.tr)),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showNotificationDebugger(BuildContext context) {
+    final notify = Get.find<NotificationService>();
+    Get.bottomSheet(
+      Container(
+        padding: const EdgeInsets.all(24),
+        decoration: const BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Notification Debugger',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'FCM Token:',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Obx(
+              () => SelectableText(
+                notify.fcmToken.value.isEmpty
+                    ? 'No token available yet...'
+                    : notify.fcmToken.value,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () => notify.copyTokenToClipboard(),
+              child: const Center(child: Text('Copy Token')),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: () => notify.requestPermission(),
+              child: const Center(child: Text('Request Permission Prompt')),
+            ),
+            const SizedBox(height: 24),
+            const Text(
+              'Automation Previews (Local Sim):',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            ElevatedButton(
+              onPressed: () {
+                Get.back();
+                notify.simulateAutomation(
+                  120,
+                  'Day 2 Reminder',
+                  'Still need to eject water from your speaker? Try it free 💧',
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.orange.shade800,
+              ),
+              child: const Center(child: Text('Simulate Day 2 Push (2 mins)')),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Note: To test push notifications, copy this token and use the "Test on device" feature in the Firebase Console.',
+              style: TextStyle(fontSize: 11, color: AppColors.textDisabled),
+            ),
+            const SizedBox(height: 20),
           ],
         ),
       ),
