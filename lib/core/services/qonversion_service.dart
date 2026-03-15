@@ -5,22 +5,64 @@ import 'storage_service.dart';
 import '../../main.dart'; // to access appsflyerSdk global
 
 class QonversionService extends GetxService {
-  static const String _projectKey =
-      'R1ffTLoQqb-f0LKsbzipYtvql31Is0uh'; // Replace with your real key
+  // IMPORTANT: Ensure this key belongs to the project where 'aMyNiw66' was created.
+  static const String _projectKey = 'R1ffTLoQqb-f0LKsbzipYtvql31Is0uh';
+  static const String noCodesPaywallKey = 'paywall_screen';
+
+  static bool _isInitialized = false;
 
   Future<QonversionService> init() async {
+    if (_isInitialized) {
+      debugPrint('QonversionService: Already initialized, skipping.');
+      return this;
+    }
+    
     try {
+      // Set environment based on build mode
+      final environment = kDebugMode ? QEnvironment.sandbox : QEnvironment.production;
+      
+      // Initialize main Qonversion SDK
       final config = QonversionConfigBuilder(
         _projectKey,
         QLaunchMode.subscriptionManagement,
-      ).build();
+      ).setEnvironment(environment).build();
+      
       Qonversion.initialize(config);
 
+      // Initialize NoCodes SDK
+      final noCodesConfig = NoCodesConfigBuilder(_projectKey)
+          .setTheme(NoCodesTheme.dark)
+          .build();
+      NoCodes.initialize(noCodesConfig);
+
+      // Warm up cache
+      await Qonversion.getSharedInstance().offerings();
       await updatePurchaseStatus();
+      
+      _isInitialized = true;
+      debugPrint('QonversionService: Initialized successfully in ${kDebugMode ? "Sandbox" : "Production"} mode.');
     } catch (e) {
-      debugPrint('Qonversion initialization error: $e');
+      debugPrint('QonversionService: Initialization error: $e');
     }
     return this;
+  }
+
+  /// Shows the NoCodes paywall screen using the dashboard Context Key.
+  /// Falls back to the Screen ID if the Context Key fails.
+  Future<void> showNoCodesPaywall() async {
+    try {
+      debugPrint('QonversionService: Showing screen with key: $noCodesPaywallKey');
+      await NoCodes.getSharedInstance().showScreen(noCodesPaywallKey);
+    } catch (e) {
+      debugPrint('QonversionService: showScreen error with context key, trying ID: $e');
+      try {
+        // Fallback to the specific Screen ID from your JSON
+        await NoCodes.getSharedInstance().showScreen('aMyNiw66');
+      } catch (e2) {
+        debugPrint('QonversionService: showScreen error with Screen ID: $e2');
+        rethrow;
+      }
+    }
   }
 
   Future<void> updatePurchaseStatus() async {
@@ -38,7 +80,7 @@ class QonversionService extends GetxService {
     }
   }
 
-  static const String _offeringId = 'premium_offering';
+  static const String _offeringId = 'main_paywall';
 
   Future<QOffering?> getOfferings() async {
     try {
@@ -56,17 +98,23 @@ class QonversionService extends GetxService {
       final result = await Qonversion.getSharedInstance().purchaseWithResult(
         product,
       );
-      final isPremium = result.entitlements?['premium']?.isActive ?? false;
+      return handlePurchaseResult(result, product);
+    } catch (e) {
+      appsflyerSdk.logEvent('Purchase_Failed', {'af_error': e.toString()});
+      debugPrint('Purchase error: $e');
+      return false;
+    }
+  }
 
-      if (isPremium) {
-        // Fire AppsFlyer event ONLY after Apple confirmed payment
-        // Check trial status based on ID matching, as used in PaywallController
+  /// Centralized logic to handle purchase/restore results for both custom and No-Code flows.
+  bool handlePurchaseResult(QPurchaseResult result, [QProduct? product]) {
+    final isPremium = result.entitlements?['premium']?.isActive ?? false;
+
+    if (isPremium) {
+      if (product != null) {
         final id = product.qonversionId.toLowerCase();
-        final hasTrial =
-            id.contains('trial') ||
-            id.contains('yearly') ||
-            id.contains('annual') ||
-            id.contains('premium');
+        // Matching based on IDs in your JSON: com.taha.frequencytone.premium.yearly etc.
+        final hasTrial = id.contains('year') || id.contains('annual') || id.contains('trial');
         final currency = product.currencyCode ?? 'USD';
         final productId = product.qonversionId;
 
@@ -85,17 +133,12 @@ class QonversionService extends GetxService {
             'af_order_id': productId,
           });
         }
-
-        final storage = Get.find<StorageService>();
-        await storage.setSubscriptionStatus(true);
-        return true;
       }
-      return false;
-    } catch (e) {
-      appsflyerSdk.logEvent('Purchase_Failed', {'af_error': e.toString()});
-      debugPrint('Purchase error: $e');
-      return false;
+
+      Get.find<StorageService>().setSubscriptionStatus(true);
+      return true;
     }
+    return false;
   }
 
   Future<bool> restorePurchases() async {
@@ -104,13 +147,10 @@ class QonversionService extends GetxService {
       final isPremium = entitlements['premium']?.isActive ?? false;
 
       if (isPremium) {
-        // Fire restore event only when subscription is actually active
         appsflyerSdk.logEvent('af_restore', {'af_success': true});
       }
 
-      final storage = Get.find<StorageService>();
-      await storage.setSubscriptionStatus(isPremium);
-
+      await Get.find<StorageService>().setSubscriptionStatus(isPremium);
       return isPremium;
     } catch (e) {
       debugPrint('Restore error: $e');

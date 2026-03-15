@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:qonversion_flutter/qonversion_flutter.dart';
-import 'package:appsflyer_sdk/appsflyer_sdk.dart';
+
 import '../../../core/services/qonversion_service.dart';
 import '../../../core/services/analytics_service.dart';
 import '../../../core/services/notification_service.dart';
@@ -20,58 +20,96 @@ class SubscriptionPlan {
     if (id.contains('weekly')) return 'Weekly';
     if (id.contains('yearly') ||
         id.contains('annual') ||
-        id.contains('premium'))
+        id.contains('premium')) {
       return 'Yearly';
+    }
     if (id.contains('monthly')) return 'Monthly';
     if (id.contains('lifetime')) return 'Lifetime';
     return product.prettyPrice != null ? product.qonversionId : 'Premium';
   }
 
-  String get displayPrice => product.prettyPrice ?? '—';
+  String get displayPrice {
+    final basePrice = product.prettyPrice ?? '—';
+    final qId = product.qonversionId.toLowerCase();
+    final sId = (product.storeId ?? '').toLowerCase();
+
+    if (qId.contains('weekly') || sId.contains('weekly')) {
+      return '$basePrice/week';
+    }
+    if (qId.contains('yearly') ||
+        qId.contains('annual') ||
+        sId.contains('yearly') ||
+        sId.contains('annual')) {
+      return '$basePrice/year';
+    }
+    if (qId.contains('monthly') || sId.contains('monthly')) {
+      return '$basePrice/month';
+    }
+
+    return basePrice;
+  }
 
   String get subtitle {
-    final id = product.qonversionId.toLowerCase();
-    if (id.contains('trial')) return '3-day free trial, then billed yearly';
-    if (id.contains('weekly')) return 'Billed weekly';
-    if (id.contains('yearly') || id.contains('annual')) {
+    final qId = product.qonversionId.toLowerCase();
+    final sId = (product.storeId ?? '').toLowerCase();
+
+    if (qId.contains('trial') || sId.contains('trial')) {
+      return '3-day free trial, then billed yearly';
+    }
+    if (qId.contains('weekly') || sId.contains('weekly')) {
+      return 'Billed weekly';
+    }
+    if (qId.contains('yearly') ||
+        qId.contains('annual') ||
+        sId.contains('yearly') ||
+        sId.contains('annual')) {
       return 'Billed annually';
     }
-    if (id.contains('monthly')) return 'Billed monthly';
-    if (id.contains('lifetime')) return 'One-time payment';
+    if (qId.contains('monthly') || sId.contains('monthly')) return 'Billed monthly';
+    if (qId.contains('lifetime') || sId.contains('lifetime')) return 'One-time payment';
     return 'Premium access';
   }
 
   bool get isPopular {
-    final id = product.qonversionId.toLowerCase();
-    return id.contains('weekly');
+    final qId = product.qonversionId.toLowerCase();
+    final sId = (product.storeId ?? '').toLowerCase();
+    return qId.contains('weekly') || sId.contains('weekly');
   }
 
   bool get hasTrial {
-    final id = product.qonversionId.toLowerCase();
-    // Strictly only show trial banner for Yearly/Annual/Premium plans
-    if (id.contains('yearly') ||
-        id.contains('annual') ||
-        id.contains('premium')) {
+    final qId = product.qonversionId.toLowerCase();
+    final sId = (product.storeId ?? '').toLowerCase();
+    
+    if (qId.contains('weekly') || sId.contains('weekly')) {
+      return false;
+    }
+
+    if (qId.contains('yearly') ||
+        qId.contains('annual') ||
+        qId.contains('premium') ||
+        sId.contains('yearly') ||
+        sId.contains('annual')) {
       return true;
     }
     return false;
   }
 
   String get displayPricePerDay {
-    final price = product.price;
-    if (price == null || price == 0) return '';
+    final priceStr = product.price;
+    if (priceStr == null || priceStr == 0) return '';
 
-    final id = product.qonversionId.toLowerCase();
+    final qId = product.qonversionId.toLowerCase();
+    final sId = (product.storeId ?? '').toLowerCase();
     double? perDay;
 
-    if (id.contains('lifetime')) {
+    if (qId.contains('lifetime') || sId.contains('lifetime')) {
       return 'Best value';
-    } else if (id.contains('yearly') || id.contains('annual')) {
-      perDay = price / 365.0;
-    } else if (id.contains('monthly')) {
-      perDay = price / 30.0;
-    } else if (id.contains('weekly')) {
-      perDay = price / 7.0;
+    } else if (qId.contains('yearly') || qId.contains('annual') || sId.contains('yearly') || sId.contains('annual')) {
+      perDay = priceStr / 365.0;
+    } else if (qId.contains('monthly') || sId.contains('monthly')) {
+      perDay = priceStr / 30.0;
+    } else if (qId.contains('weekly') || sId.contains('weekly')) {
+      perDay = priceStr / 7.0;
     } else {
       return '';
     }
@@ -96,9 +134,7 @@ class PaywallController extends GetxController {
   final RxList<SubscriptionPlan> uiPlans = <SubscriptionPlan>[].obs;
   final RxBool hasLoadError = false.obs;
 
-  // Dedicated data for Weekly and Yearly
-  final Rxn<SubscriptionPlan> weeklyPlan = Rxn<SubscriptionPlan>();
-  final Rxn<SubscriptionPlan> yearlyPlan = Rxn<SubscriptionPlan>();
+
 
   // Paywall 2 specifics
   final RxBool isFreeAccessEnabled = false.obs;
@@ -138,9 +174,9 @@ class PaywallController extends GetxController {
         return;
       }
 
-      // Cache all products by id
       _allProducts.clear();
       for (final p in offering.products) {
+        debugPrint('Qonversion Product found: qonversionId=${p.qonversionId}, storeId=${p.storeId}');
         _allProducts[p.qonversionId] = p;
       }
 
@@ -167,44 +203,19 @@ class PaywallController extends GetxController {
 
   /// Paywall 1: show every product from the offering in a sensible order.
   void _buildPaywall1Plans() {
-    final remainingProducts = List<QProduct>.from(_allProducts.values);
+    final products = _allProducts.values.where((p) {
+      final qId = p.qonversionId.toLowerCase();
+      final sId = (p.storeId ?? '').toLowerCase();
+      return !qId.contains('monthly') && !sId.contains('monthly');
+    }).toList();
 
-    // 1. Find and assign Weekly
-    final weeklyRaw = remainingProducts.firstWhereOrNull(
-      (p) => p.qonversionId.toLowerCase().contains('weekly'),
-    );
-    weeklyPlan.value = weeklyRaw != null
-        ? SubscriptionPlan(product: weeklyRaw)
-        : null;
-
-    // 2. Clear out ALL weekly and monthly products from the search pool
-    remainingProducts.removeWhere((p) {
-      final id = p.qonversionId.toLowerCase();
-      return id.contains('weekly') || id.contains('monthly');
-    });
-
-    // 3. Find Yearly (broad search)
-    final yearlyRaw = remainingProducts.firstWhereOrNull(
-      (p) =>
-          p.qonversionId.toLowerCase().contains('yearly') ||
-          p.qonversionId.toLowerCase().contains('annual') ||
-          p.qonversionId.toLowerCase().contains('premium'),
-    );
-
-    // 4. Final choice for Yearly
-    final finalYearly = yearlyRaw ?? remainingProducts.firstOrNull;
-    yearlyPlan.value = finalYearly != null
-        ? SubscriptionPlan(product: finalYearly)
-        : null;
-
-    // Maintain uiPlans for compatibility with purchase logic
-    final ordered = <QProduct>[];
-    if (weeklyRaw != null) ordered.add(weeklyRaw);
-    if (finalYearly != null) ordered.add(finalYearly);
-    uiPlans.value = ordered.map((p) => SubscriptionPlan(product: p)).toList();
+    // Map all products returned by Qonversion exactly as they are configured in the offering
+    uiPlans.value = products.map((p) => SubscriptionPlan(product: p)).toList();
 
     if (uiPlans.isNotEmpty) {
       selectedPlan.value = 0;
+    } else {
+      debugPrint('WARNING: No products found in the offering. Found: ${_allProducts.keys.join(", ")}');
     }
   }
 

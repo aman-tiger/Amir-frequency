@@ -1,44 +1,164 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
-import 'package:url_launcher/url_launcher.dart';
-import '../controllers/paywall_controller.dart';
+import 'package:qonversion_flutter/qonversion_flutter.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/services/qonversion_service.dart';
 
-const String _privacyPolicyUrl =
-    'https://sites.google.com/view/privacy-policy-8743/privacy-policy';
-const String _termsUrl =
-    'https://sites.google.com/view/privacy-policy-8743/terms';
-
-Future<void> _launchPrivacyPolicy() async {
-  final uri = Uri.parse(_privacyPolicyUrl);
-  try {
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  } catch (_) {
-    await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
-  }
-}
-
-Future<void> _launchTerms() async {
-  final uri = Uri.parse(_termsUrl);
-  try {
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  } catch (_) {
-    await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
-  }
-}
-
-class PaywallScreen extends StatelessWidget {
+/// Paywall screen powered by the Qonversion NoCodes no-code builder.
+///
+/// Context Key used in the Qonversion dashboard: "paywall_screen"
+/// Project UID: aMyNiw66
+///
+/// On mount, this widget calls [NoCodes.showScreen] which overlays the native
+/// no-code paywall on top of this screen.  Stream listeners handle navigation
+/// after a purchase or a manual close.
+class PaywallScreen extends StatefulWidget {
   const PaywallScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.put(PaywallController());
+  State<PaywallScreen> createState() => _PaywallScreenState();
+}
 
+class _PaywallScreenState extends State<PaywallScreen> {
+  late final NoCodes _noCodes;
+  final List<StreamSubscription<dynamic>> _subs = [];
+
+  bool _isLoading = true;
+  bool _hasError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initNoCodes();
+  }
+
+  Future<void> _initNoCodes() async {
+    try {
+      _noCodes = NoCodes.getSharedInstance();
+      _registerListeners();
+      
+      // Configure presentation to look more integrated
+      await _noCodes.setScreenPresentationConfig(
+        const NoCodesPresentationConfig(
+          animated: true,
+          presentationStyle: NoCodesPresentationStyle.fullScreen,
+        ),
+      );
+
+      // Native overlays sometimes fail if triggered immediately during the transition.
+      // We add a small delay and a retry attempt.
+      await _tryShowScreen();
+      
+    } catch (e) {
+      debugPrint('PaywallScreen: NoCodes init exception: $e');
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _hasError = true;
+        });
+      }
+    }
+  }
+
+  Future<void> _tryShowScreen({int attempt = 1}) async {
+    try {
+      debugPrint('PaywallScreen: Attempting to show No-Code screen (Attempt $attempt)...');
+      await Future.delayed(Duration(milliseconds: 500 * attempt));
+      
+      final qonService = Get.find<QonversionService>();
+      await qonService.showNoCodesPaywall();
+      
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    } catch (e) {
+      debugPrint('PaywallScreen: showScreen attempt $attempt failed: $e');
+      if (attempt < 3) {
+        await _tryShowScreen(attempt: attempt + 1);
+      } else {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+            _hasError = true;
+          });
+        }
+      }
+    }
+  }
+
+  void _registerListeners() {
+    // Screen shown — hide spinner
+    _subs.add(
+      _noCodes.screenShownStream.listen((event) {
+        debugPrint('NoCodes: screen shown → ${event.payload}');
+        if (mounted) setState(() => _isLoading = false);
+      }),
+    );
+
+    // Screen failed to load
+    _subs.add(
+      _noCodes.screenFailedToLoadStream.listen((event) {
+        debugPrint('NoCodes: screen failed → ${event.payload}');
+        if (mounted) setState(() => _hasError = true);
+      }),
+    );
+
+    // User closed paywall without purchasing
+    _subs.add(
+      _noCodes.finishedStream.listen((event) {
+        debugPrint('NoCodes: paywall closed → ${event.payload}');
+        _onPaywallClosed();
+      }),
+    );
+
+    // Purchase completed successfully
+    _subs.add(
+      _noCodes.actionFinishedStream.listen((event) {
+        debugPrint('NoCodes: action finished → ${event.payload}');
+        // Refresh entitlement status in storage
+        Get.find<QonversionService>().updatePurchaseStatus().then((_) {
+          _onPaywallClosed();
+        });
+      }),
+    );
+
+    // Action failed (purchase error)
+    _subs.add(
+      _noCodes.actionFailedStream.listen((event) {
+        debugPrint('NoCodes: action failed → ${event.payload}');
+      }),
+    );
+  }
+
+  void _onPaywallClosed() {
+    // If we are already on the way to /main, don't trigger again
+    if (Get.currentRoute == '/main') return;
+
+    // In this app, closing the paywall should always land the user in the main shell.
+    // Free users can skip and go straight to the app.
+    Get.offAllNamed('/main');
+  }
+
+  @override
+  void dispose() {
+    for (final sub in _subs) {
+      sub.cancel();
+    }
+    super.dispose();
+  }
+
+  // ────────────────────────────────────────────────────────────
+  // Build
+  // ────────────────────────────────────────────────────────────
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Stack(
         children: [
+          // Background gradient — visible while NoCodes overlay loads
           Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
@@ -48,455 +168,48 @@ class PaywallScreen extends StatelessWidget {
               ),
             ),
           ),
-          SafeArea(
-            child: Column(
-              children: [
-                Align(
-                  alignment: Alignment.topRight,
-                  child: IconButton(
-                    onPressed: controller.skipPaywall,
-                    icon: const Icon(
-                      Icons.close,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Obx(() {
-                    if (controller.hasLoadError.value) {
-                      return _buildErrorState(controller);
-                    }
-                    return SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Column(
-                        children: [
-                          const SizedBox(height: 16),
-                          Text(
-                            'unlock_premium'.tr,
-                            style: const TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'paywall_subtitle'.tr,
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 32),
 
-                          // Switch between Paywall 1 and 2
-                          controller.showPaywall2
-                              ? _buildPaywall2Content(controller)
-                              : _buildPaywall1Content(controller),
-
-                          const SizedBox(height: 32),
-                          _buildLegalLinks(controller),
-                          const SizedBox(height: 16),
-                        ],
-                      ),
-                    );
-                  }),
-                ),
-              ],
-            ),
-          ),
+          if (_hasError)
+            _ErrorState(onRetry: _initNoCodes)
+          else if (_isLoading)
+            const _LoadingState(),
         ],
       ),
     );
   }
+}
 
-  Widget _buildPaywall1Content(PaywallController controller) {
-    return Column(
-      children: [
-        _buildBenefitsSection(),
-        const SizedBox(height: 32),
-        _buildSubscriptionOptions(controller),
-        const SizedBox(height: 32),
-        _buildContinueButton(controller, 'continue_btn'.tr),
-      ],
-    );
-  }
+// ────────────────────────────────────────────────────────────────
+// Private helper widgets
+// ────────────────────────────────────────────────────────────────
 
-  Widget _buildPaywall2Content(PaywallController controller) {
-    return Column(
-      children: [
-        // Toggle at the top
-        _buildToggleAccess(controller),
-        const SizedBox(height: 32),
-        _buildBenefitsSection(),
-        const SizedBox(height: 32),
-        _buildSingleOption(controller),
-        const SizedBox(height: 32),
-        Obx(
-          () => _buildContinueButton(
-            controller,
-            controller.isFreeAccessEnabled.value
-                ? 'continue_free'.tr
-                : 'continue_btn'.tr,
-          ),
-        ),
-      ],
-    );
-  }
+class _LoadingState extends StatelessWidget {
+  const _LoadingState();
 
-  Widget _buildToggleAccess(PaywallController controller) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.card),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
+          CircularProgressIndicator(color: AppColors.primary),
+          SizedBox(height: 20),
           Text(
-            'free_access_enabled'.tr,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          Obx(
-            () => CupertinoSwitch(
-              value: controller.isFreeAccessEnabled.value,
-              onChanged: (value) => controller.toggleFreeAccess(value),
-              activeTrackColor: const Color(0xFF9D50BB), // Purple for ON
-              inactiveTrackColor: AppColors.textDisabled.withValues(
-                alpha: 0.3,
-              ), // Gray for OFF
-            ),
+            'Loading paywall…',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildBenefitsSection() {
-    return Column(
-      children: [
-        _benefitItem(Icons.music_note_rounded, 'access_all_frequencies'.tr),
-        _benefitItem(Icons.psychology_rounded, 'enhanced_wellness'.tr),
-        _benefitItem(Icons.offline_bolt_rounded, 'offline_mode'.tr),
-        _benefitItem(Icons.ad_units_rounded, 'ad_free'.tr),
-      ],
-    );
-  }
+class _ErrorState extends StatelessWidget {
+  final VoidCallback onRetry;
+  const _ErrorState({required this.onRetry});
 
-  Widget _benefitItem(IconData icon, String text) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: AppColors.primary, size: 18),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSubscriptionOptions(PaywallController controller) {
-    return Obx(() {
-      final weekly = controller.weeklyPlan.value;
-      final yearly = controller.yearlyPlan.value;
-
-      if (weekly == null && yearly == null) return const SizedBox.shrink();
-
-      return Column(
-        children: [
-          if (weekly != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: _subscriptionOption(
-                controller: controller,
-                index: 0, // Weekly is always index 0
-                title: weekly.name,
-                subtitle: weekly.subtitle,
-                price: weekly.displayPrice,
-                perDay: weekly.displayPricePerDay,
-                isPopular: weekly.isPopular,
-                trialText: null, // Hardcoded: No trial for weekly
-              ),
-            ),
-          if (yearly != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: _subscriptionOption(
-                controller: controller,
-                index: weekly != null
-                    ? 1
-                    : 0, // Yearly is index 1 if weekly exists
-                title: yearly.name,
-                subtitle: yearly.subtitle,
-                price: yearly.displayPrice,
-                perDay: yearly.displayPricePerDay,
-                isPopular: yearly.isPopular,
-                trialText: 'three_day_trial'.tr, // Trial for yearly
-              ),
-            ),
-        ],
-      );
-    });
-  }
-
-  Widget _buildSingleOption(PaywallController controller) {
-    return Obx(() {
-      if (controller.uiPlans.isEmpty) return const SizedBox.shrink();
-      final plan = controller.uiPlans[0];
-
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: controller.isFreeAccessEnabled.value
-                ? const Color(0xFF9D50BB)
-                : AppColors.primary,
-            width: 2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color:
-                  (controller.isFreeAccessEnabled.value
-                          ? const Color(0xFF9D50BB)
-                          : AppColors.primary)
-                      .withValues(alpha: 0.1),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Column(
-          children: [
-            Text(
-              plan.name,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              plan.displayPrice,
-              style: const TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              plan.subtitle,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 14,
-                color: AppColors.textSecondary,
-                height: 1.4,
-              ),
-            ),
-          ],
-        ),
-      );
-    });
-  }
-
-  Widget _buildContinueButton(PaywallController controller, String text) {
-    return Obx(
-      () => ElevatedButton(
-        onPressed: controller.isProcessing.value
-            ? null
-            : controller.continueTapped,
-        style: ElevatedButton.styleFrom(
-          minimumSize: const Size(double.infinity, 64),
-          backgroundColor: controller.isFreeAccessEnabled.value
-              ? const Color(0xFF9D50BB)
-              : AppColors.primary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          elevation: 0,
-        ),
-        child: controller.isProcessing.value
-            ? const CircularProgressIndicator(color: Colors.white)
-            : Text(
-                text,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-      ),
-    );
-  }
-
-  Widget _subscriptionOption({
-    required PaywallController controller,
-    required int index,
-    required String title,
-    required String subtitle,
-    required String price,
-    required String perDay,
-    required bool isPopular,
-    String? trialText,
-  }) {
-    final isSelected = controller.selectedPlan.value == index;
-
-    return GestureDetector(
-      onTap: () => controller.selectPlan(index),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primary.withValues(alpha: 0.08)
-              : AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.card,
-            width: isSelected ? 2 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (isPopular) ...[
-                        const SizedBox(width: 8),
-                        _buildBanner('popular'.tr, AppColors.accent),
-                      ],
-                      if (trialText != null) ...[
-                        const SizedBox(width: 4),
-                        _buildBanner(
-                          trialText,
-                          const Color(0xFF4CAF50),
-                        ), // Green for trial
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  price,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                  ),
-                ),
-                if (perDay.isNotEmpty)
-                  Text(
-                    perDay,
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBanner(String text, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLegalLinks(PaywallController controller) {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        _legalButton('terms'.tr, _launchTerms),
-        _legalDivider(),
-        _legalButton('privacy'.tr, _launchPrivacyPolicy),
-        _legalDivider(),
-        _legalButton('restore'.tr, controller.restorePurchases),
-      ],
-    );
-  }
-
-  Widget _legalButton(String text, VoidCallback onTap) {
-    return TextButton(
-      onPressed: onTap,
-      child: Text(
-        text,
-        style: const TextStyle(fontSize: 12, color: AppColors.textDisabled),
-      ),
-    );
-  }
-
-  Widget _legalDivider() {
-    return const Text(
-      '|',
-      style: TextStyle(color: AppColors.textDisabled, fontSize: 12),
-    );
-  }
-
-  Widget _buildErrorState(PaywallController controller) {
+  @override
+  Widget build(BuildContext context) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -515,13 +228,13 @@ class PaywallScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-              "We couldn't load the subscription plans. Please check your connection or Play Store account.",
+              "We couldn't load the subscription screen. Please check:\n\n1. You are using the correct Project Key\n2. The screen is 'Published' in dashboard\n3. Package Name matches in Qonversion settings",
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
             const SizedBox(height: 32),
             ElevatedButton(
-              onPressed: controller.loadOfferings,
+              onPressed: onRetry,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 minimumSize: const Size(200, 50),
@@ -529,10 +242,16 @@ class PaywallScreen extends StatelessWidget {
               child: const Text('Retry'),
             ),
             TextButton(
-              onPressed: controller.skipPaywall,
-              child: Text(
-                'continue_free'.tr,
-                style: const TextStyle(color: AppColors.textDisabled),
+              onPressed: () {
+                if (Get.previousRoute.isEmpty) {
+                  Get.offAllNamed('/');
+                } else {
+                  Get.back();
+                }
+              },
+              child: const Text(
+                'Continue without subscribing',
+                style: TextStyle(color: AppColors.textDisabled),
               ),
             ),
           ],
