@@ -130,14 +130,16 @@ class NotificationService extends GetxService {
 
     if (storage.isPremiumUser) {
       segment = 'active_subscription';
+    } else if (storage.hasPreviouslyPurchased.value) {
+      segment = 'churned';
     } else {
-      // Logic for churned (simplified for v1.0)
-      // If they were once pro but aren't now, they are churned.
-      // For now, if not pro, default to no_subscription for testing triggers.
       segment = 'no_subscription';
     }
 
-    await _registerUserProfile(segment: segment);
+    await _registerUserProfile(
+      segment: segment,
+      timezone: DateTime.now().timeZoneOffset.inHours.toString(),
+    );
   }
 
   Future<void> copyTokenToClipboard() async {
@@ -250,6 +252,7 @@ class NotificationService extends GetxService {
     String? token,
     String? segment,
     String? event,
+    String? timezone,
   }) async {
     try {
       final firebaseService = Get.find<FirebaseService>();
@@ -257,6 +260,7 @@ class NotificationService extends GetxService {
         fcmToken: token ?? fcmToken.value,
         segment: segment,
         event: event,
+        timezone: timezone,
       );
 
       // Log the segment to Firebase Analytics automatically so Audiences can use it

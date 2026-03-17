@@ -9,6 +9,7 @@ class StorageService extends GetxService {
   SharedPreferences? _prefs;
   final RxList<Map<String, dynamic>> favorites = <Map<String, dynamic>>[].obs;
   final RxBool hasPurchased = false.obs;
+  final RxBool hasPreviouslyPurchased = false.obs;
   final RxBool hasCompletedOnboarding = false.obs;
   final RxString languageCode = 'en'.obs;
   final RxString countryCode = 'US'.obs;
@@ -124,6 +125,8 @@ class StorageService extends GetxService {
   void _loadSubscriptionStatus() {
     try {
       hasPurchased.value = _prefs?.getBool('has_purchased') ?? false;
+      hasPreviouslyPurchased.value =
+          _prefs?.getBool('has_previously_purchased') ?? false;
     } catch (e) {
       debugPrint('Error loading subscription: $e');
     }
@@ -131,8 +134,14 @@ class StorageService extends GetxService {
 
   Future<void> setSubscriptionStatus(bool purchased) async {
     hasPurchased.value = purchased;
+    if (purchased) {
+      hasPreviouslyPurchased.value = true;
+    }
     try {
       await _prefs?.setBool('has_purchased', purchased);
+      if (purchased) {
+        await _prefs?.setBool('has_previously_purchased', true);
+      }
     } catch (e) {
       debugPrint('Error saving subscription: $e');
     }

@@ -1,6 +1,6 @@
 {
   "projects": {
-    "cd functions": "frequency-generator-4576a"
+    "default": "frequency-generator-4576a"
   },
   "targets": {},
   "etags": {}

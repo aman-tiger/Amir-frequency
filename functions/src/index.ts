@@ -17,6 +17,7 @@ type Segment = "no_subscription" | "active_subscription" | "churned" | "all";
 interface UserDoc {
   fcmToken?: string;
   segment?: Segment;
+  timezone?: string; // Stored as string offset (e.g. "5", "-8")
   onboardingCompletedAt?: admin.firestore.Timestamp;
   subscribedAt?: admin.firestore.Timestamp;
   churnedAt?: admin.firestore.Timestamp;
@@ -81,10 +82,10 @@ async function sendToSegment(
   if (segment === "all") {
     query = db.collection(
       "users",
-    ) as admin.firestore.CollectionReference<UserDoc>;
+    ) as admin.firestore.Query<UserDoc>;
   } else {
     query = (
-      db.collection("users") as admin.firestore.CollectionReference<UserDoc>
+      db.collection("users") as admin.firestore.Query<UserDoc>
     ).where("segment", "==", segment);
   }
 
@@ -258,15 +259,54 @@ export const scheduledInactivityNotifications = functions.pubsub
   });
 
 // ---------------------------------------------------------------------------
-// Scheduled: every Monday at 10:00 UTC
+// Scheduled: Monday at 10:00 local time (runs every hour to check timezones)
 // ---------------------------------------------------------------------------
-export const scheduledWeeklyMonday = functions.pubsub
-  .schedule("0 10 * * 1") // cron: Monday 10:00 UTC
-  .timeZone("UTC")
+export const scheduledWeeklyMondayLocal = functions.pubsub
+  .schedule("every 1 hours")
   .onRun(async () => {
-    await sendToSegment("all", "weekly_monday", "notif_weekly_monday", {
-      type: "weekly_monday",
-    });
+    const now = new Date();
+    const utcHour = now.getUTCHours();
+    const utcDay = now.getUTCDay(); // 0 is Sunday, 1 is Monday
+
+    const usersSnap = await (
+      db.collection("users") as admin.firestore.CollectionReference<UserDoc>
+    ).get();
+
+    const body = await getRemoteConfigValue("notif_weekly_monday");
+    if (!body) return;
+
+    for (const doc of usersSnap.docs) {
+      const user = doc.data() as UserDoc;
+      if (!user.fcmToken || !user.timezone) continue;
+
+      const offset = parseInt(user.timezone, 10);
+      if (isNaN(offset)) continue;
+
+      let localHour = utcHour + offset;
+      let localDay = utcDay;
+
+      if (localHour >= 24) {
+        localHour -= 24;
+        localDay = (localDay + 1) % 7;
+      } else if (localHour < 0) {
+        localHour += 24;
+        localDay = (localDay - 1 + 7) % 7;
+      }
+
+      // If it's Monday (1) and 10 AM (10)
+      if (localDay === 1 && localHour === 10) {
+        // Use a week-specific key to avoid re-sending within the same hour
+        // but allowing it next Monday.
+        const weekNum = Math.floor(now.getTime() / (7 * 86400000));
+        const notifKey = `weekly_monday_${weekNum}`;
+        
+        if (!user.notificationsSent?.[notifKey]) {
+          await sendToToken(user.fcmToken, body, { type: "weekly_monday" })
+            .then(() => doc.ref.update({ [`notificationsSent.${notifKey}`]: true }))
+            .catch((e: Error) => functions.logger.error(e.message));
+        }
+      }
+    }
   });
 
 // ---------------------------------------------------------------------------
@@ -302,9 +342,7 @@ export const scheduledChurnedNotifications = functions.pubsub
 // HTTP callable: update user token & segment from Flutter app
 // ---------------------------------------------------------------------------
 export const updateUserProfile = functions.https.onCall(
-  async (data: { fcmToken?: string; segment?: Segment; event?: string }) => {
-    // Auth check would go here in production (request.auth.uid)
-    // For now we use the token as the document ID (anonymous)
+  async (data: { fcmToken?: string; segment?: Segment; event?: string; timezone?: string }) => {
     if (!data.fcmToken) return { success: false, error: "No token" };
 
     const docId = data.fcmToken.slice(-28); // Use last 28 chars as stable doc ID
@@ -319,6 +357,7 @@ export const updateUserProfile = functions.https.onCall(
     };
 
     if (data.segment) update.segment = data.segment;
+    if (data.timezone) update.timezone = data.timezone;
     if (data.event === "onboarding_complete") {
       update.onboardingCompletedAt =
         admin.firestore.FieldValue.serverTimestamp() as admin.firestore.Timestamp;

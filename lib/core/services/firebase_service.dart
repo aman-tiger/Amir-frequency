@@ -88,6 +88,7 @@ class FirebaseService extends GetxService {
     String? fcmToken,
     String? segment,
     String? event,
+    String? timezone,
   }) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return;
@@ -99,6 +100,7 @@ class FirebaseService extends GetxService {
       if (fcmToken != null) data['fcm_token'] = fcmToken;
       if (segment != null) data['segment'] = segment;
       if (event != null) data['event'] = event;
+      if (timezone != null) data['timezone'] = timezone;
 
       if (_auth.currentUser == null) {
         debugPrint('Skip profile update: No user signed in.');
