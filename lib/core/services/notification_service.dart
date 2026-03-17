@@ -1,10 +1,12 @@
+// lib/core/services/notification_service.dart
+
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import '../services/analytics_service.dart';
-import '../services/firebase_service.dart';
-import '../services/storage_service.dart';
+import 'analytics_service.dart';
+import 'firebase_service.dart';
+import 'storage_service.dart';
 
 class NotificationService extends GetxService {
   final FirebaseMessaging _fcm = FirebaseMessaging.instance;
@@ -12,47 +14,56 @@ class NotificationService extends GetxService {
   final RxString fcmToken = ''.obs;
   final RxBool hasPermission = false.obs;
 
+  /// Initialize the notification service
   Future<NotificationService> init() async {
     await _setupMessaging();
-    // await requestPermission(); // Push permission requested in Release 2 (v1.1) only
     await syncCurrentSegment(); // Auto-sync segment for backend triggers
     return this;
   }
 
   // ---------------------------------------------------------------------------
-  // Token registration — called automatically on init
+  // Setup Firebase Messaging
   // ---------------------------------------------------------------------------
-
   Future<void> _setupMessaging() async {
     try {
       await _fcm.setAutoInitEnabled(true);
 
-      // NOTE: Push permission is intentionally NOT requested in v1.0.
-      // It will be requested in Release 2 (v1.1) at an appropriate moment.
-      // Check current permission status without prompting.
-      final settings = await _fcm.getNotificationSettings();
-      hasPermission.value =
-          settings.authorizationStatus == AuthorizationStatus.authorized;
+      // Request permission
+      await requestPermission();
 
-      // Even without explicit permission, we can still get a data-only token
-      // on Android. On iOS a token is only available after permission grant.
+      // iOS: foreground notification display
+      if (GetPlatform.isIOS) {
+        await _fcm.setForegroundNotificationPresentationOptions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+      }
+
+      // Fetch FCM token reliably
       await _fetchAndRegisterToken();
 
-      // Refresh token when it rotates
+      // Listen for token refresh
       _fcm.onTokenRefresh.listen((newToken) async {
         fcmToken.value = newToken;
-        debugPrint('FCM Token Refreshed: $newToken');
+        debugPrint('🔄 FCM Token Refreshed: $newToken');
         await _registerUserProfile(token: newToken);
       });
 
-      // Handle background/terminated state
-      FirebaseMessaging.onBackgroundMessage(
-        _firebaseMessagingBackgroundHandler,
-      );
+      // Background messages
+      FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
       // Foreground messages
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-        debugPrint('FCM foreground message: ${message.messageId}');
+        debugPrint('📩 Foreground FCM message: ${message.messageId}');
+        if (message.notification != null) {
+          Get.snackbar(
+            message.notification!.title ?? 'New Notification',
+            message.notification!.body ?? '',
+            snackPosition: SnackPosition.TOP,
+          );
+        }
+
         try {
           Get.find<AnalyticsService>().logEvent(
             'Notification_Received',
@@ -63,19 +74,11 @@ class NotificationService extends GetxService {
             },
           );
         } catch (_) {}
-
-        if (message.notification != null) {
-          Get.snackbar(
-            message.notification!.title ?? 'New Notification',
-            message.notification!.body ?? '',
-            snackPosition: SnackPosition.TOP,
-          );
-        }
       });
 
-      // Tapped while in background
+      // Notification tapped
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-        debugPrint('Notification tapped: ${message.messageId}');
+        debugPrint('📲 Notification tapped: ${message.messageId}');
         try {
           Get.find<AnalyticsService>().logEvent(
             'Notification_Tapped',
@@ -87,43 +90,74 @@ class NotificationService extends GetxService {
         } catch (_) {}
       });
 
-      // Ping active so inactivity countdown resets on app open
       await _pingActive();
     } catch (e) {
-      debugPrint('NotificationService error: $e');
+      debugPrint('❌ NotificationService setup error: $e');
     }
   }
 
   // ---------------------------------------------------------------------------
-  // Public: request permission (call this in v1.1 only)
+  // Request notification permission
   // ---------------------------------------------------------------------------
-
-  /// Call this method in Release 2 (v1.1) at an appropriate moment
-  /// (e.g. after first positive interaction, not on cold start).
   Future<void> requestPermission() async {
-    final settings = await _fcm.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
-    hasPermission.value =
-        settings.authorizationStatus == AuthorizationStatus.authorized;
-
-    // Log the permission event for marketing analytics
     try {
-      Get.find<AnalyticsService>().logEvent(
-        hasPermission.value
-            ? 'Notification_Permission_Granted'
-            : 'Notification_Permission_Denied',
+      final settings = await _fcm.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+        provisional: false,
       );
-    } catch (_) {}
 
-    if (hasPermission.value) {
+      hasPermission.value =
+          settings.authorizationStatus == AuthorizationStatus.authorized;
+
+      debugPrint('🔐 Permission status: ${settings.authorizationStatus}');
+
+      // Always try to fetch FCM token
       await _fetchAndRegisterToken();
+
+      // Log permission event
+      try {
+        Get.find<AnalyticsService>().logEvent(
+          hasPermission.value
+              ? 'Notification_Permission_Granted'
+              : 'Notification_Permission_Denied',
+        );
+      } catch (_) {}
+    } catch (e) {
+      debugPrint('❌ Permission request error: $e');
     }
   }
 
-  /// Automatically detects and syncs the user segment to Firestore for Cloud Functions
+  // ---------------------------------------------------------------------------
+  // Fetch FCM token with retry
+  // ---------------------------------------------------------------------------
+  Future<void> _fetchAndRegisterToken() async {
+    try {
+      String? token;
+
+      // Retry up to 10 times every 1 second
+      for (int i = 0; i < 10; i++) {
+        token = await _fcm.getToken();
+        if (token != null) break;
+        await Future.delayed(const Duration(seconds: 1));
+      }
+
+      if (token != null) {
+        fcmToken.value = token;
+        debugPrint('✅ FCM Token: $token');
+        await _registerUserProfile(token: token);
+      } else {
+        debugPrint('⚠️ FCM token still not available after retries');
+      }
+    } catch (e) {
+      debugPrint('❌ _fetchAndRegisterToken error: $e');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Sync user segment
+  // ---------------------------------------------------------------------------
   Future<void> syncCurrentSegment() async {
     final storage = Get.find<StorageService>();
     String segment = 'no_subscription';
@@ -132,8 +166,6 @@ class NotificationService extends GetxService {
       segment = 'active_subscription';
     } else if (storage.hasPreviouslyPurchased.value) {
       segment = 'churned';
-    } else {
-      segment = 'no_subscription';
     }
 
     await _registerUserProfile(
@@ -142,6 +174,9 @@ class NotificationService extends GetxService {
     );
   }
 
+  // ---------------------------------------------------------------------------
+  // Clipboard helper
+  // ---------------------------------------------------------------------------
   Future<void> copyTokenToClipboard() async {
     if (fcmToken.value.isNotEmpty) {
       await Clipboard.setData(ClipboardData(text: fcmToken.value));
@@ -163,12 +198,10 @@ class NotificationService extends GetxService {
     }
   }
 
-  /// Mimics a scheduled notification arrival for testing purposes
-  Future<void> simulateAutomation(
-    int seconds,
-    String title,
-    String body,
-  ) async {
+  // ---------------------------------------------------------------------------
+  // Simulate notification
+  // ---------------------------------------------------------------------------
+  Future<void> simulateAutomation(int seconds, String title, String body) async {
     Get.snackbar(
       'Simulation Started',
       'The "$title" push will arrive in $seconds seconds.',
@@ -198,23 +231,16 @@ class NotificationService extends GetxService {
   }
 
   // ---------------------------------------------------------------------------
-  // Segment update helpers — call from PaywallController / Qonversion
+  // Onboarding / subscription helpers
   // ---------------------------------------------------------------------------
-
-  /// Call immediately after onboarding completion
   Future<void> onOnboardingComplete() async {
-    await _registerUserProfile(
-      event: 'onboarding_complete',
-      segment: 'no_subscription',
-    );
+    await _registerUserProfile(event: 'onboarding_complete', segment: 'no_subscription');
   }
 
-  /// Call when a purchase succeeds
   Future<void> onPurchaseSuccess() async {
     await _registerUserProfile(segment: 'active_subscription');
   }
 
-  /// Call when subscription is detected as expired / lapsed
   Future<void> onSubscriptionLapsed() async {
     await _registerUserProfile(segment: 'churned');
   }
@@ -222,32 +248,6 @@ class NotificationService extends GetxService {
   // ---------------------------------------------------------------------------
   // Internal helpers
   // ---------------------------------------------------------------------------
-
-  Future<void> _fetchAndRegisterToken() async {
-    try {
-      if (GetPlatform.isIOS) {
-        String? apnsToken = await _fcm.getAPNSToken();
-        if (apnsToken == null) {
-          await Future.delayed(const Duration(seconds: 2));
-          apnsToken = await _fcm.getAPNSToken();
-        }
-        if (apnsToken == null) {
-          debugPrint('APNS token not available — skipping FCM token fetch');
-          return;
-        }
-      }
-
-      final token = await _fcm.getToken();
-      if (token != null) {
-        fcmToken.value = token;
-        debugPrint('FCM Token: $token');
-        await _registerUserProfile(token: token);
-      }
-    } catch (e) {
-      debugPrint('_fetchAndRegisterToken error: $e');
-    }
-  }
-
   Future<void> _registerUserProfile({
     String? token,
     String? segment,
@@ -263,7 +263,6 @@ class NotificationService extends GetxService {
         timezone: timezone,
       );
 
-      // Log the segment to Firebase Analytics automatically so Audiences can use it
       if (segment != null) {
         Get.find<AnalyticsService>().setUserProperty('segment', segment);
         Get.find<AnalyticsService>().logEvent(
@@ -272,7 +271,7 @@ class NotificationService extends GetxService {
         );
       }
     } catch (e) {
-      debugPrint('_registerUserProfile error: $e');
+      debugPrint('❌ _registerUserProfile error: $e');
     }
   }
 
@@ -282,16 +281,15 @@ class NotificationService extends GetxService {
       final firebaseService = Get.find<FirebaseService>();
       await firebaseService.updateUserProfile(fcmToken: fcmToken.value);
     } catch (e) {
-      debugPrint('_pingActive error: $e');
+      debugPrint('❌ _pingActive error: $e');
     }
   }
 }
 
 // ---------------------------------------------------------------------------
-// Top-level background handler (must be a top-level function)
+// Background handler
 // ---------------------------------------------------------------------------
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  debugPrint('Background FCM message: ${message.messageId}');
-  // No UI here — just log or store locally if needed
+  debugPrint('📩 Background FCM message: ${message.messageId}');
 }

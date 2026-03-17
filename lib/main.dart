@@ -19,15 +19,15 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
-
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:just_audio_background/just_audio_background.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 late AppsflyerSdk appsflyerSdk;
 
-void main() async {
+Future<void> main() async {
   await SentryFlutter.init(
-    (options) {
+        (options) {
       options.dsn = const String.fromEnvironment('SENTRY_DSN');
       options.environment = kReleaseMode ? 'production' : 'development';
       options.tracesSampleRate = 1.0;
@@ -38,7 +38,7 @@ void main() async {
       // Initialize Lock Screen Controls
       await JustAudioBackground.init(
         androidNotificationChannelId:
-            'com.ryanheise.audioservice.notifications',
+        'com.ryanheise.audioservice.notifications',
         androidNotificationChannelName: 'Audio playback',
         androidNotificationOngoing: true,
       );
@@ -46,16 +46,13 @@ void main() async {
       // Initialize AppsFlyer
       const afDevKey = String.fromEnvironment('APPSFLYER_DEV_KEY');
       const afAppId = String.fromEnvironment('APPSFLYER_APP_ID');
-
       final AppsFlyerOptions afOptions = AppsFlyerOptions(
         afDevKey: afDevKey,
         appId: afAppId,
         showDebug: kDebugMode,
         timeToWaitForATTUserAuthorization: 60,
       );
-
       appsflyerSdk = AppsflyerSdk(afOptions);
-
       if (afDevKey.isNotEmpty) {
         try {
           await appsflyerSdk.initSdk(
@@ -66,20 +63,16 @@ void main() async {
         } catch (e) {
           debugPrint('AppsFlyer init error: $e');
         }
-      } else {
-        debugPrint('AppsFlyer keys not found. Skipping initialization.');
       }
 
       // Initialize Firebase
       try {
         await Firebase.initializeApp();
 
-        // Pass after initialization to catch errors from the framework itself
+        // Crashlytics handlers
         FlutterError.onError = (errorDetails) {
           FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
         };
-
-        // Pass errors from the underlying platform
         PlatformDispatcher.instance.onError = (error, stack) {
           FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
           return true;
@@ -91,41 +84,45 @@ void main() async {
       String initialRoute = '/';
 
       try {
-        final storageService =
-            await Get.putAsync(
-              () => StorageService().init(),
-              permanent: true,
-            ).timeout(
-              const Duration(seconds: 5),
-              onTimeout: () {
-                return StorageService();
-              },
-            );
+        final storageService = await Get.putAsync(() => StorageService().init(), permanent: true)
+            .timeout(const Duration(seconds: 5), onTimeout: () => StorageService());
 
         Get.put(AudioService(), permanent: true);
         await Get.putAsync(() => QonversionService().init(), permanent: true);
         await Get.putAsync(() => AnalyticsService().init(), permanent: true);
         await Get.putAsync(() => FirebaseService().init(), permanent: true);
-        await Get.putAsync(() => ReviewService().init(), permanent: true);
+
+        // Initialize NotificationService properly
+        final notificationService =
         await Get.putAsync(() => NotificationService().init(), permanent: true);
+
+        // Request permission for push notifications (Android & iOS)
+        await notificationService.requestPermission();
+
+        // Print FCM token for debug
+        debugPrint('FCM Token: ${notificationService.fcmToken.value}');
+
+        // Handle cold start notifications
+        final RemoteMessage? initialMessage =
+        await FirebaseMessaging.instance.getInitialMessage();
+
+        if (initialMessage != null) {
+          debugPrint(
+              'App opened from terminated state via notification: ${initialMessage.messageId}');
+          // You can navigate to a screen here based on payload
+        }
 
         initialRoute = _determineInitialRoute(storageService);
       } catch (e) {
         debugPrint('Initialization error: $e');
-        if (!Get.isRegistered<StorageService>()) {
-          Get.put(StorageService(), permanent: true);
-        }
-        if (!Get.isRegistered<AudioService>()) {
-          Get.put(AudioService(), permanent: true);
-        }
-        if (!Get.isRegistered<AnalyticsService>()) {
-          Get.put(AnalyticsService(), permanent: true);
-        }
+        if (!Get.isRegistered<StorageService>()) Get.put(StorageService(), permanent: true);
+        if (!Get.isRegistered<AudioService>()) Get.put(AudioService(), permanent: true);
+        if (!Get.isRegistered<AnalyticsService>()) Get.put(AnalyticsService(), permanent: true);
       }
 
       runApp(MyApp(initialRoute: initialRoute));
 
-      // Track App_Open on every launch
+      // Track App_Open
       Get.find<AnalyticsService>().logEvent(
         'App_Open',
         parameters: {
@@ -139,12 +136,8 @@ void main() async {
 
 String _determineInitialRoute(StorageService storage) {
   try {
-    if (storage.isPremiumUser) {
-      return '/main';
-    }
-    if (storage.hasCompletedOnboarding.value) {
-      return '/paywall';
-    }
+    if (storage.isPremiumUser) return '/main';
+    if (storage.hasCompletedOnboarding.value) return '/paywall';
   } catch (e) {
     debugPrint('Error determining route: $e');
   }
@@ -153,7 +146,6 @@ String _determineInitialRoute(StorageService storage) {
 
 class MyApp extends StatelessWidget {
   final String initialRoute;
-
   const MyApp({super.key, required this.initialRoute});
 
   Locale _getSavedLocale() {
@@ -187,4 +179,3 @@ class MyApp extends StatelessWidget {
     );
   }
 }
-//d
