@@ -7,8 +7,8 @@ import '../../../core/services/qonversion_service.dart';
 
 /// Paywall screen powered by the Qonversion NoCodes no-code builder.
 ///
-/// Context Key used in the Qonversion dashboard: "paywall_screen"
-/// Project UID: aMyNiw66
+/// Context Key used in the Qonversion dashboard: "final_screen"
+/// Project UID: Q9SgP3MO
 ///
 /// On mount, this widget calls [NoCodes.showScreen] which overlays the native
 /// no-code paywall on top of this screen.  Stream listeners handle navigation
