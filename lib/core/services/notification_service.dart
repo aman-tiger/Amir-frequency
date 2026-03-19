@@ -28,8 +28,15 @@ class NotificationService extends GetxService {
     try {
       await _fcm.setAutoInitEnabled(true);
 
-      // Request permission
-      await requestPermission();
+      // Request permission only if version is >= 1.1.0
+      // For now we check the version string from pubspec or hardcoded logic
+      // In a real app, use package_info_plus
+      const String currentVersion = '1.0.0'; 
+      if (_isVersionAtLeast(currentVersion, '1.1.0')) {
+        await requestPermission();
+      } else {
+        debugPrint('🚫 Push permission request skipped for version $currentVersion (v1.1+ only)');
+      }
 
       // iOS: foreground notification display
       if (GetPlatform.isIOS) {
@@ -282,6 +289,21 @@ class NotificationService extends GetxService {
       await firebaseService.updateUserProfile(fcmToken: fcmToken.value);
     } catch (e) {
       debugPrint('❌ _pingActive error: $e');
+    }
+  }
+
+  bool _isVersionAtLeast(String current, String target) {
+    try {
+      final v1 = current.split('+')[0].split('.').map(int.parse).toList();
+      final v2 = target.split('+')[0].split('.').map(int.parse).toList();
+
+      for (int i = 0; i < 3; i++) {
+        if (v1[i] > v2[i]) return true;
+        if (v1[i] < v2[i]) return false;
+      }
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 }

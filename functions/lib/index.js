@@ -33,9 +33,12 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.pingActive = exports.updateUserProfile = exports.scheduledChurnedNotifications = exports.scheduledWeeklyMondayLocal = exports.scheduledInactivityNotifications = exports.scheduledNoSubNotifications = exports.onUserUpdated = exports.onUserCreated = void 0;
+exports.pingActive = exports.updateUserProfile = exports.scheduledChurnedNotifications = exports.scheduledWeeklyMonday = exports.scheduledInactivityNotifications = exports.scheduledNoSubNotifications = exports.onUserUpdated = exports.onUserCreated = void 0;
 const admin = __importStar(require("firebase-admin"));
-const functions = __importStar(require("firebase-functions"));
+const https_1 = require("firebase-functions/v2/https");
+const firestore_1 = require("firebase-functions/v2/firestore");
+const scheduler_1 = require("firebase-functions/v2/scheduler");
+const logger = __importStar(require("firebase-functions/logger"));
 // ---------------------------------------------------------------------------
 // Initialization
 // ---------------------------------------------------------------------------
@@ -56,7 +59,7 @@ async function getRemoteConfigValue(key) {
         }
     }
     catch (e) {
-        functions.logger.warn(`Remote Config key "${key}" not found, using empty string`, e);
+        logger.warn(`Remote Config key "${key}" not found, using empty string`, e);
     }
     return "";
 }
@@ -72,38 +75,6 @@ async function sendToToken(token, body, data) {
         apns: { payload: { aps: { sound: "default" } } },
     });
 }
-/** Send to every user in a given segment, with a per-user dedup key */
-async function sendToSegment(segment, notifKey, rcKey, data) {
-    const body = await getRemoteConfigValue(rcKey);
-    if (!body) {
-        functions.logger.warn(`Empty Remote Config value for "${rcKey}", skipping.`);
-        return;
-    }
-    let query;
-    if (segment === "all") {
-        query = db.collection("users");
-    }
-    else {
-        query = db.collection("users").where("segment", "==", segment);
-    }
-    const snap = await query.get();
-    const batch = [];
-    for (const doc of snap.docs) {
-        const user = doc.data();
-        if (!user.fcmToken)
-            continue;
-        // Deduplicate: don't send same notif to same user twice
-        if (user.notificationsSent?.[notifKey])
-            continue;
-        batch.push(sendToToken(user.fcmToken, body, data)
-            .then(() => doc.ref.update({
-            [`notificationsSent.${notifKey}`]: true,
-        }))
-            .catch((err) => functions.logger.error(`Failed to send to ${doc.id}:`, err.message)));
-    }
-    await Promise.allSettled(batch);
-    functions.logger.info(`Sent "${notifKey}" to ${batch.length} users in segment "${segment}"`);
-}
 /** Days since a Firestore Timestamp */
 function daysSince(ts) {
     if (!ts)
@@ -117,136 +88,115 @@ function hoursSince(ts) {
     return Math.floor((Date.now() - ts.toMillis()) / 3600000);
 }
 // ---------------------------------------------------------------------------
-// Firestore triggers — called from the Flutter app via token writes
+// Firestore triggers (v2)
 // ---------------------------------------------------------------------------
-/**
- * Called when a new user document is created (after onboarding).
- * Sends the purchase-success notification immediately for active subscribers.
- */
-exports.onUserCreated = functions.firestore
-    .document("users/{userId}")
-    .onCreate(async (snap) => {
-    const user = snap.data();
-    if (user.segment === "active_subscription" && user.fcmToken) {
+/** Called when a new user document is created (after onboarding) */
+exports.onUserCreated = (0, firestore_1.onDocumentCreated)("users/{userId}", async (event) => {
+    const user = event.data?.data();
+    if (!user || !user.fcm_token)
+        return;
+    if (user.segment === "active_subscription") {
         const body = await getRemoteConfigValue("notif_purchase_success");
         if (body) {
-            await sendToToken(user.fcmToken, body, { type: "purchase_success" });
-            await snap.ref.update({ "notificationsSent.purchase_success": true });
+            await sendToToken(user.fcm_token, body, { type: "purchase_success" });
+            await event.data?.ref.update({ "notifications_sent.purchase_success": true });
         }
     }
 });
-/**
- * Called when a user document is updated (e.g. segment change).
- * - active_subscription: send welcome notification immediately
- * - churned: record churn time for Day-1 scheduled check
- */
-exports.onUserUpdated = functions.firestore
-    .document("users/{userId}")
-    .onUpdate(async (change) => {
-    const before = change.before.data();
-    const after = change.after.data();
+/** Called when a user document is updated */
+exports.onUserUpdated = (0, firestore_1.onDocumentUpdated)("users/{userId}", async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!after || !after.fcm_token)
+        return;
     // New purchase → send immediately
     if (before.segment !== "active_subscription" &&
         after.segment === "active_subscription" &&
-        after.fcmToken &&
-        !after.notificationsSent?.["purchase_success"]) {
+        !after.notifications_sent?.["purchase_success"]) {
         const body = await getRemoteConfigValue("notif_purchase_success");
         if (body) {
-            await sendToToken(after.fcmToken, body, { type: "purchase_success" });
-            await change.after.ref.update({
-                "notificationsSent.purchase_success": true,
+            await sendToToken(after.fcm_token, body, { type: "purchase_success" });
+            await event.data?.after.ref.update({
+                "notifications_sent.purchase_success": true,
             });
         }
     }
 });
 // ---------------------------------------------------------------------------
-// Scheduled: no_subscription funnel (runs every hour)
+// Scheduled triggers (v2)
 // ---------------------------------------------------------------------------
-exports.scheduledNoSubNotifications = functions.pubsub
-    .schedule("every 1 hours")
-    .onRun(async () => {
+/** Scheduled: no_subscription funnel (runs every hour) */
+exports.scheduledNoSubNotifications = (0, scheduler_1.onSchedule)("every 1 hours", async () => {
     const usersSnap = await db.collection("users")
         .where("segment", "==", "no_subscription")
         .get();
     for (const doc of usersSnap.docs) {
         const user = doc.data();
-        if (!user.fcmToken)
+        if (!user.fcm_token)
             continue;
-        const sent = user.notificationsSent ?? {};
-        const hours = hoursSince(user.onboardingCompletedAt);
-        const days = daysSince(user.onboardingCompletedAt);
-        // 1 hour after onboarding
+        const sent = user.notifications_sent ?? {};
+        const hours = hoursSince(user.onboarding_completed_at);
+        const days = daysSince(user.onboarding_completed_at);
         if (hours >= 1 && !sent["no_sub_1h"]) {
             const body = await getRemoteConfigValue("notif_no_sub_1h");
-            await sendToToken(user.fcmToken, body, { type: "no_sub_1h" })
-                .then(() => doc.ref.update({ "notificationsSent.no_sub_1h": true }))
-                .catch((e) => functions.logger.error(e.message));
+            await sendToToken(user.fcm_token, body, { type: "no_sub_1h" })
+                .then(() => doc.ref.update({ "notifications_sent.no_sub_1h": true }))
+                .catch((e) => logger.error(e.message));
         }
-        // Day 2
         if (days >= 2 && !sent["no_sub_day2"]) {
             const body = await getRemoteConfigValue("notif_no_sub_day2");
-            await sendToToken(user.fcmToken, body, { type: "no_sub_day2" })
-                .then(() => doc.ref.update({ "notificationsSent.no_sub_day2": true }))
-                .catch((e) => functions.logger.error(e.message));
+            await sendToToken(user.fcm_token, body, { type: "no_sub_day2" })
+                .then(() => doc.ref.update({ "notifications_sent.no_sub_day2": true }))
+                .catch((e) => logger.error(e.message));
         }
-        // Day 5
         if (days >= 5 && !sent["no_sub_day5"]) {
             const body = await getRemoteConfigValue("notif_no_sub_day5");
-            await sendToToken(user.fcmToken, body, { type: "no_sub_day5" })
-                .then(() => doc.ref.update({ "notificationsSent.no_sub_day5": true }))
-                .catch((e) => functions.logger.error(e.message));
+            await sendToToken(user.fcm_token, body, { type: "no_sub_day5" })
+                .then(() => doc.ref.update({ "notifications_sent.no_sub_day5": true }))
+                .catch((e) => logger.error(e.message));
         }
-        // Day 7
         if (days >= 7 && !sent["no_sub_day7"]) {
             const body = await getRemoteConfigValue("notif_no_sub_day7");
-            await sendToToken(user.fcmToken, body, { type: "no_sub_day7" })
-                .then(() => doc.ref.update({ "notificationsSent.no_sub_day7": true }))
-                .catch((e) => functions.logger.error(e.message));
+            await sendToToken(user.fcm_token, body, { type: "no_sub_day7" })
+                .then(() => doc.ref.update({ "notifications_sent.no_sub_day7": true }))
+                .catch((e) => logger.error(e.message));
         }
     }
 });
-// ---------------------------------------------------------------------------
-// Scheduled: inactivity triggers for ALL users (runs every 6 hours)
-// ---------------------------------------------------------------------------
-const INACTIVITY_DAYS = [2, 4, 7, 10, 15, 20, 30];
-exports.scheduledInactivityNotifications = functions.pubsub
-    .schedule("every 6 hours")
-    .onRun(async () => {
+/** Scheduled: inactivity triggers for ALL users (runs every 6 hours) */
+exports.scheduledInactivityNotifications = (0, scheduler_1.onSchedule)("every 6 hours", async () => {
+    const INACTIVITY_DAYS = [2, 4, 7, 10, 15, 20, 30];
     const usersSnap = await db.collection("users").get();
     for (const doc of usersSnap.docs) {
         const user = doc.data();
-        if (!user.fcmToken)
+        if (!user.fcm_token)
             continue;
-        const sent = user.notificationsSent ?? {};
-        const inactiveDays = daysSince(user.lastActiveAt);
+        const sent = user.notifications_sent ?? {};
+        const inactiveDays = daysSince(user.last_active_at);
         for (const day of INACTIVITY_DAYS) {
             const key = `inactive_day${day}`;
             if (inactiveDays >= day && !sent[key]) {
                 const body = await getRemoteConfigValue(`notif_${key}`);
-                await sendToToken(user.fcmToken, body, { type: key })
-                    .then(() => doc.ref.update({ [`notificationsSent.${key}`]: true }))
-                    .catch((e) => functions.logger.error(e.message));
-                break; // Only send one inactivity notif per run per user
+                await sendToToken(user.fcm_token, body, { type: key })
+                    .then(() => doc.ref.update({ [`notifications_sent.${key}`]: true }))
+                    .catch((e) => logger.error(e.message));
+                break;
             }
         }
     }
 });
-// ---------------------------------------------------------------------------
-// Scheduled: Monday at 10:00 local time (runs every hour to check timezones)
-// ---------------------------------------------------------------------------
-exports.scheduledWeeklyMondayLocal = functions.pubsub
-    .schedule("every 1 hours")
-    .onRun(async () => {
+/** Scheduled: Monday at 10:00 local time */
+exports.scheduledWeeklyMonday = (0, scheduler_1.onSchedule)("every 1 hours", async () => {
     const now = new Date();
     const utcHour = now.getUTCHours();
-    const utcDay = now.getUTCDay(); // 0 is Sunday, 1 is Monday
+    const utcDay = now.getUTCDay();
     const usersSnap = await db.collection("users").get();
     const body = await getRemoteConfigValue("notif_weekly_monday");
     if (!body)
         return;
     for (const doc of usersSnap.docs) {
         const user = doc.data();
-        if (!user.fcmToken || !user.timezone)
+        if (!user.fcm_token || !user.timezone)
             continue;
         const offset = parseInt(user.timezone, 10);
         if (isNaN(offset))
@@ -261,86 +211,73 @@ exports.scheduledWeeklyMondayLocal = functions.pubsub
             localHour += 24;
             localDay = (localDay - 1 + 7) % 7;
         }
-        // If it's Monday (1) and 10 AM (10)
         if (localDay === 1 && localHour === 10) {
-            // Use a week-specific key to avoid re-sending within the same hour
-            // but allowing it next Monday.
             const weekNum = Math.floor(now.getTime() / (7 * 86400000));
             const notifKey = `weekly_monday_${weekNum}`;
-            if (!user.notificationsSent?.[notifKey]) {
-                await sendToToken(user.fcmToken, body, { type: "weekly_monday" })
-                    .then(() => doc.ref.update({ [`notificationsSent.${notifKey}`]: true }))
-                    .catch((e) => functions.logger.error(e.message));
+            if (!user.notifications_sent?.[notifKey]) {
+                await sendToToken(user.fcm_token, body, { type: "weekly_monday" })
+                    .then(() => doc.ref.update({ [`notifications_sent.${notifKey}`]: true }))
+                    .catch((e) => logger.error(e.message));
             }
         }
     }
 });
-// ---------------------------------------------------------------------------
-// Scheduled: churned users Day 1 (runs every 6 hours)
-// ---------------------------------------------------------------------------
-exports.scheduledChurnedNotifications = functions.pubsub
-    .schedule("every 6 hours")
-    .onRun(async () => {
+/** Scheduled: churned users Day 1 */
+exports.scheduledChurnedNotifications = (0, scheduler_1.onSchedule)("every 6 hours", async () => {
     const usersSnap = await db.collection("users")
         .where("segment", "==", "churned")
         .get();
     for (const doc of usersSnap.docs) {
         const user = doc.data();
-        if (!user.fcmToken)
+        if (!user.fcm_token)
             continue;
-        const sent = user.notificationsSent ?? {};
-        const days = daysSince(user.churnedAt);
+        const sent = user.notifications_sent ?? {};
+        const days = daysSince(user.churned_at);
         if (days >= 1 && !sent["churned_day1"]) {
             const body = await getRemoteConfigValue("notif_churned_day1");
-            await sendToToken(user.fcmToken, body, { type: "churned_day1" })
-                .then(() => doc.ref.update({ "notificationsSent.churned_day1": true }))
-                .catch((e) => functions.logger.error(e.message));
+            await sendToToken(user.fcm_token, body, { type: "churned_day1" })
+                .then(() => doc.ref.update({ "notifications_sent.churned_day1": true }))
+                .catch((e) => logger.error(e.message));
         }
     }
 });
 // ---------------------------------------------------------------------------
-// HTTP callable: update user token & segment from Flutter app
+// HTTP Callables (v2)
 // ---------------------------------------------------------------------------
-exports.updateUserProfile = functions.https.onCall(async (data) => {
+exports.updateUserProfile = (0, https_1.onCall)(async (request) => {
+    const data = request.data;
     if (!data.fcmToken)
-        return { success: false, error: "No token" };
-    const docId = data.fcmToken.slice(-28); // Use last 28 chars as stable doc ID
-    const ref = db
-        .collection("users")
-        .doc(docId);
+        throw new https_1.HttpsError("invalid-argument", "No token provided");
+    const docId = data.fcmToken.slice(-28);
+    const ref = db.collection("users").doc(docId);
     const update = {
-        fcmToken: data.fcmToken,
-        lastActiveAt: admin.firestore.FieldValue.serverTimestamp(),
+        fcm_token: data.fcmToken,
+        last_active_at: admin.firestore.FieldValue.serverTimestamp(),
     };
     if (data.segment)
         update.segment = data.segment;
     if (data.timezone)
         update.timezone = data.timezone;
     if (data.event === "onboarding_complete") {
-        update.onboardingCompletedAt =
-            admin.firestore.FieldValue.serverTimestamp();
+        update.onboarding_completed_at = admin.firestore.FieldValue.serverTimestamp();
     }
     if (data.segment === "active_subscription") {
-        update.subscribedAt =
-            admin.firestore.FieldValue.serverTimestamp();
+        update.subscribed_at = admin.firestore.FieldValue.serverTimestamp();
     }
     if (data.segment === "churned") {
-        update.churnedAt =
-            admin.firestore.FieldValue.serverTimestamp();
+        update.churned_at = admin.firestore.FieldValue.serverTimestamp();
     }
     await ref.set(update, { merge: true });
     return { success: true };
 });
-// ---------------------------------------------------------------------------
-// HTTP callable: update lastActiveAt (call on every app open from Flutter)
-// ---------------------------------------------------------------------------
-exports.pingActive = functions.https.onCall(async (data) => {
+exports.pingActive = (0, https_1.onCall)(async (request) => {
+    const data = request.data;
     if (!data.fcmToken)
         return { success: false };
     const docId = data.fcmToken.slice(-28);
     await db.collection("users").doc(docId).set({
-        lastActiveAt: admin.firestore.FieldValue.serverTimestamp(),
-        fcmToken: data.fcmToken,
+        last_active_at: admin.firestore.FieldValue.serverTimestamp(),
+        fcm_token: data.fcmToken,
     }, { merge: true });
     return { success: true };
 });

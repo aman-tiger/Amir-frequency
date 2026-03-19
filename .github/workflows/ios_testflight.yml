@@ -1,0 +1,44 @@
+name: iOS TestFlight Upload
+
+on:
+  workflow_run:
+    workflows: ["iOS Build"]
+    types: [completed]
+  workflow_dispatch:
+
+jobs:
+  upload:
+    name: Upload to TestFlight
+    runs-on: macos-26
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success') }}
+    steps:
+      - name: Download IPA Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-release-ipa
+          path: build/ios/ipa
+
+      - name: Locate IPA
+        run: |
+          IPA_PATH=$(find build/ios/ipa -name "*.ipa" -type f | head -n 1)
+          if [ -z "$IPA_PATH" ]; then
+            echo "Error: No .ipa file found"
+            exit 1
+          fi
+          echo "IPA_PATH=$IPA_PATH" >> $GITHUB_ENV
+
+      - name: Prepare iOS API Key
+        shell: bash
+        run: |
+          KEY_CONTENT=$(echo "${{ secrets.IOS_API_STORE_KEY_BASE64 }}" | base64 --decode)
+          echo "IOS_API_KEY_CONTENT<<EOF" >> $GITHUB_ENV
+          echo "$KEY_CONTENT" >> $GITHUB_ENV
+          echo "EOF" >> $GITHUB_ENV
+
+      - name: Upload to TestFlight
+        uses: apple-actions/upload-testflight-build@v1
+        with:
+          app-path: ${{ env.IPA_PATH }}
+          issuer-id: ${{ secrets.IOS_APP_STORE_ISSUER_ID }}
+          api-key-id: ${{ secrets.IOS_APP_STORE_KEY_ID }}
+          api-private-key: ${{ env.IOS_API_KEY_CONTENT }}
