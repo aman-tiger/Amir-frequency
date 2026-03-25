@@ -89,6 +89,7 @@ class FirebaseService extends GetxService {
     String? segment,
     String? event,
     String? timezone,
+    Map<String, dynamic>? extraData,
   }) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return;
@@ -101,6 +102,11 @@ class FirebaseService extends GetxService {
       if (segment != null) data['segment'] = segment;
       if (event != null) data['event'] = event;
       if (timezone != null) data['timezone'] = timezone;
+
+      // Merge extra data if provided
+      if (extraData != null) {
+        data.addAll(extraData);
+      }
 
       if (_auth.currentUser == null) {
         debugPrint('Skip profile update: No user signed in.');

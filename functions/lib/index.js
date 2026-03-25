@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.testSendNotification = exports.scheduledWeeklyMonday = exports.scheduledInactivityNotifications = exports.scheduledNoSubNotifications = exports.onUserUpdated = exports.onUserCreated = void 0;
+exports.testSendNotification = exports.scheduledEveryTwoMinutes = exports.scheduledWeeklyMonday = exports.scheduledInactivityNotifications = exports.scheduledNoSubNotifications = exports.onUserUpdated = exports.onUserCreated = void 0;
 const admin = __importStar(require("firebase-admin"));
 const https_1 = require("firebase-functions/v2/https");
 const firestore_1 = require("firebase-functions/v2/firestore");
@@ -61,6 +61,9 @@ async function getRemoteConfigValue(key) {
         return "";
     }
 }
+/**
+ * FIX 1: Invalid tokens are now deleted from Firestore automatically.
+ */
 async function sendToToken(token, body, data) {
     if (!token || !body) {
         logger.warn("Skipping notification (missing token/body)");
@@ -78,8 +81,26 @@ async function sendToToken(token, body, data) {
     }
     catch (e) {
         logger.error("FCM error:", e.message);
-        if (e.code === "messaging/registration-token-not-registered") {
-            logger.warn("Invalid token detected:", token);
+        if (e.code === "messaging/registration-token-not-registered" ||
+            e.code === "messaging/invalid-registration-token") {
+            logger.warn("Invalid token detected, removing from Firestore:", token);
+            try {
+                const snap = await db
+                    .collection("users")
+                    .where("fcm_token", "==", token)
+                    .get();
+                const batch = db.batch();
+                snap.docs.forEach((doc) => {
+                    batch.update(doc.ref, {
+                        fcm_token: admin.firestore.FieldValue.delete(),
+                    });
+                });
+                await batch.commit();
+                logger.info("Removed invalid token from", snap.size, "user(s)");
+            }
+            catch (cleanupError) {
+                logger.error("Failed to remove invalid token:", cleanupError);
+            }
         }
     }
 }
@@ -93,6 +114,20 @@ function hoursSince(ts) {
         return -1;
     return Math.floor((Date.now() - ts.toMillis()) / 3600000);
 }
+/**
+ * FIX 2: Week number helper so weekly_monday key resets every week.
+ */
+function getWeekNumber(date) {
+    const d = new Date(date);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
+    const week1 = new Date(d.getFullYear(), 0, 4);
+    return (1 +
+        Math.round(((d.getTime() - week1.getTime()) / 86400000 -
+            3 +
+            ((week1.getDay() + 6) % 7)) /
+            7));
+}
 // ---------------------------------------------------------------------------
 // Firestore triggers
 // ---------------------------------------------------------------------------
@@ -100,7 +135,10 @@ exports.onUserCreated = (0, firestore_1.onDocumentCreated)("users/{userId}", asy
     const user = event.data?.data();
     if (!user?.fcm_token)
         return;
-    logger.info("New user created:", user);
+    logger.info("New user created:", {
+        fcm_token: user.fcm_token,
+        last_active_at: user.last_active_at,
+    });
     if (user.segment === "active_subscription") {
         const body = await getRemoteConfigValue("notif_purchase_success");
         await sendToToken(user.fcm_token, body, { type: "purchase_success" });
@@ -136,11 +174,13 @@ exports.scheduledNoSubNotifications = (0, scheduler_1.onSchedule)("every 1 hours
         .where("segment", "==", "no_subscription")
         .get();
     logger.info("Users found:", snap.size);
-    const body1 = await getRemoteConfigValue("notif_no_sub_1h");
-    const body2 = await getRemoteConfigValue("notif_no_sub_day2");
+    // FIX 3: Fetch Remote Config ONCE before the loop
+    const [body1, body2] = await Promise.all([
+        getRemoteConfigValue("notif_no_sub_1h"),
+        getRemoteConfigValue("notif_no_sub_day2"),
+    ]);
     for (const doc of snap.docs) {
         const user = doc.data();
-        logger.info("User:", doc.id, user);
         if (!user.fcm_token)
             continue;
         const sent = user.notifications_sent ?? {};
@@ -168,13 +208,14 @@ exports.scheduledInactivityNotifications = (0, scheduler_1.onSchedule)("every 6 
     logger.info("Running Inactivity Notifications");
     const snap = await db.collection("users").get();
     logger.info("Users:", snap.size);
+    // FIX 3: Fetch Remote Config ONCE before the loop
+    const body = await getRemoteConfigValue("notif_inactive_day2");
     for (const doc of snap.docs) {
         const user = doc.data();
         if (!user.fcm_token)
             continue;
         const days = daysSince(user.last_active_at);
         if (days >= 2 && !user.notifications_sent?.["inactive_day2"]) {
-            const body = await getRemoteConfigValue("notif_inactive_day2");
             await sendToToken(user.fcm_token, body, {
                 type: "inactive_day2",
             });
@@ -185,13 +226,17 @@ exports.scheduledInactivityNotifications = (0, scheduler_1.onSchedule)("every 6 
     }
 });
 // ---------------------------------------------------------------------------
-// Scheduled: Weekly Monday (FIXED)
+// Scheduled: Weekly Monday
 // ---------------------------------------------------------------------------
 exports.scheduledWeeklyMonday = (0, scheduler_1.onSchedule)("every 1 hours", async () => {
     logger.info("Running Weekly Monday");
     const now = new Date();
     const utcHour = now.getUTCHours();
     const utcDay = now.getUTCDay();
+    // FIX 2: Use a date-based key so it resets every week
+    const weekKey = `weekly_monday_${now.getUTCFullYear()}_w${getWeekNumber(now)}`;
+    logger.info("Weekly key:", weekKey);
+    // FIX 3: Fetch Remote Config ONCE before the loop
     const body = await getRemoteConfigValue("notif_weekly_monday");
     const snap = await db.collection("users").get();
     for (const doc of snap.docs) {
@@ -210,11 +255,10 @@ exports.scheduledWeeklyMonday = (0, scheduler_1.onSchedule)("every 1 hours", asy
             localDay = (localDay + 6) % 7;
         }
         if (localDay === 1 && localHour >= 10 && localHour < 11) {
-            const key = "weekly_monday";
-            if (!user.notifications_sent?.[key]) {
-                await sendToToken(user.fcm_token, body, { type: key });
+            if (!user.notifications_sent?.[weekKey]) {
+                await sendToToken(user.fcm_token, body, { type: "weekly_monday" });
                 await doc.ref.update({
-                    [`notifications_sent.${key}`]: true,
+                    [`notifications_sent.${weekKey}`]: true,
                 });
             }
         }
@@ -223,6 +267,21 @@ exports.scheduledWeeklyMonday = (0, scheduler_1.onSchedule)("every 1 hours", asy
 // ---------------------------------------------------------------------------
 // Test endpoint
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// TEMPORARY: Every 2 Minutes test
+// ---------------------------------------------------------------------------
+exports.scheduledEveryTwoMinutes = (0, scheduler_1.onSchedule)("every 2 minutes", async () => {
+    logger.info("Running 2-minute test notification check");
+    const snap = await db.collection("users").get();
+    for (const doc of snap.docs) {
+        const user = doc.data();
+        if (user.fcm_token) {
+            await sendToToken(user.fcm_token, "Test Push: System is working! 🚀", {
+                type: "2min_test",
+            });
+        }
+    }
+});
 exports.testSendNotification = (0, https_1.onRequest)(async (req, res) => {
     const token = req.query.token;
     if (!token) {

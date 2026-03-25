@@ -1,5 +1,6 @@
 // lib/core/services/notification_service.dart
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -28,15 +29,8 @@ class NotificationService extends GetxService {
     try {
       await _fcm.setAutoInitEnabled(true);
 
-      // Request permission only if version is >= 1.1.0
-      // For now we check the version string from pubspec or hardcoded logic
-      // In a real app, use package_info_plus
-      const String currentVersion = '1.0.0'; 
-      if (_isVersionAtLeast(currentVersion, '1.1.0')) {
-        await requestPermission();
-      } else {
-        debugPrint('🚫 Push permission request skipped for version $currentVersion (v1.1+ only)');
-      }
+      // Request permission for all versions to ensure notifications show up during testing
+      await requestPermission();
 
       // iOS: foreground notification display
       if (GetPlatform.isIOS) {
@@ -241,7 +235,11 @@ class NotificationService extends GetxService {
   // Onboarding / subscription helpers
   // ---------------------------------------------------------------------------
   Future<void> onOnboardingComplete() async {
-    await _registerUserProfile(event: 'onboarding_complete', segment: 'no_subscription');
+    await _registerUserProfile(
+      event: 'onboarding_complete',
+      segment: 'no_subscription',
+      extraData: {'onboarding_completed_at': FieldValue.serverTimestamp()},
+    );
   }
 
   Future<void> onPurchaseSuccess() async {
@@ -260,6 +258,7 @@ class NotificationService extends GetxService {
     String? segment,
     String? event,
     String? timezone,
+    Map<String, dynamic>? extraData,
   }) async {
     try {
       final firebaseService = Get.find<FirebaseService>();
@@ -268,6 +267,7 @@ class NotificationService extends GetxService {
         segment: segment,
         event: event,
         timezone: timezone,
+        extraData: extraData,
       );
 
       if (segment != null) {
@@ -292,20 +292,6 @@ class NotificationService extends GetxService {
     }
   }
 
-  bool _isVersionAtLeast(String current, String target) {
-    try {
-      final v1 = current.split('+')[0].split('.').map(int.parse).toList();
-      final v2 = target.split('+')[0].split('.').map(int.parse).toList();
-
-      for (int i = 0; i < 3; i++) {
-        if (v1[i] > v2[i]) return true;
-        if (v1[i] < v2[i]) return false;
-      }
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
 }
 
 // ---------------------------------------------------------------------------
