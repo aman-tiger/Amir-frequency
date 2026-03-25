@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.pingActive = exports.updateUserProfile = exports.scheduledChurnedNotifications = exports.scheduledWeeklyMonday = exports.scheduledInactivityNotifications = exports.scheduledNoSubNotifications = exports.onUserUpdated = exports.onUserCreated = void 0;
+exports.testSendNotification = exports.pingActive = exports.updateUserProfile = exports.scheduledChurnedNotifications = exports.scheduledWeeklyMonday = exports.scheduledInactivityNotifications = exports.scheduledNoSubNotifications = exports.onUserUpdated = exports.onUserCreated = void 0;
 const admin = __importStar(require("firebase-admin"));
 const https_1 = require("firebase-functions/v2/https");
 const firestore_1 = require("firebase-functions/v2/firestore");
@@ -201,7 +201,7 @@ exports.scheduledWeeklyMonday = (0, scheduler_1.onSchedule)("every 1 hours", asy
         const offset = parseInt(user.timezone, 10);
         if (isNaN(offset))
             continue;
-        let localHour = utcHour + offset;
+        let localHour = Math.floor(utcHour + offset);
         let localDay = utcDay;
         if (localHour >= 24) {
             localHour -= 24;
@@ -280,5 +280,22 @@ exports.pingActive = (0, https_1.onCall)(async (request) => {
         fcm_token: data.fcmToken,
     }, { merge: true });
     return { success: true };
+});
+exports.testSendNotification = (0, https_1.onRequest)(async (req, res) => {
+    const token = req.query.token;
+    if (!token) {
+        res.status(400).send("No token provided");
+        return;
+    }
+    const body = await getRemoteConfigValue("notif_weekly_monday");
+    try {
+        await sendToToken(token, body || "Test notification 🎵", {
+            type: "test",
+        });
+        res.status(200).send("Notification sent successfully!");
+    }
+    catch (e) {
+        res.status(500).send(`Error: ${e.message}`);
+    }
 });
 //# sourceMappingURL=index.js.map

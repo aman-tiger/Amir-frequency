@@ -1,5 +1,5 @@
 import * as admin from "firebase-admin";
-import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { onCall, HttpsError, onRequest } from "firebase-functions/v2/https";
 import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import * as logger from "firebase-functions/logger";
@@ -203,7 +203,7 @@ export const scheduledWeeklyMonday = onSchedule("every 1 hours", async () => {
     const offset = parseInt(user.timezone, 10);
     if (isNaN(offset)) continue;
 
-    let localHour = utcHour + offset;
+    let localHour = Math.floor(utcHour + offset);
     let localDay = utcDay;
 
     if (localHour >= 24) { localHour -= 24; localDay = (localDay + 1) % 7; }
@@ -286,4 +286,23 @@ export const pingActive = onCall(async (request) => {
     { merge: true },
   );
   return { success: true };
+});
+
+export const testSendNotification = onRequest(async (req, res) => {
+  const token = req.query.token as string;
+  if (!token) {
+    res.status(400).send("No token provided");
+    return;
+  }
+
+  const body = await getRemoteConfigValue("notif_weekly_monday");
+
+  try {
+    await sendToToken(token, body || "Test notification 🎵", {
+      type: "test",
+    });
+    res.status(200).send("Notification sent successfully!");
+  } catch (e: any) {
+    res.status(500).send(`Error: ${e.message}`);
+  }
 });
