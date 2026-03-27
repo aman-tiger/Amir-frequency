@@ -4,7 +4,7 @@ import 'core/theme/app_theme.dart';
 import 'core/services/audio_service.dart';
 import 'core/services/storage_service.dart';
 import 'core/services/qonversion_service.dart';
-import 'core/services/review_service.dart';
+
 import 'core/localization/app_translations.dart';
 import 'features/onboarding/views/onboarding_screen.dart';
 import 'features/subscription/views/paywall_screen.dart';

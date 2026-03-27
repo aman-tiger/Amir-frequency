@@ -245,7 +245,7 @@ class AppTranslations extends Translations {
       'cancel_timer': 'Cancelar Temporizador',
       'mins': 'min'
     },
-    'es_MX': {
+    'es_MX_OLD': {
       'app_name': 'Frequency Generator Hz Tone FG',
       'home': 'Inicio',
       'favorites': 'Favoritos',
@@ -366,7 +366,7 @@ class AppTranslations extends Translations {
       'cancel_timer': 'Cancelar Temporizador',
       'mins': 'min'
     },
-    'pt_BR': {
+    'pt_BR_OLD': {
       'app_name': 'Frequency Generator Hz Tone FG',
       'home': 'Início',
       'favorites': 'Favoritos',
