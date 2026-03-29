@@ -75,8 +75,12 @@ class AudioService extends GetxService with WidgetsBindingObserver {
         isPlaying.value = playing;
         if (playing) {
           _startViz();
+          if (remainingSeconds.value > 0) {
+            _resumeSleepTimer();
+          }
         } else {
           _stopViz();
+          _pauseSleepTimer();
         }
       });
 
@@ -129,12 +133,29 @@ class AudioService extends GetxService with WidgetsBindingObserver {
     oneCycleData.clear();
   }
 
+  bool _warnIfWaterEjecting() {
+    if (isWaterEjecting.value) {
+      Get.snackbar(
+        'water_eject'.tr,
+        'water_eject_warning'.tr,
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.redAccent.withValues(alpha: 0.8),
+        colorText: Colors.white,
+        margin: const EdgeInsets.all(20),
+        duration: const Duration(seconds: 2),
+      );
+      return true;
+    }
+    return false;
+  }
+
   Future<void> playFrequency(
     double targetFreq, {
     String? name,
     String? trackId,
     List<Track>? newPlaylist,
   }) async {
+    if (_warnIfWaterEjecting()) return;
     if (newPlaylist != null) {
       playlist.assignAll(newPlaylist);
 
@@ -227,6 +248,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   }
 
   void skipToNext() {
+    if (_warnIfWaterEjecting()) return;
     if (playlist.isNotEmpty && playlist.first.categoryId == 'favourites') {
       final storage = Get.find<StorageService>();
       final favs = storage.favorites
@@ -261,6 +283,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   }
 
   void skipToPrevious() {
+    if (_warnIfWaterEjecting()) return;
     if (playlist.isNotEmpty && playlist.first.categoryId == 'favourites') {
       final storage = Get.find<StorageService>();
       final favs = storage.favorites
@@ -299,6 +322,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
     String? name,
     String? trackId,
   }) async {
+    if (_warnIfWaterEjecting()) return;
     binauralFrequency.value = targetFreq;
     if (name != null) {
       currentTrackName.value = name;
@@ -347,10 +371,23 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   }
 
   void setTimer(int minutes) {
-    stopTimer();
-    if (minutes <= 0) return;
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    if (minutes <= 0) {
+      remainingSeconds.value = 0;
+      return;
+    }
 
     remainingSeconds.value = minutes * 60;
+    if (isPlaying.value) {
+      _resumeSleepTimer();
+    }
+  }
+
+  void _resumeSleepTimer() {
+    _sleepTimer?.cancel();
+    if (remainingSeconds.value <= 0) return;
+
     _sleepTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (remainingSeconds.value > 0) {
         remainingSeconds.value--;
@@ -359,6 +396,11 @@ class AudioService extends GetxService with WidgetsBindingObserver {
         stopPlayback();
       }
     });
+  }
+
+  void _pauseSleepTimer() {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
   }
 
   void stopTimer() {

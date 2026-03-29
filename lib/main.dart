@@ -92,12 +92,9 @@ Future<void> main() async {
         await Get.putAsync(() => AnalyticsService().init(), permanent: true);
         await Get.putAsync(() => FirebaseService().init(), permanent: true);
 
-        // Initialize NotificationService properly
+        // Initialize NotificationService (handles permission & token fetch)
         final notificationService =
         await Get.putAsync(() => NotificationService().init(), permanent: true);
-
-        // Request permission for push notifications (Android & iOS)
-        await notificationService.requestPermission();
 
         // Print FCM token for debug
         debugPrint('FCM Token: ${notificationService.fcmToken.value}');
