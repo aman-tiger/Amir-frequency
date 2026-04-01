@@ -132,38 +132,7 @@ class NotificationService extends GetxService {
   // ---------------------------------------------------------------------------
   Future<void> _fetchAndRegisterToken() async {
     try {
-      String? token;
-
-      // iOS specific: wait for APNS token availability before asking for FCM token
-      if (GetPlatform.isIOS) {
-        debugPrint('🍎 iOS: Ensuring APNS token is registered...');
-        for (int i = 0; i < 10; i++) {
-          final apns = await _fcm.getAPNSToken();
-          if (apns != null) {
-            debugPrint('✅ APNS token available: $apns');
-            break;
-          }
-          debugPrint('⏳ Waiting for APNS token... (Attempt ${i + 1}/10)');
-          await Future.delayed(const Duration(seconds: 2));
-        }
-      }
-
-      // Retry loop for the getToken() call
-      for (int i = 0; i < 15; i++) {
-        try {
-          token = await _fcm.getToken();
-          if (token != null) break;
-        } catch (e) {
-          final errStr = e.toString();
-          if (errStr.contains('apns-token-not-set') || errStr.contains('APNS token has not been set yet')) {
-            debugPrint('⏳ iOS APNS error, retrying in 2s... (attempt ${i + 1}/15)');
-            await Future.delayed(const Duration(seconds: 2));
-            continue;
-          }
-          debugPrint('⚠️ FCM getToken error (attempt ${i + 1}): $e');
-        }
-        await Future.delayed(const Duration(seconds: 1));
-      }
+      String? token = await _fcm.getToken();
 
       if (token != null) {
         if (fcmToken.value != token) {
@@ -172,10 +141,10 @@ class NotificationService extends GetxService {
           await _registerUserProfile(token: token);
         }
       } else {
-        debugPrint('⚠️ FCM token still not available after retries');
+        debugPrint('⚠️ FCM token not available immediately');
       }
     } catch (e) {
-      debugPrint('❌ _fetchAndRegisterToken fatal error: $e');
+      debugPrint('❌ _fetchAndRegisterToken error: $e');
     }
   }
 

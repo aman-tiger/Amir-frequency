@@ -1,8 +1,10 @@
 import 'package:get/get.dart';
+import 'paywall_translations.dart';
 
 class AppTranslations extends Translations {
   @override
-  Map<String, Map<String, String>> get keys => {
+  Map<String, Map<String, String>> get keys {
+    final map = {
     'en_US': {
       'app_name': 'Frequency Generator Hz Tone FG',
       'home': 'Home',
@@ -1865,7 +1867,19 @@ class AppTranslations extends Translations {
       'cancel_timer': 'Отменить таймер',
       'mins': 'мин',
     },
-  };
+    };
+
+    // Merge Paywall Translations
+    PaywallTranslations.keys.forEach((lang, translations) {
+      if (map.containsKey(lang)) {
+        map[lang]!.addAll(translations);
+      } else {
+        map[lang] = translations;
+      }
+    });
+
+    return map;
+  }
 }
 
 class LanguageOption {

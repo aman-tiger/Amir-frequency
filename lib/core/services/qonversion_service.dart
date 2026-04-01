@@ -35,6 +35,18 @@ class QonversionService extends GetxService {
           .build();
       NoCodes.initialize(noCodesConfig);
 
+      // Apply initial app language to NoCodes paywalls
+      try {
+        final storage = Get.find<StorageService>();
+        final langCode = storage.languageCode.value;
+        final countryCode = storage.countryCode.value;
+        if (langCode.isNotEmpty && countryCode.isNotEmpty) {
+          NoCodes.getSharedInstance().setLocale('${langCode}_$countryCode');
+        }
+      } catch (e) {
+        debugPrint('QonversionService: Failed to set initial locale: $e');
+      }
+
       // Warm up cache
       await Qonversion.getSharedInstance().offerings();
       await updatePurchaseStatus();

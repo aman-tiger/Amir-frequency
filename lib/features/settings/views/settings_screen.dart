@@ -6,11 +6,9 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/services/analytics_service.dart';
 import '../../../core/localization/app_translations.dart';
-import '../../../core/services/review_service.dart';
-import 'package:sentry_flutter/sentry_flutter.dart';
-import 'package:firebase_analytics/firebase_analytics.dart';
 import '../../subscription/controllers/paywall_controller.dart';
-import '../../../core/services/notification_service.dart';
+import '../../../core/services/review_service.dart';
+import 'package:qonversion_flutter/qonversion_flutter.dart';
 
 const String _privacyPolicyUrl =
     'https://sites.google.com/view/privacy-policy-8743/privacy-policy';
@@ -54,50 +52,6 @@ class SettingsScreen extends StatelessWidget {
             _showLanguageSelector(context);
           }),
 
-          _buildListTile(
-            Icons.bug_report_outlined,
-            'Test Firebase Analytics',
-            () async {
-              try {
-                await FirebaseAnalytics.instance.logEvent(name: 'test_event');
-                Get.snackbar(
-                  'Success',
-                  'Test event logged to Firebase',
-                  snackPosition: SnackPosition.BOTTOM,
-                );
-              } catch (e) {
-                Get.snackbar(
-                  'Error',
-                  'Failed to log event: $e',
-                  snackPosition: SnackPosition.BOTTOM,
-                );
-              }
-            },
-          ),
-          _buildListTile(
-            Icons.notifications_active_outlined,
-            'Test Notifications',
-            () => _showNotificationDebugger(context),
-          ),
-          _buildListTile(Icons.bug_report_outlined, 'Test Sentry', () async {
-            try {
-              await Sentry.captureException(
-                Exception('Sentry test error — delete after verification'),
-                stackTrace: StackTrace.current,
-              );
-              Get.snackbar(
-                'Success',
-                'Error sent to Sentry',
-                snackPosition: SnackPosition.BOTTOM,
-              );
-            } catch (e) {
-              Get.snackbar(
-                'Error',
-                'Failed to send to Sentry: $e',
-                snackPosition: SnackPosition.BOTTOM,
-              );
-            }
-          }),
           const SizedBox(height: 24),
           _buildSectionHeader('support'.tr),
           _buildListTile(Icons.star_outline, 'rate_us'.tr, () {
@@ -260,6 +214,10 @@ class SettingsScreen extends StatelessWidget {
                         onTap: () {
                           storage.setLanguage(lang.code, lang.countryCode);
                           Get.updateLocale(Locale(lang.code, lang.countryCode));
+                          try {
+                            // Update Qonversion NoCodes paywall language too
+                            NoCodes.getSharedInstance().setLocale('${lang.code}_${lang.countryCode}');
+                          } catch (_) {}
                           Get.back();
                           Get.snackbar(
                             'language_changed'.tr,
@@ -298,82 +256,6 @@ class SettingsScreen extends StatelessWidget {
               onPressed: () => Get.back(),
               child: Center(child: Text('close'.tr)),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showNotificationDebugger(BuildContext context) {
-    final notify = Get.find<NotificationService>();
-    Get.bottomSheet(
-      Container(
-        padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Notification Debugger',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'FCM Token:',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Obx(
-              () => SelectableText(
-                notify.fcmToken.value.isEmpty
-                    ? 'No token available yet...'
-                    : notify.fcmToken.value,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () => notify.copyTokenToClipboard(),
-              child: const Center(child: Text('Copy Token')),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: () => notify.requestPermission(),
-              child: const Center(child: Text('Request Permission Prompt')),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              'Automation Previews (Local Sim):',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            ElevatedButton(
-              onPressed: () {
-                Get.back();
-                notify.simulateAutomation(
-                  120,
-                  'Day 2 Reminder',
-                  'Still need to eject water from your speaker? Try it free 💧',
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.orange.shade800,
-              ),
-              child: const Center(child: Text('Simulate Day 2 Push (2 mins)')),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Note: To test push notifications, copy this token and use the "Test on device" feature in the Firebase Console.',
-              style: TextStyle(fontSize: 11, color: AppColors.textDisabled),
-            ),
-            const SizedBox(height: 20),
           ],
         ),
       ),
