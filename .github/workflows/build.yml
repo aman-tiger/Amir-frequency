@@ -78,7 +78,7 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.ANDROID_SERVICE_ACCOUNT }}
           packageName: com.hidavo.frequencygenerator
           releaseFiles: build/app/outputs/bundle/release/*.aab
-          track: internal
+          tracks: internal
           status: draft
 
   ios:
@@ -233,10 +233,10 @@ jobs:
           ruby <<'RUBY'
           require 'xcodeproj'
           project = Xcodeproj::Project.open('ios/Runner.xcodeproj')
-          
+
           # Use "Apple Distribution" as the modern default for signing identity.
           identity = "Apple Distribution"
-          
+
           # 1. Update project-level build settings
           project.build_configurations.each do |config|
             next unless ['Release', 'Profile'].include?(config.name)
@@ -245,16 +245,16 @@ jobs:
             config.build_settings['CODE_SIGN_IDENTITY[sdk=iphoneos*]'] = identity
             config.build_settings['DEVELOPMENT_TEAM'] = ENV.fetch('IOS_TEAM_ID')
           end
-          
+
           # 2. Update target-level build settings for Runner
           target = project.targets.find { |t| t.name == 'Runner' }
           attrs = project.root_object.attributes['TargetAttributes'] ||= {}
           t_attrs = attrs[target.uuid] ||= {}
           t_attrs['ProvisioningStyle'] = 'Manual'
           t_attrs['DevelopmentTeam'] = ENV.fetch('IOS_TEAM_ID')
-          
+
           specifier = ENV['PROVISIONING_PROFILE_SPECIFIER'] || ENV.fetch('IOS_PROFILE_NAME')
-          
+
           target.build_configurations.each do |config|
             next unless ['Release', 'Profile'].include?(config.name)
             config.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = ENV.fetch('IOS_BUNDLE_ID')
