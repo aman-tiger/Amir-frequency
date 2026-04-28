@@ -27,7 +27,7 @@ late AppsflyerSdk appsflyerSdk;
 
 Future<void> main() async {
   await SentryFlutter.init(
-        (options) {
+    (options) {
       options.dsn = const String.fromEnvironment('SENTRY_DSN');
       options.environment = kReleaseMode ? 'production' : 'development';
       options.tracesSampleRate = 1.0;
@@ -38,7 +38,7 @@ Future<void> main() async {
       // Initialize Lock Screen Controls
       await JustAudioBackground.init(
         androidNotificationChannelId:
-        'com.ryanheise.audioservice.notifications',
+            'com.ryanheise.audioservice.notifications',
         androidNotificationChannelName: 'Audio playback',
         androidNotificationOngoing: true,
       );
@@ -84,8 +84,14 @@ Future<void> main() async {
       String initialRoute = '/';
 
       try {
-        final storageService = await Get.putAsync(() => StorageService().init(), permanent: true)
-            .timeout(const Duration(seconds: 5), onTimeout: () => StorageService());
+        final storageService =
+            await Get.putAsync(
+              () => StorageService().init(),
+              permanent: true,
+            ).timeout(
+              const Duration(seconds: 5),
+              onTimeout: () => StorageService(),
+            );
 
         Get.put(AudioService(), permanent: true);
         await Get.putAsync(() => QonversionService().init(), permanent: true);
@@ -93,28 +99,34 @@ Future<void> main() async {
         await Get.putAsync(() => FirebaseService().init(), permanent: true);
 
         // Initialize NotificationService (handles permission & token fetch)
-        final notificationService =
-        await Get.putAsync(() => NotificationService().init(), permanent: true);
+        final notificationService = await Get.putAsync(
+          () => NotificationService().init(),
+          permanent: true,
+        );
 
         // Print FCM token for debug
         debugPrint('FCM Token: ${notificationService.fcmToken.value}');
 
         // Handle cold start notifications
-        final RemoteMessage? initialMessage =
-        await FirebaseMessaging.instance.getInitialMessage();
+        final RemoteMessage? initialMessage = await FirebaseMessaging.instance
+            .getInitialMessage();
 
         if (initialMessage != null) {
           debugPrint(
-              'App opened from terminated state via notification: ${initialMessage.messageId}');
+            'App opened from terminated state via notification: ${initialMessage.messageId}',
+          );
           // You can navigate to a screen here based on payload
         }
 
         initialRoute = _determineInitialRoute(storageService);
       } catch (e) {
         debugPrint('Initialization error: $e');
-        if (!Get.isRegistered<StorageService>()) Get.put(StorageService(), permanent: true);
-        if (!Get.isRegistered<AudioService>()) Get.put(AudioService(), permanent: true);
-        if (!Get.isRegistered<AnalyticsService>()) Get.put(AnalyticsService(), permanent: true);
+        if (!Get.isRegistered<StorageService>())
+          Get.put(StorageService(), permanent: true);
+        if (!Get.isRegistered<AudioService>())
+          Get.put(AudioService(), permanent: true);
+        if (!Get.isRegistered<AnalyticsService>())
+          Get.put(AnalyticsService(), permanent: true);
       }
 
       runApp(MyApp(initialRoute: initialRoute));
@@ -176,3 +188,4 @@ class MyApp extends StatelessWidget {
     );
   }
 }
+//.
