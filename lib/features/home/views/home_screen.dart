@@ -1,308 +1,267 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../../core/theme/app_colors.dart';
+
 import '../../../core/models/track_model.dart';
 import '../controllers/home_controller.dart';
+import '../widgets/sound_wave_art.dart';
+import '../library_copy.dart';
 
+/// Library presentation only. Playback authorization remains in the controller
+/// and audio service, including for tracks previously marked `isFree`.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
+  static const _background = Color(0xFF101216);
+  static const _surface = Color(0xFF1B1F27);
+  static const _mint = Color(0xFF72DCC6);
+  static const _muted = Color(0xFFADB6C5);
+
   @override
   Widget build(BuildContext context) {
-    final controller = Get.put(HomeController());
+    final controller = Get.isRegistered<HomeController>()
+        ? Get.find<HomeController>()
+        : Get.put(HomeController());
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('sound_therapy'.tr),
-        actions: [
-          Obx(() {
-            if (controller.isPremiumUser.value) {
-              return const SizedBox.shrink();
-            }
-            return IconButton(
-              onPressed: () => Get.toNamed('/paywall'),
-              icon: const Icon(Icons.stars, color: AppColors.warning),
+      backgroundColor: _background,
+      body: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+            final columns = textScale > 1.4 || constraints.maxWidth < 360
+                ? 1
+                : constraints.maxWidth >= 700
+                ? 3
+                : 2;
+            return CustomScrollView(
+              key: const PageStorageKey('sound-library-scroll'),
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'sounds'.tr,
+                          style: const TextStyle(
+                            fontSize: 32,
+                            height: 1.15,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFF5F7FA),
+                            letterSpacing: -0.8,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        _buildLibraryArtwork(),
+                        Obx(
+                          () => controller.isPremiumUser.value
+                              ? const SizedBox.shrink()
+                              : Padding(
+                                  padding: const EdgeInsets.only(top: 16),
+                                  child: _buildAccessButton(),
+                                ),
+                        ),
+                        const SizedBox(height: 28),
+                        Text(
+                          'categories'.tr,
+                          style: const TextStyle(
+                            color: _muted,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(child: _buildCategories(controller)),
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                Obx(() {
+                  final tracks = controller.displayedTracks.toList();
+                  if (tracks.isEmpty) {
+                    return SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Text('no_sounds'.tr),
+                      ),
+                    );
+                  }
+                  // A fixed extent adapts to text scaling instead of shrinking
+                  // text and tap targets into a fixed aspect ratio.
+                  return SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+                    sliver: SliverGrid(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        mainAxisExtent: 172 + (textScale - 1).clamp(0, 4) * 80,
+                      ),
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) =>
+                            _buildTrackCard(tracks[index], controller, index),
+                        childCount: tracks.length,
+                      ),
+                    ),
+                  );
+                }),
+              ],
             );
-          }),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Obx(() {
-              if (!controller.isPremiumUser.value) {
-                return Column(
-                  children: [_buildPremiumCard(), const SizedBox(height: 24)],
-                );
-              }
-              return const SizedBox.shrink();
-            }),
-            _buildSectionHeader('categories'.tr),
-            const SizedBox(height: 12),
-            _buildCategories(controller),
-            const SizedBox(height: 24),
-            _buildSectionHeader('sounds'.tr),
-            const SizedBox(height: 12),
-            _buildTracksGrid(controller),
-          ],
+          },
         ),
       ),
     );
   }
 
-  Widget _buildPremiumCard() {
-    return GestureDetector(
-      onTap: () => Get.toNamed('/paywall'),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [AppColors.primary, AppColors.accent],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(20),
+  Widget _buildLibraryArtwork() {
+    return Container(
+      height: 144,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF203B3C), Color(0xFF17252B), _surface],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'unlock_all_sounds'.tr,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'access_premium'.tr,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: ElevatedButton(
-                onPressed: () {
-                  Get.toNamed('/paywall');
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: AppColors.primary,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                ),
-                child: Text(
-                  'try_free'.tr,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+        border: Border.all(color: _mint.withValues(alpha: 0.12)),
+      ),
+      child: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 12),
+        child: SoundWaveArt(),
       ),
     );
   }
 
-  Widget _buildSectionHeader(String title) {
-    return Text(
-      title,
-      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+  Widget _buildAccessButton() {
+    return OutlinedButton.icon(
+      onPressed: () => Get.toNamed('/paywall'),
+      icon: const Icon(Icons.lock_open_rounded, size: 20),
+      label: Text('unlock_all_sounds'.tr),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(double.infinity, 52),
+        foregroundColor: _mint,
+        padding: const EdgeInsets.all(16),
+        side: BorderSide(color: _mint.withValues(alpha: 0.3)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
     );
   }
 
   Widget _buildCategories(HomeController controller) {
-    return Obx(() {
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Obx(
+        () => Row(
           children: [
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: GestureDetector(
-                onTap: () => controller.selectCategory(null),
-                child: Chip(
-                  label: Text('all'.tr),
-                  backgroundColor: controller.isCategorySelected(null)
-                      ? AppColors.primary
-                      : AppColors.surface,
-                  labelStyle: TextStyle(
-                    color: controller.isCategorySelected(null)
-                        ? Colors.white
-                        : AppColors.textSecondary,
-                    fontSize: 13,
-                  ),
-                  side: BorderSide.none,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
+            _categoryChip(
+              label: 'all'.tr,
+              selected: controller.isCategorySelected(null),
+              onSelected: () => controller.selectCategory(null),
             ),
             ...controller.categories.map(
-              (category) => Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: GestureDetector(
-                  onTap: () => controller.selectCategory(category),
-                  child: Chip(
-                    avatar: Icon(
-                      category.icon,
-                      size: 16,
-                      color: controller.isCategorySelected(category)
-                          ? Colors.white
-                          : category.color ?? AppColors.textSecondary,
-                    ),
-                    label: Text(category.name.tr),
-                    backgroundColor: controller.isCategorySelected(category)
-                        ? AppColors.primary
-                        : AppColors.surface,
-                    labelStyle: TextStyle(
-                      color: controller.isCategorySelected(category)
-                          ? Colors.white
-                          : AppColors.textSecondary,
-                      fontSize: 13,
-                    ),
-                    side: BorderSide.none,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
+              (category) => _categoryChip(
+                label: category.name.tr,
+                icon: category.icon,
+                selected: controller.isCategorySelected(category),
+                onSelected: () => controller.selectCategory(category),
               ),
             ),
           ],
         ),
-      );
-    });
+      ),
+    );
   }
 
-  Widget _buildTracksGrid(HomeController controller) {
-    return Obx(() {
-      final tracks = controller.displayedTracks;
-
-      if (tracks.isEmpty) {
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32.0),
-            child: Text('no_sounds'.tr),
-          ),
-        );
-      }
-
-      return GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 14,
-          mainAxisSpacing: 14,
-          childAspectRatio: 1.15,
+  Widget _categoryChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onSelected,
+    IconData? icon,
+  }) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: ChoiceChip(
+        label: Text(label),
+        avatar: icon == null ? null : Icon(icon, size: 18),
+        selected: selected,
+        onSelected: (_) => onSelected(),
+        showCheckmark: true,
+        checkmarkColor: _background,
+        selectedColor: _mint,
+        backgroundColor: _surface,
+        labelStyle: TextStyle(
+          color: selected ? _background : _muted,
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          fontSize: 14,
         ),
-        itemCount: tracks.length,
-        itemBuilder: (context, index) {
-          final track = tracks[index];
-          return _buildTrackCard(track, controller);
-        },
-      );
-    });
+        iconTheme: IconThemeData(color: selected ? _background : _muted),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        side: BorderSide(color: selected ? _mint : const Color(0xFF303742)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+      ),
+    );
   }
 
-  Widget _buildTrackCard(Track track, HomeController controller) {
-    final cardColor = track.color ?? AppColors.primary;
-
-    return GestureDetector(
+  Widget _buildTrackCard(Track track, HomeController controller, int index) {
+    final color = Color.lerp(_mint, track.color ?? _mint, 0.35)!;
+    return Semantics(
+      button: true,
       onTap: () => controller.onTrackTap(track),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: cardColor.withValues(alpha: 0.2)),
-          boxShadow: [
-            BoxShadow(
-              color: cardColor.withValues(alpha: 0.1),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: cardColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    track.icon ?? Icons.music_note,
-                    color: cardColor,
-                    size: 22,
-                  ),
-                ),
-                if (!track.isFree)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.warning.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Icon(
-                      Icons.workspace_premium,
-                      size: 14,
-                      color: AppColors.warning,
-                    ),
-                  ),
-              ],
-            ),
-            Column(
+      label:
+          '${soundName(track.id, track.name)}, ${frequencyLabel(track.frequency)}',
+      child: Material(
+        color: _surface,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('library-track-${track.id}'),
+          onTap: () => controller.onTrackTap(track),
+          excludeFromSemantics: true,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  track.name,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                Expanded(
+                  child: SoundWaveArt(color: color, seed: index),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 12),
                 Text(
-                  '${track.frequency} Hz',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: cardColor,
-                    fontWeight: FontWeight.w500,
+                  soundName(track.id, track.name),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    height: 1.25,
+                    color: Color(0xFFF5F7FA),
                   ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        frequencyLabel(track.frequency),
+                        style: const TextStyle(color: _muted, fontSize: 13),
+                      ),
+                    ),
+                    Icon(
+                      Icons.play_circle_outline_rounded,
+                      color: color,
+                      size: 28,
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );

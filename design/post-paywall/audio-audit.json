@@ -1,0 +1,1060 @@
+{
+  "note": "Static PCM checks only; does not verify perceived frequency, native decoding or loop quality.",
+  "files": [
+    {
+      "file": "TunePocket-Water-Eject-150-Hz-Tone-60-Sec-Loop-Preview.mp3",
+      "bytes": 963881,
+      "sha256": "6f57f999e761f195a4e8d18e176c777c558553ac21ed6e18b2759eb71cada049"
+    },
+    {
+      "file": "amber_glow.wav",
+      "bytes": 352844,
+      "sha256": "1f5bcd493b529950a243e8d18dbd8ca1d47cefd70d9905712b8af5e057531000",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424201,
+          "peak": 0.599976,
+          "loop_seam_step": 0.336914
+        }
+      ]
+    },
+    {
+      "file": "awakened_mind.wav",
+      "bytes": 352844,
+      "sha256": "6706a8debe6faa36ef09fce2adbd7338168f0f8b437c44dc00b97b5032f57ac6",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019043
+        }
+      ]
+    },
+    {
+      "file": "azure_stillness.wav",
+      "bytes": 352844,
+      "sha256": "ed7272be36a9fd9eac4f4e729e3ecdcbb823e3d2fab6717839208c75eeb18518",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424272,
+          "peak": 0.599976,
+          "loop_seam_step": 0.368317
+        }
+      ]
+    },
+    {
+      "file": "body_harmony.wav",
+      "bytes": 352844,
+      "sha256": "467086c055b37cb8c3f339706a589e67065ff261f6e48da6d0818b8bd1fdd1f0",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019287
+        }
+      ]
+    },
+    {
+      "file": "brilliant_flow.wav",
+      "bytes": 352844,
+      "sha256": "630837ea29cfcb985820714c305d6a35368e64dea25a7b57594c4c581e46bdf4",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019653
+        }
+      ]
+    },
+    {
+      "file": "cellular_renewal.wav",
+      "bytes": 352844,
+      "sha256": "fbfd346b15d8487ef034b6332b6b1b6d5ca1f334715bfe5b8af13fb61697fea3",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.01947
+        }
+      ]
+    },
+    {
+      "file": "clarity_surge.wav",
+      "bytes": 352844,
+      "sha256": "72a954482cfe6530c68b8f65a288eab46b3c49e3362ec3c0c9ff902d9b8cabd9",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.020142
+        }
+      ]
+    },
+    {
+      "file": "complete_wellness.wav",
+      "bytes": 352844,
+      "sha256": "630837ea29cfcb985820714c305d6a35368e64dea25a7b57594c4c581e46bdf4",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019653
+        }
+      ]
+    },
+    {
+      "file": "cosmic_connection.wav",
+      "bytes": 352844,
+      "sha256": "2d905b5a4afe84c94c60ea2acb8f8b4366313a3d379b0f6c2499d292702512ec",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424201,
+          "peak": 0.599976,
+          "loop_seam_step": 0.336792
+        }
+      ]
+    },
+    {
+      "file": "custom_freq.wav",
+      "bytes": 352844,
+      "sha256": "630837ea29cfcb985820714c305d6a35368e64dea25a7b57594c4c581e46bdf4",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019653
+        }
+      ]
+    },
+    {
+      "file": "deep_restoration.wav",
+      "bytes": 352844,
+      "sha256": "415a47ca3205fa916d701ac23a4d8e7db5c7cfb2590b9e7ff5c1acc44d9d729e",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019379
+        }
+      ]
+    },
+    {
+      "file": "dynamic_drive.wav",
+      "bytes": 352844,
+      "sha256": "4c63dedd29592f6bda348f0e067fa901e3663985b39a092228a22ec822ebb581",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424238,
+          "peak": 0.599976,
+          "loop_seam_step": 0.020508
+        }
+      ]
+    },
+    {
+      "file": "evening_peace.wav",
+      "bytes": 352844,
+      "sha256": "415a47ca3205fa916d701ac23a4d8e7db5c7cfb2590b9e7ff5c1acc44d9d729e",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019379
+        }
+      ]
+    },
+    {
+      "file": "flowing_consciousness.wav",
+      "bytes": 352844,
+      "sha256": "bed96922d92d098ed0f758c0aee6181c26d042146007b7a7e8f2f574872a1e5a",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424272,
+          "peak": 0.599976,
+          "loop_seam_step": 0.368164
+        }
+      ]
+    },
+    {
+      "file": "gamma_boost.wav",
+      "bytes": 352844,
+      "sha256": "435811b4b4682df9b3631019a3100999a330afca36d52d2cf66bf65e714f6090",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.022217
+        }
+      ]
+    },
+    {
+      "file": "gentle_meadow.wav",
+      "bytes": 352844,
+      "sha256": "d92c0647fadd75d05c9eac0f522a233cc5ef8dc7be1bd1afdf171d3d51626184",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019226
+        }
+      ]
+    },
+    {
+      "file": "harmony_blend.wav",
+      "bytes": 352844,
+      "sha256": "e1714202fb5735cb8bbaccf7cfb2efe5c2e6994937f51fedfb4830e9e062b99c",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019165
+        }
+      ]
+    },
+    {
+      "file": "heart_resonance.wav",
+      "bytes": 352844,
+      "sha256": "d92c0647fadd75d05c9eac0f522a233cc5ef8dc7be1bd1afdf171d3d51626184",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019226
+        }
+      ]
+    },
+    {
+      "file": "immune_support.wav",
+      "bytes": 352844,
+      "sha256": "d92c0647fadd75d05c9eac0f522a233cc5ef8dc7be1bd1afdf171d3d51626184",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019226
+        }
+      ]
+    },
+    {
+      "file": "inner_presence.wav",
+      "bytes": 352844,
+      "sha256": "630837ea29cfcb985820714c305d6a35368e64dea25a7b57594c4c581e46bdf4",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019653
+        }
+      ]
+    },
+    {
+      "file": "laser_focus.wav",
+      "bytes": 352844,
+      "sha256": "3a1d249f4ce62dbbdb03e39ecd8dbee706188b3e59c9fa5f4af12e9407d57033",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.020325
+        }
+      ]
+    },
+    {
+      "file": "lunar_rhythm.wav",
+      "bytes": 352844,
+      "sha256": "5cfae91aeefe0dda0ca3a708779409477df369135760bb01825757e63a49c344",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424272,
+          "peak": 0.599976,
+          "loop_seam_step": 0.367981
+        }
+      ]
+    },
+    {
+      "file": "max_potential.wav",
+      "bytes": 352844,
+      "sha256": "3ca40d60bec876caf9c707ef35718a0c1ceb4ff4bebcbc16092af09be6c0c422",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424238,
+          "peak": 0.599976,
+          "loop_seam_step": 0.020935
+        }
+      ]
+    },
+    {
+      "file": "midnight_waves.wav",
+      "bytes": 352844,
+      "sha256": "add7bc24263c01b9b2f193651cef72363ce4c78322fd0132e49b2d62ba514bc0",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019012
+        }
+      ]
+    },
+    {
+      "file": "morning_surge.wav",
+      "bytes": 352844,
+      "sha256": "886ff3f581c68009459f5fd1050dd1e314a8366f6c7703580c119989eb88b8cf",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.020081
+        }
+      ]
+    },
+    {
+      "file": "nerve_soothe.wav",
+      "bytes": 352844,
+      "sha256": "404f096964ed15d266afdc4cf1698b3d067dd88ac9c3c9bdd51ae94112a1c1ae",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019135
+        }
+      ]
+    },
+    {
+      "file": "peaceful_drift.wav",
+      "bytes": 352844,
+      "sha256": "404f096964ed15d266afdc4cf1698b3d067dd88ac9c3c9bdd51ae94112a1c1ae",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019135
+        }
+      ]
+    },
+    {
+      "file": "peak_performance.wav",
+      "bytes": 352844,
+      "sha256": "3ca40d60bec876caf9c707ef35718a0c1ceb4ff4bebcbc16092af09be6c0c422",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424238,
+          "peak": 0.599976,
+          "loop_seam_step": 0.020935
+        }
+      ]
+    },
+    {
+      "file": "power_awakening.wav",
+      "bytes": 352844,
+      "sha256": "09c3881bf43775e2d84a565788c7e9973ef2209a916cdf9f4f10611e7dc3955b",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019806
+        }
+      ]
+    },
+    {
+      "file": "power_wave.wav",
+      "bytes": 352844,
+      "sha256": "4c63dedd29592f6bda348f0e067fa901e3663985b39a092228a22ec822ebb581",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424238,
+          "peak": 0.599976,
+          "loop_seam_step": 0.020508
+        }
+      ]
+    },
+    {
+      "file": "precision_mind.wav",
+      "bytes": 352844,
+      "sha256": "7f90c7a141deff005cb00121f5f33aba6d2e4c6c9ad006f73eb2fcbf60b0644a",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424238,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019989
+        }
+      ]
+    },
+    {
+      "file": "quiet_sanctuary.wav",
+      "bytes": 352844,
+      "sha256": "12aafb82dcd83493bcb33a02b722fa59deaf6b7dd3532e79b9ab5a01d9f2e115",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424201,
+          "peak": 0.599976,
+          "loop_seam_step": 0.33667
+        }
+      ]
+    },
+    {
+      "file": "refresh_wave.wav",
+      "bytes": 352844,
+      "sha256": "7f90c7a141deff005cb00121f5f33aba6d2e4c6c9ad006f73eb2fcbf60b0644a",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424238,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019989
+        }
+      ]
+    },
+    {
+      "file": "silk_comfort.wav",
+      "bytes": 352844,
+      "sha256": "2d905b5a4afe84c94c60ea2acb8f8b4366313a3d379b0f6c2499d292702512ec",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424201,
+          "peak": 0.599976,
+          "loop_seam_step": 0.336792
+        }
+      ]
+    },
+    {
+      "file": "soft_twilight.wav",
+      "bytes": 352844,
+      "sha256": "a5489efeafc0d812c17d684b39b909e1c32aefe40e96c4600ab6808280873df1",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424201,
+          "peak": 0.599976,
+          "loop_seam_step": 0.337006
+        }
+      ]
+    },
+    {
+      "file": "starlight_embrace.wav",
+      "bytes": 352844,
+      "sha256": "6706a8debe6faa36ef09fce2adbd7338168f0f8b437c44dc00b97b5032f57ac6",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019043
+        }
+      ]
+    },
+    {
+      "file": "summit_clarity.wav",
+      "bytes": 352844,
+      "sha256": "fbfd346b15d8487ef034b6332b6b1b6d5ca1f334715bfe5b8af13fb61697fea3",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.01947
+        }
+      ]
+    },
+    {
+      "file": "third_eye_pulse.wav",
+      "bytes": 352844,
+      "sha256": "415a47ca3205fa916d701ac23a4d8e7db5c7cfb2590b9e7ff5c1acc44d9d729e",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019379
+        }
+      ]
+    },
+    {
+      "file": "tissue_repair.wav",
+      "bytes": 352844,
+      "sha256": "787d4fc72fe9c86f300d753cd01ef948801348431c16b49f23100f43166d2832",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019562
+        }
+      ]
+    },
+    {
+      "file": "tranquil_stream.wav",
+      "bytes": 352844,
+      "sha256": "467086c055b37cb8c3f339706a589e67065ff261f6e48da6d0818b8bd1fdd1f0",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019287
+        }
+      ]
+    },
+    {
+      "file": "ultimate_boost.wav",
+      "bytes": 352844,
+      "sha256": "6b7948ec486720f972802b7fa2c739e4c26ff663acd05eea6013117fa471387a",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.02066
+        }
+      ]
+    },
+    {
+      "file": "velvet_night.wav",
+      "bytes": 352844,
+      "sha256": "3128dc08747084a6a4efcad00d9688819bdc2eeaa161b2bbf3ab99775fee86e8",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.019073
+        }
+      ]
+    },
+    {
+      "file": "vitality_pulse.wav",
+      "bytes": 352844,
+      "sha256": "3a1d249f4ce62dbbdb03e39ecd8dbee706188b3e59c9fa5f4af12e9407d57033",
+      "channels": 2,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 88200,
+      "seconds": 2.0,
+      "levels": [
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.018799
+        },
+        {
+          "rms": 0.424237,
+          "peak": 0.599976,
+          "loop_seam_step": 0.020325
+        }
+      ]
+    },
+    {
+      "file": "water_eject.wav",
+      "bytes": 264644,
+      "sha256": "1207443d0afa3c59537a43a46468e473467a1bd0372a8bc83457f130220dba25",
+      "channels": 1,
+      "rate": 44100,
+      "sample_bytes": 2,
+      "frames": 132300,
+      "seconds": 3.0,
+      "levels": [
+        {
+          "rms": 0.69052,
+          "peak": 0.976562,
+          "loop_seam_step": 0.022949
+        }
+      ]
+    },
+    {
+      "file": "water_eject_4s.mp3",
+      "bytes": 66812,
+      "sha256": "239369ba8b6c5ce287679ad03938fe7a6ed982307316dad88b44c1388b4307b2"
+    },
+    {
+      "file": "water_eject_java.wav",
+      "bytes": 576044,
+      "sha256": "a75cc7b6f785197faab59c5dcb2493ab8e41cc20b7001b88607995b985c2c1e2",
+      "channels": 2,
+      "rate": 48000,
+      "sample_bytes": 2,
+      "frames": 144000,
+      "seconds": 3.0,
+      "levels": [
+        {
+          "rms": 0.797427,
+          "peak": 1.0,
+          "loop_seam_step": 0.012573
+        },
+        {
+          "rms": 0.797427,
+          "peak": 1.0,
+          "loop_seam_step": 0.012573
+        }
+      ]
+    },
+    {
+      "file": "water_eject_trim.mp3",
+      "bytes": 50512,
+      "sha256": "7a6505801887e0533c992d355c0b798abd71876d9aef83d4758acd6f3eb83061"
+    }
+  ],
+  "identical_groups": [
+    [
+      "awakened_mind.wav",
+      "starlight_embrace.wav"
+    ],
+    [
+      "body_harmony.wav",
+      "tranquil_stream.wav"
+    ],
+    [
+      "brilliant_flow.wav",
+      "complete_wellness.wav",
+      "custom_freq.wav",
+      "inner_presence.wav"
+    ],
+    [
+      "cellular_renewal.wav",
+      "summit_clarity.wav"
+    ],
+    [
+      "cosmic_connection.wav",
+      "silk_comfort.wav"
+    ],
+    [
+      "deep_restoration.wav",
+      "evening_peace.wav",
+      "third_eye_pulse.wav"
+    ],
+    [
+      "dynamic_drive.wav",
+      "power_wave.wav"
+    ],
+    [
+      "gentle_meadow.wav",
+      "heart_resonance.wav",
+      "immune_support.wav"
+    ],
+    [
+      "laser_focus.wav",
+      "vitality_pulse.wav"
+    ],
+    [
+      "max_potential.wav",
+      "peak_performance.wav"
+    ],
+    [
+      "nerve_soothe.wav",
+      "peaceful_drift.wav"
+    ],
+    [
+      "precision_mind.wav",
+      "refresh_wave.wav"
+    ]
+  ],
+  "duplicate_bytes": 5645504
+}

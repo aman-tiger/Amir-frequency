@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import 'paywall_translations.dart';
+import '../../features/home/library_copy.dart';
 import '../../features/onboarding/onboarding_copy.dart';
 
 class AppTranslations extends Translations {
@@ -1881,6 +1882,9 @@ class AppTranslations extends Translations {
 
     OnboardingCopy.locales.forEach((locale, copy) {
       map.putIfAbsent(locale, () => <String, String>{}).addAll(copy);
+    });
+    LibraryCopy.keys.forEach((locale, values) {
+      map.putIfAbsent(locale, () => <String, String>{}).addAll(values);
     });
     return map;
   }

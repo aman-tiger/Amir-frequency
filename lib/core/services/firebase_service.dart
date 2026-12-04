@@ -1,17 +1,19 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 import 'package:flutter/foundation.dart';
-import 'storage_service.dart';
 
 class FirebaseService extends GetxService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   final Rxn<User> currentUser = Rxn<User>();
+  StreamSubscription<User?>? _authSubscription;
 
   Future<FirebaseService> init() async {
-    _auth.userChanges().listen((user) {
+    await _authSubscription?.cancel();
+    _authSubscription = _auth.userChanges().listen((user) {
       currentUser.value = user;
     });
 
@@ -56,7 +58,15 @@ class FirebaseService extends GetxService {
     if (uid == null) return null;
 
     try {
-      final doc = await _db.collection('users').doc(uid).get();
+      // A cached missing document is not proof that the server has no favorites.
+      // Local favorites already have their own durable cache.
+      final doc = await _db
+          .collection('users')
+          .doc(uid)
+          .get(const GetOptions(source: Source.server));
+      if (!doc.exists || !(doc.data()?.containsKey('favorites') ?? false)) {
+        return [];
+      }
       if (doc.exists && doc.data() != null) {
         final data = doc.data()!;
         if (data.containsKey('favorites')) {
@@ -68,6 +78,12 @@ class FirebaseService extends GetxService {
       debugPrint('Firestore Fetch Error: $e');
     }
     return null;
+  }
+
+  @override
+  void onClose() {
+    unawaited(_authSubscription?.cancel());
+    super.onClose();
   }
 
   Future<void> saveUserOnboarding(String age, String reason) async {

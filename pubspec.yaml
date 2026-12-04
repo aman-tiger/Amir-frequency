@@ -11,6 +11,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  package_info_plus: ^9.0.0
   cupertino_icons: ^1.0.8
   get: ^4.6.6
   google_fonts: ^6.2.1
@@ -23,10 +26,8 @@ dependencies:
   firebase_auth: ^5.0.0
   cloud_firestore: ^5.0.0
   amplitude_flutter: ^4.3.10
-  superwallkit_flutter: ^1.0.0
   in_app_review: ^2.0.9
-  in_app_purchase: ^3.2.0
-  intl: ^0.19.0
+  intl: ^0.20.2
   qonversion_flutter: ^11.12.1
   url_launcher: ^6.3.1
   cloud_functions: ^5.1.3
@@ -55,5 +56,32 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/
-    - assets/audio/
+    # Keep original assets in source; bundle only referenced, unique audio.
+    - assets/audio/velvet_night.wav
+    - assets/audio/peaceful_drift.wav
+    - assets/audio/amber_glow.wav
+    - assets/audio/starlight_embrace.wav
+    - assets/audio/midnight_waves.wav
+    - assets/audio/soft_twilight.wav
+    - assets/audio/lunar_rhythm.wav
+    - assets/audio/laser_focus.wav
+    - assets/audio/clarity_surge.wav
+    - assets/audio/power_wave.wav
+    - assets/audio/gamma_boost.wav
+    - assets/audio/precision_mind.wav
+    - assets/audio/brilliant_flow.wav
+    - assets/audio/peak_performance.wav
+    - assets/audio/tranquil_stream.wav
+    - assets/audio/gentle_meadow.wav
+    - assets/audio/harmony_blend.wav
+    - assets/audio/quiet_sanctuary.wav
+    - assets/audio/azure_stillness.wav
+    - assets/audio/evening_peace.wav
+    - assets/audio/silk_comfort.wav
+    - assets/audio/flowing_consciousness.wav
+    - assets/audio/summit_clarity.wav
+    - assets/audio/morning_surge.wav
+    - assets/audio/power_awakening.wav
+    - assets/audio/ultimate_boost.wav
+    - assets/audio/tissue_repair.wav
+    - assets/audio/water_eject_4s.mp3

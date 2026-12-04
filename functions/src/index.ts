@@ -61,7 +61,7 @@ async function sendToToken(
 ) {
   if (!token || !body) {
     logger.warn("Skipping notification (missing token/body)");
-    return;
+    return false;
   }
 
   try {
@@ -73,7 +73,8 @@ async function sendToToken(
       apns: { payload: { aps: { sound: "default" } } },
     });
 
-    logger.info("Notification sent to:", token);
+    logger.info("Notification sent");
+    return true;
   } catch (e: any) {
     logger.error("FCM error:", e.message);
 
@@ -81,7 +82,7 @@ async function sendToToken(
       e.code === "messaging/registration-token-not-registered" ||
       e.code === "messaging/invalid-registration-token"
     ) {
-      logger.warn("Invalid token detected, removing from Firestore:", token);
+      logger.warn("Invalid notification token; removing stale registration");
 
       try {
         const snap = await db
@@ -101,6 +102,7 @@ async function sendToToken(
         logger.error("Failed to remove invalid token:", cleanupError);
       }
     }
+    return false;
   }
 }
 
@@ -145,14 +147,13 @@ export const onUserCreated = onDocumentCreated(
     if (!user?.fcm_token) return;
 
     logger.info("New user created:", {
-      fcm_token: user.fcm_token,
       last_active_at: user.last_active_at,
     });
 
     if (user.segment === "active_subscription") {
       const body = await getRemoteConfigValue("notif_purchase_success");
 
-      await sendToToken(user.fcm_token, body, { type: "purchase_success" });
+      if (!await sendToToken(user.fcm_token, body, { type: "purchase_success" })) return;
 
       await event.data?.ref.update({
         "notifications_sent.purchase_success": true,
@@ -176,9 +177,9 @@ export const onUserUpdated = onDocumentUpdated(
     ) {
       const body = await getRemoteConfigValue("notif_purchase_success");
 
-      await sendToToken(after.fcm_token, body, {
+      if (!await sendToToken(after.fcm_token, body, {
         type: "purchase_success",
-      });
+      })) return;
 
       await event.data?.after.ref.update({
         "notifications_sent.purchase_success": true,
@@ -220,13 +221,15 @@ export const scheduledNoSubNotifications = onSchedule(
 
       try {
         if (hours >= 1 && !sent["no_sub_1h"]) {
-          await sendToToken(user.fcm_token, body1, { type: "no_sub_1h" });
-          await doc.ref.update({ "notifications_sent.no_sub_1h": true });
+          if (await sendToToken(user.fcm_token, body1, { type: "no_sub_1h" })) {
+            await doc.ref.update({ "notifications_sent.no_sub_1h": true });
+          }
         }
 
         if (days >= 2 && !sent["no_sub_day2"]) {
-          await sendToToken(user.fcm_token, body2, { type: "no_sub_day2" });
-          await doc.ref.update({ "notifications_sent.no_sub_day2": true });
+          if (await sendToToken(user.fcm_token, body2, { type: "no_sub_day2" })) {
+            await doc.ref.update({ "notifications_sent.no_sub_day2": true });
+          }
         }
       } catch (e) {
         logger.error("Error sending notification:", e);
@@ -258,13 +261,14 @@ export const scheduledInactivityNotifications = onSchedule(
       const days = daysSince(user.last_active_at);
 
       if (days >= 2 && !user.notifications_sent?.["inactive_day2"]) {
-        await sendToToken(user.fcm_token, body, {
+        if (await sendToToken(user.fcm_token, body, {
           type: "inactive_day2",
-        });
+        })) {
 
         await doc.ref.update({
           "notifications_sent.inactive_day2": true,
         });
+        }
       }
     }
   },
@@ -310,11 +314,12 @@ export const scheduledWeeklyMonday = onSchedule("every 1 hours", async () => {
 
     if (localDay === 1 && localHour >= 10 && localHour < 11) {
       if (!user.notifications_sent?.[weekKey]) {
-        await sendToToken(user.fcm_token, body, { type: "weekly_monday" });
+        if (await sendToToken(user.fcm_token, body, { type: "weekly_monday" })) {
 
         await doc.ref.update({
           [`notifications_sent.${weekKey}`]: true,
         });
+        }
       }
     }
   }
@@ -329,6 +334,8 @@ export const scheduledWeeklyMonday = onSchedule("every 1 hours", async () => {
 // ---------------------------------------------------------------------------
 
 export const scheduledEveryTwoMinutes = onSchedule("every 2 minutes", async () => {
+    if (process.env.FUNCTIONS_EMULATOR !== "true" ||
+        process.env.ENABLE_TEST_NOTIFICATIONS !== "true") return;
     logger.info("Running 2-minute test notification check");
     const snap = await db.collection("users").get();
     
@@ -343,18 +350,46 @@ export const scheduledEveryTwoMinutes = onSchedule("every 2 minutes", async () =
   });
 
 export const testSendNotification = onRequest(async (req, res) => {
-  const token = req.query.token as string;
+  if (process.env.FUNCTIONS_EMULATOR !== "true" ||
+      process.env.ENABLE_TEST_NOTIFICATIONS !== "true") {
+    res.status(404).send("Not found");
+    return;
+  }
+  if (req.method !== "POST") {
+    res.status(405).send("Method not allowed");
+    return;
+  }
+  const bearer = req.get("authorization");
+  if (!bearer?.startsWith("Bearer ")) {
+    res.status(401).send("Unauthorized");
+    return;
+  }
+  try {
+    const claims = await admin.auth().verifyIdToken(bearer.slice(7));
+    if (claims.admin !== true) {
+      res.status(403).send("Forbidden");
+      return;
+    }
+  } catch (_) {
+    res.status(401).send("Unauthorized");
+    return;
+  }
+  const token = req.body?.token;
 
-  if (!token) {
+  if (typeof token !== "string" || token.length === 0) {
     res.status(400).send("No token");
     return;
   }
 
   try {
-    await sendToToken(token, "Test notification 🚀", {
+    const sent = await sendToToken(token, "Test notification 🚀", {
       type: "test",
     });
 
+    if (!sent) {
+      res.status(502).send("Notification delivery failed");
+      return;
+    }
     res.send("Sent");
   } catch (e: any) {
     res.status(500).send(e.message);

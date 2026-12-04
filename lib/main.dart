@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
 import 'core/theme/app_theme.dart';
 import 'core/services/audio_service.dart';
@@ -179,6 +180,10 @@ class MyApp extends StatelessWidget {
       translations: AppTranslations(),
       locale: _getSavedLocale(),
       fallbackLocale: const Locale('en', 'US'),
+      supportedLocales: SupportedLanguages.languages
+          .map((language) => Locale(language.code, language.countryCode))
+          .toList(),
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       getPages: [
         GetPage(name: '/', page: () => const OnboardingScreen()),
         GetPage(name: '/paywall', page: () => const PaywallScreen()),

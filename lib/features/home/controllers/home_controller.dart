@@ -13,6 +13,7 @@ class HomeController extends GetxController {
   final Rx<Category?> selectedCategory = Rx<Category?>(null);
   final RxList<Track> displayedTracks = <Track>[].obs;
   final RxBool isPremiumUser = false.obs;
+  Worker? _premiumWorker;
 
   @override
   void onInit() {
@@ -31,7 +32,7 @@ class HomeController extends GetxController {
     final storage = Get.find<StorageService>();
     isPremiumUser.value = storage.isPremiumUser;
 
-    ever(storage.hasPurchased, (bool purchased) {
+    _premiumWorker = ever(storage.hasPurchased, (bool purchased) {
       isPremiumUser.value = purchased;
     });
   }
@@ -53,7 +54,7 @@ class HomeController extends GetxController {
         track.frequency,
         name: track.name,
         trackId: track.id,
-        newPlaylist: displayedTracks,
+        newPlaylist: displayedTracks.toList(),
       );
 
       _analytics?.logEvent(
@@ -77,6 +78,12 @@ class HomeController extends GetxController {
       );
       Get.toNamed('/paywall');
     }
+  }
+
+  @override
+  void onClose() {
+    _premiumWorker?.dispose();
+    super.onClose();
   }
 
   String getCategoryDisplayName(Category? category) {

@@ -1,5 +1,6 @@
 // lib/core/services/notification_service.dart
 
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ class NotificationService extends GetxService {
 
   final RxString fcmToken = ''.obs;
   final RxBool hasPermission = false.obs;
+  final List<StreamSubscription<dynamic>> _subscriptions = [];
 
   /// Initialize the notification service
   Future<NotificationService> init() async {
@@ -42,51 +44,58 @@ class NotificationService extends GetxService {
       }
 
       // Listen for token refresh
-      _fcm.onTokenRefresh.listen((newToken) async {
-        fcmToken.value = newToken;
-        debugPrint('🔄 FCM Token Refreshed: $newToken');
-        await _registerUserProfile(token: newToken);
-      });
+      _subscriptions.add(
+        _fcm.onTokenRefresh.listen((newToken) async {
+          fcmToken.value = newToken;
+          await _registerUserProfile(token: newToken);
+        }),
+      );
 
       // Background messages
-      FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+      FirebaseMessaging.onBackgroundMessage(
+        _firebaseMessagingBackgroundHandler,
+      );
 
       // Foreground messages
-      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-        debugPrint('📩 Foreground FCM message: ${message.messageId}');
-        if (message.notification != null) {
-          Get.snackbar(
-            message.notification!.title ?? 'New Notification',
-            message.notification!.body ?? '',
-            snackPosition: SnackPosition.TOP,
-          );
-        }
+      _subscriptions.add(
+        FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+          debugPrint('📩 Foreground FCM message: ${message.messageId}');
+          if (message.notification != null) {
+            Get.snackbar(
+              message.notification!.title ?? 'New Notification',
+              message.notification!.body ?? '',
+              snackPosition: SnackPosition.TOP,
+            );
+          }
 
-        try {
-          Get.find<AnalyticsService>().logEvent(
-            'Notification_Received',
-            parameters: {
-              'message_id': message.messageId ?? '',
-              'title': message.notification?.title ?? '',
-              'source': 'foreground',
-            },
-          );
-        } catch (_) {}
-      });
+          try {
+            Get.find<AnalyticsService>().logEvent(
+              'Notification_Received',
+              parameters: {
+                'message_id': message.messageId ?? '',
+                'title': message.notification?.title ?? '',
+                'source': 'foreground',
+              },
+            );
+          } catch (_) {}
+        }),
+      );
 
       // Notification tapped
-      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-        debugPrint('📲 Notification tapped: ${message.messageId}');
-        try {
-          Get.find<AnalyticsService>().logEvent(
-            'Notification_Tapped',
-            parameters: {
-              'message_id': message.messageId ?? '',
-              'title': message.notification?.title ?? '',
-            },
-          );
-        } catch (_) {}
-      });
+      _subscriptions.add(
+        FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+          debugPrint('📲 Notification tapped: ${message.messageId}');
+          try {
+            Get.find<AnalyticsService>().logEvent(
+              'Notification_Tapped',
+              parameters: {
+                'message_id': message.messageId ?? '',
+                'title': message.notification?.title ?? '',
+              },
+            );
+          } catch (_) {}
+        }),
+      );
 
       await _pingActive();
     } catch (e) {
@@ -137,7 +146,6 @@ class NotificationService extends GetxService {
       if (token != null) {
         if (fcmToken.value != token) {
           fcmToken.value = token;
-          debugPrint('✅ FCM Token: $token');
           await _registerUserProfile(token: token);
         }
       } else {
@@ -177,7 +185,7 @@ class NotificationService extends GetxService {
         'Success',
         'FCM Token copied to clipboard',
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.green.withOpacity(0.9),
+        backgroundColor: Colors.green.withValues(alpha: 0.9),
         colorText: Colors.white,
       );
     } else {
@@ -185,7 +193,7 @@ class NotificationService extends GetxService {
         'Error',
         'Token not available yet. Please wait a moment.',
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red.withOpacity(0.9),
+        backgroundColor: Colors.red.withValues(alpha: 0.9),
         colorText: Colors.white,
       );
     }
@@ -194,12 +202,16 @@ class NotificationService extends GetxService {
   // ---------------------------------------------------------------------------
   // Simulate notification
   // ---------------------------------------------------------------------------
-  Future<void> simulateAutomation(int seconds, String title, String body) async {
+  Future<void> simulateAutomation(
+    int seconds,
+    String title,
+    String body,
+  ) async {
     Get.snackbar(
       'Simulation Started',
       'The "$title" push will arrive in $seconds seconds.',
       snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: Colors.blue.withOpacity(0.9),
+      backgroundColor: Colors.blue.withValues(alpha: 0.9),
       colorText: Colors.white,
     );
 
@@ -240,6 +252,14 @@ class NotificationService extends GetxService {
 
   Future<void> onSubscriptionLapsed() async {
     await _registerUserProfile(segment: 'churned');
+  }
+
+  @override
+  void onClose() {
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    super.onClose();
   }
 
   // ---------------------------------------------------------------------------
@@ -283,7 +303,6 @@ class NotificationService extends GetxService {
       debugPrint('❌ _pingActive error: $e');
     }
   }
-
 }
 
 // ---------------------------------------------------------------------------

@@ -2,423 +2,243 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../home/widgets/studio.dart';
 
 class SupportScreen extends StatefulWidget {
-  const SupportScreen({super.key});
+  const SupportScreen({super.key, this.openMail});
+  final Future<bool> Function(Uri)? openMail;
 
   @override
   State<SupportScreen> createState() => _SupportScreenState();
 }
 
 class _SupportScreenState extends State<SupportScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _subjectController = TextEditingController();
-  final _messageController = TextEditingController();
-  bool _isSubmitting = false;
+  static const _address = 'support@flyprox.com';
+  final _form = GlobalKey<FormState>();
+  final _email = TextEditingController();
+  final _subject = TextEditingController();
+  final _message = TextEditingController();
+  bool _sending = false;
 
   @override
   void dispose() {
-    _emailController.dispose();
-    _subjectController.dispose();
-    _messageController.dispose();
+    _email.dispose();
+    _subject.dispose();
+    _message.dispose();
     super.dispose();
   }
 
-  String? _encodeQueryParameters(Map<String, String> params) {
-    return params.entries
-        .map(
-          (MapEntry<String, String> e) =>
-              '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}',
-        )
-        .join('&');
-  }
-
-  Future<void> _submitForm() async {
-    if (_formKey.currentState!.validate()) {
-      setState(() => _isSubmitting = true);
-
-      final String email = 'support@flyprox.com';
-      final String subject = _subjectController.text.isEmpty
-          ? '${'support'.tr} - Frequency Generator'
-          : _subjectController.text;
-      final String body = _messageController.text;
-
-      final Uri mailUri = Uri(
-        scheme: 'mailto',
-        path: email,
-        query: _encodeQueryParameters({'subject': subject, 'body': body}),
-      );
-
-      try {
-        // Try launching directly. Sometimes canLaunchUrl returns false on emulators
-        // even if the intent can be handled by a browser or other apps.
-        final bool launched = await launchUrl(
-          mailUri,
-          mode: LaunchMode.externalApplication,
-        );
-
-        if (launched) {
-          if (mounted) {
-            Get.back();
-            Get.snackbar(
-              'success'.tr,
-              'support_request_sent'.tr,
-              backgroundColor: AppColors.success.withValues(alpha: 0.9),
-              colorText: Colors.white,
-              snackPosition: SnackPosition.BOTTOM,
-              margin: const EdgeInsets.all(20),
-            );
-          }
-        } else {
-          throw 'Could not launch mail app';
-        }
-      } catch (e) {
-        if (mounted) {
-          _showFallbackOption(email);
-        }
-      } finally {
-        if (mounted) {
-          setState(() => _isSubmitting = false);
-        }
+  Future<void> _send() async {
+    if (_sending || !(_form.currentState?.validate() ?? false)) return;
+    setState(() => _sending = true);
+    final params = {
+      'subject': _subject.text.trim(),
+      'body':
+          '${_message.text.trim()}\n\n${'email_address'.tr}: ${_email.text.trim()}',
+    };
+    final uri = Uri(
+      scheme: 'mailto',
+      path: _address,
+      query: params.entries
+          .map(
+            (entry) =>
+                '${Uri.encodeComponent(entry.key)}=${Uri.encodeComponent(entry.value)}',
+          )
+          .join('&'),
+    );
+    try {
+      final opened =
+          await (widget.openMail?.call(uri) ??
+              launchUrl(uri, mode: LaunchMode.externalApplication));
+      if (!mounted) return;
+      if (opened) {
+        _notice('open_mail'.tr);
+      } else {
+        setState(() => _sending = false);
+        await _fallback();
       }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _sending = false);
+        await _fallback();
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
   }
 
-  void _showFallbackOption(String email) {
-    Get.bottomSheet(
-      Container(
-        padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.mail_outline_rounded,
-              size: 48,
-              color: AppColors.primary,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'no_mail_app_found'.tr,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'no_mail_app_description'.tr,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.3),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      email,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: email));
-                      Get.back();
-                      Get.snackbar(
-                        'copied'.tr,
-                        'email_copied_to_clipboard'.tr,
-                        snackPosition: SnackPosition.BOTTOM,
-                        backgroundColor: AppColors.primary.withValues(
-                          alpha: 0.9,
-                        ),
-                        colorText: Colors.white,
-                        margin: const EdgeInsets.all(20),
-                      );
-                    },
-                    icon: const Icon(
-                      Icons.copy_rounded,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () => Get.back(),
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size(double.infinity, 50),
-              ),
-              child: Text('close'.tr),
-            ),
-          ],
-        ),
-      ),
-    );
+  void _notice(String text) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _copy() async {
+    await Clipboard.setData(const ClipboardData(text: _address));
+    if (mounted) _notice('email_copied_to_clipboard'.tr);
   }
+
+  Future<void> _fallback() => showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: (sheetContext) => SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.mail_outline, size: 40, color: Studio.mint),
+          const SizedBox(height: 16),
+          Text(
+            'no_mail_app_found'.tr,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 12),
+          Text('no_mail_app_description'.tr, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          SelectableText(_address),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: () async {
+              Navigator.pop(sheetContext);
+              await _copy();
+            },
+            icon: const Icon(Icons.copy),
+            label: Text('copied'.tr),
+          ),
+        ],
+      ),
+    ),
+  );
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('contact_support'.tr),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => Get.back(),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(),
-              const SizedBox(height: 32),
-              _buildTextField(
-                controller: _emailController,
-                label: 'email_address'.tr,
-                hint: 'enter_your_email'.tr,
-                keyboardType: TextInputType.emailAddress,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'please_enter_email'.tr;
-                  }
-                  if (!GetUtils.isEmail(value)) {
-                    return 'please_enter_valid_email'.tr;
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 20),
-              _buildTextField(
-                controller: _subjectController,
-                label: 'subject'.tr,
-                hint: 'selection_subject'.tr,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'please_enter_subject'.tr;
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 20),
-              _buildTextField(
-                controller: _messageController,
-                label: 'message'.tr,
-                hint: 'describe_your_issue'.tr,
-                maxLines: 5,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'please_enter_message'.tr;
-                  }
-                  if (value.length < 10) {
-                    return 'message_too_short'.tr;
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 32),
-              SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: ElevatedButton(
-                  onPressed: _isSubmitting ? null : _submitForm,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+  Widget build(BuildContext context) => Theme(
+    data: Studio.theme,
+    child: Scaffold(
+      appBar: AppBar(title: Text('contact_support'.tr)),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Form(
+                key: _form,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.support_agent,
+                      size: 36,
+                      color: Studio.mint,
                     ),
-                    elevation: 0,
-                  ),
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          height: 24,
-                          width: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
-                            ),
-                          ),
-                        )
-                      : Text(
-                          'send_message'.tr,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'how_can_we_help'.tr,
+                      style: const TextStyle(
+                        fontSize: 28,
+                        height: 1.2,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'support_description'.tr,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        height: 1.5,
+                        color: Studio.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    _field(
+                      'support-email',
+                      'email_address',
+                      _email,
+                      keyboard: TextInputType.emailAddress,
+                      validator: (value) {
+                        if (value.isEmpty) return 'please_enter_email'.tr;
+                        if (!GetUtils.isEmail(value)) {
+                          return 'please_enter_valid_email'.tr;
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                    _field(
+                      'support-subject',
+                      'subject',
+                      _subject,
+                      validator: (value) =>
+                          value.isEmpty ? 'please_enter_subject'.tr : null,
+                    ),
+                    const SizedBox(height: 20),
+                    _field(
+                      'support-message',
+                      'message',
+                      _message,
+                      lines: 5,
+                      validator: (value) {
+                        if (value.isEmpty) return 'please_enter_message'.tr;
+                        if (value.length < 10) return 'message_too_short'.tr;
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        key: const ValueKey('support-send'),
+                        onPressed: _sending ? null : _send,
+                        child: _sending
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text('send_message'.tr),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextButton.icon(
+                      onPressed: _copy,
+                      icon: const Icon(Icons.copy_outlined, size: 18),
+                      label: const Text(_address),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 24),
-              _buildContactInfo(),
-            ],
+            ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 
-  Widget _buildHeader() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Icon(
-            Icons.support_agent_rounded,
-            color: AppColors.primary,
-            size: 32,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          'how_can_we_help'.tr,
-          style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'support_description'.tr,
-          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String label,
-    required String hint,
-    int maxLines = 1,
-    TextInputType? keyboardType,
-    String? Function(String?)? validator,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 8),
-        TextFormField(
-          controller: controller,
-          maxLines: maxLines,
-          keyboardType: keyboardType,
-          validator: validator,
-          style: const TextStyle(color: AppColors.textPrimary),
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: const TextStyle(color: AppColors.textDisabled),
-            filled: true,
-            fillColor: AppColors.surface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: AppColors.primary,
-                width: 1.5,
-              ),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.error, width: 1),
-            ),
-            contentPadding: const EdgeInsets.all(16),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildContactInfo() {
-    final String email = 'support@flyprox.com';
-    return InkWell(
-      onTap: () {
-        Clipboard.setData(ClipboardData(text: email));
-        Get.snackbar(
-          'copied'.tr,
-          'email_copied_to_clipboard'.tr,
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: AppColors.primary.withValues(alpha: 0.9),
-          colorText: Colors.white,
-          margin: const EdgeInsets.all(20),
-        );
-      },
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
-        ),
-        child: Column(
-          children: [
-            _buildInfoRow(Icons.mail_rounded, email),
-            const Divider(height: 24, color: AppColors.card),
-            _buildInfoRow(Icons.access_time_filled_rounded, 'support_hours'.tr),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(IconData icon, String text) {
-    return Row(
-      children: [
-        Icon(icon, size: 20, color: AppColors.secondary),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(
-              fontSize: 14,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _field(
+    String key,
+    String label,
+    TextEditingController controller, {
+    TextInputType? keyboard,
+    int lines = 1,
+    required String? Function(String) validator,
+  }) => TextFormField(
+    key: ValueKey(key),
+    controller: controller,
+    keyboardType: keyboard,
+    maxLines: lines,
+    textInputAction: lines == 1
+        ? TextInputAction.next
+        : TextInputAction.newline,
+    validator: (value) => validator(value?.trim() ?? ''),
+    decoration: InputDecoration(
+      labelText: label.tr,
+      filled: true,
+      fillColor: Studio.surface,
+      alignLabelWithHint: true,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+      contentPadding: const EdgeInsets.all(16),
+    ),
+  );
 }

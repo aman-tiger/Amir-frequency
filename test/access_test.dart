@@ -64,6 +64,19 @@ class CountingPlayer extends Fake implements AudioPlayer {
   @override
   Stream<int?> get currentIndexStream => const Stream.empty();
   @override
+  Stream<ProcessingState> get processingStateStream => const Stream.empty();
+  @override
+  ProcessingState get processingState => ProcessingState.ready;
+  @override
+  Stream<PlaybackEvent> get playbackEventStream => const Stream.empty();
+  @override
+  Future<void> seek(Duration? position, {int? index}) async {}
+  @override
+  Future<void> pause() async {
+    playbackEvents.add(false);
+  }
+
+  @override
   AudioSource? get audioSource => source;
   @override
   Future<void> setLoopMode(LoopMode mode) async {}

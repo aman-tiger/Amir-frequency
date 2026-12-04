@@ -1,0 +1,57 @@
+# Shared Flutter test suite
+
+All app tests, including onboarding/paywall and post-paywall tests, belong in
+this directory. Run them together from the repository root:
+
+```sh
+flutter test --no-pub
+```
+
+For **all repository checks** (the same Flutter suite plus analyzer, the
+standalone plugin, Python contracts, Functions TypeScript and safe mocked Node
+tests), use one command:
+
+```sh
+python3 scripts/checks.py
+```
+
+First-time prerequisites: `flutter pub get` at the app root and dependencies
+installed in `functions/`. The runner bootstraps the standalone plugin offline
+if its package context is missing. It never builds/uploads/deploys the app.
+
+Files are split by behavior, not by agent. No second runner or separate test
+project is needed. Do not overwrite another agent's tests to add a new area.
+
+Post-paywall tests currently include:
+
+- `catalog_assets_test.dart`: catalog identity, WAV/PCM asset structure, model
+  persistence round trip. Does not verify the audible frequencies or decoding.
+- `home_screen_test.dart`: category selection, exact selected track identity,
+  locale changes, access presentation and compact large-text layouts for the
+  12 supported locales. Does not verify translation quality or native audio.
+- `playback_critical_test.dart`: P0/P1 races, Stop/revocation/disposal during
+  loading, retry, single-flight init, listening-time timers, Water cancellation
+  and volume safety. Uses a fake native player, not a real decoder.
+- `storage_critical_test.dart`: P0/P1 exact IDs, malformed legacy backups,
+  deletion tombstones, late cloud responses, local-first durability and serialized
+  snapshots. Uses mock preferences and injected cloud adapters.
+- `post_paywall_ui_test.dart`: P2 controls, language selection/persistence,
+  restore deduplication, legal-link/mail failures, Undo and 60 compact 200%-text
+  screen/locale combinations.
+- `native_contract_test.dart`: static Android permissions and iOS audio/locale
+  declarations. These are not device tests.
+- `checks_runner_test.py`: failed commands cannot silently become successful;
+  the shared pipeline includes all check types and no deployment.
+
+The Functions tests are in `functions/test/` because they are Node, not Flutter.
+The shared command runs them too. They execute the exported handlers with mocked
+Firebase modules: no network, real push tokens or production writes.
+
+Tests must use in-memory/fake adapters for purchases, remote configuration,
+Firebase and audio. Never initiate real payments or production writes.
+Keep platform/device checks separate and report them explicitly; passing the
+Flutter suite does not prove Bluetooth, interruptions or lock-screen playback.
+
+The broader regression matrix and pending checks are in
+[`POST_PAYWALL_PLAN.md`](../POST_PAYWALL_PLAN.md); onboarding/paywall requirements
+are in [`PLAN.md`](../PLAN.md).

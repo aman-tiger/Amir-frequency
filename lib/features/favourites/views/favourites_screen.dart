@@ -1,144 +1,164 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../home/views/main_shell.dart';
 import '../../../core/models/track_model.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/services/storage_service.dart';
 import '../../../core/services/audio_service.dart';
+import '../../../core/services/storage_service.dart';
+import '../../home/library_copy.dart';
+import '../../home/views/main_shell.dart';
+import '../../home/widgets/studio.dart';
+import '../../home/widgets/sound_wave_art.dart';
 
 class FavouritesScreen extends StatelessWidget {
   const FavouritesScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final storageService = Get.find<StorageService>();
-    final audioService = Get.find<AudioService>();
-
+    final storage = Get.find<StorageService>();
+    final audio = Get.find<AudioService>();
     return Scaffold(
       appBar: AppBar(title: Text('favorites'.tr)),
       body: Obx(() {
-        if (storageService.favorites.isEmpty) {
+        if (storage.favorites.isEmpty) {
           return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.favorite_border,
-                  size: 64,
-                  color: AppColors.textDisabled,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'no_favorites'.tr,
-                  style: const TextStyle(color: AppColors.textSecondary),
-                ),
-              ],
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(
+                    height: 96,
+                    width: 180,
+                    child: SoundWaveArt(seed: 4),
+                  ),
+                  const Icon(
+                    Icons.favorite_border,
+                    size: 40,
+                    color: Studio.mint,
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'no_favorites'.tr,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    onPressed: () =>
+                        Get.find<MainShellController>().changeTab(0),
+                    child: Text('browse_sounds'.tr),
+                  ),
+                ],
+              ),
             ),
           );
         }
-
-        return ListView.builder(
-          padding: const EdgeInsets.all(20),
-          itemCount: storageService.favorites.length,
+        final items = storage.favorites.toList();
+        return ListView.separated(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+          itemCount: items.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
-            final fav = storageService.favorites[index];
-            return Dismissible(
-              key: Key(fav['id']),
-              direction: DismissDirection.endToStart,
-              onDismissed: (direction) {
-                storageService.removeFavorite(fav['id']);
-                Get.snackbar(
-                  'success'.tr,
-                  'removed_from_favorites'.tr,
-                  snackPosition: SnackPosition.BOTTOM,
-                  backgroundColor: AppColors.surface,
-                  colorText: AppColors.textPrimary,
-                  margin: const EdgeInsets.all(20),
-                  duration: const Duration(seconds: 2),
-                );
-              },
-              background: Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                alignment: Alignment.centerRight,
-                padding: const EdgeInsets.only(right: 20),
-                decoration: BoxDecoration(
-                  color: AppColors.error.withOpacity(0.8),
-                  borderRadius: BorderRadius.circular(16),
-                ),
+            final item = items[index];
+            final id = item['id'] as String;
+            final name = soundName(id, item['name'] as String);
+            return Material(
+              color: Studio.surface,
+              borderRadius: BorderRadius.circular(20),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    Text(
-                      'delete'.tr,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              frequencyLabel(item['frequency'] as num),
+                              style: const TextStyle(color: Studio.muted),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    const Icon(Icons.delete_outline, color: Colors.white),
-                  ],
-                ),
-              ),
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: AppColors.primary,
-                    child: Icon(Icons.waves, color: Colors.white, size: 20),
-                  ),
-                  title: Text(
-                    fav['name'],
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text('${fav['frequency']} Hz'),
-                  trailing: Obx(() {
-                    final isCurrent =
-                        !audioService.isWaterEjecting.value &&
-                        audioService.binauralFrequency.value ==
-                            fav['frequency'];
-                    final isPlaying = isCurrent && audioService.isPlaying.value;
-                    return IconButton(
-                      icon: Icon(
-                        isPlaying
-                            ? Icons.stop_circle
-                            : Icons.play_circle_filled,
-                        color: AppColors.primary,
-                        size: 32,
-                      ),
-                      onPressed: () {
-                        if (isCurrent && audioService.isPlaying.value) {
-                          audioService.stopPlayback();
-                        } else {
-                          final favTracks = storageService.favorites
-                              .map(
-                                (f) => Track(
-                                  id: f['id'],
-                                  name: f['name'],
-                                  frequency: f['frequency'],
-                                  categoryId: 'favourites',
-                                ),
-                              )
-                              .toList();
-
-                          audioService.playFrequency(
-                            fav['frequency'],
-                            name: fav['name'],
-                            trackId: fav['id'],
-                            newPlaylist: favTracks,
+                    Obx(() {
+                      final playing =
+                          audio.currentTrackId.value == id &&
+                          audio.isPlaying.value;
+                      return IconButton(
+                        key: ValueKey('favorite-play-$id'),
+                        tooltip: playing ? 'pause'.tr : 'play'.tr,
+                        icon: Icon(
+                          playing
+                              ? Icons.pause_circle_outline
+                              : Icons.play_circle_outline,
+                          color: Studio.mint,
+                          size: 32,
+                        ),
+                        onPressed: () {
+                          if (playing) {
+                            audio.togglePlay();
+                            return;
+                          }
+                          audio.playFrequency(
+                            (item['frequency'] as num).toDouble(),
+                            trackId: id,
+                            newPlaylist: items
+                                .map(
+                                  (f) => Track(
+                                    id: f['id'] as String,
+                                    name: f['name'] as String,
+                                    frequency: (f['frequency'] as num)
+                                        .toDouble(),
+                                    categoryId: 'favourites',
+                                  ),
+                                )
+                                .toList(),
                           );
-
-                          final shellController =
-                              Get.find<MainShellController>();
-                          shellController.changeTab(2);
-                        }
+                          Get.find<MainShellController>().changeTab(2);
+                        },
+                      );
+                    }),
+                    IconButton(
+                      key: ValueKey('favorite-delete-$id'),
+                      tooltip: 'delete'.tr,
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        color: Studio.muted,
+                      ),
+                      onPressed: () async {
+                        await storage.removeFavorite(id);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('removed_from_favorites'.tr),
+                            action: SnackBarAction(
+                              label: 'undo'.tr,
+                              onPressed: () {
+                                storage.addFavorite(
+                                  (item['frequency'] as num).toDouble(),
+                                  item['name'] as String,
+                                  trackId: id,
+                                );
+                              },
+                            ),
+                          ),
+                        );
                       },
-                    );
-                  }),
+                    ),
+                  ],
                 ),
               ),
             );

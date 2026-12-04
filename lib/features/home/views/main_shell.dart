@@ -11,9 +11,13 @@ import '../../favourites/views/favourites_screen.dart';
 import '../../player/views/player_screen.dart';
 import '../../water_eject/views/water_eject_screen.dart';
 import '../../settings/views/settings_screen.dart';
+import '../widgets/studio.dart';
+import '../library_copy.dart';
+import '../../../core/services/analytics_service.dart';
 
 class MainShellController extends GetxController {
   final RxInt currentIndex = 0.obs;
+  int _navigationVersion = 0;
 
   @override
   void onReady() {
@@ -22,8 +26,10 @@ class MainShellController extends GetxController {
   }
 
   Future<void> _openStartingChoice() async {
+    final navigationVersion = _navigationVersion;
     final prefs = await SharedPreferences.getInstance();
     if (isClosed ||
+        navigationVersion != _navigationVersion ||
         !Get.isRegistered<QonversionService>() ||
         !Get.find<QonversionService>().hasAccess) {
       return;
@@ -58,12 +64,18 @@ class MainShellController extends GetxController {
         name: track.name,
         trackId: track.id,
       );
-      if (!isClosed) changeTab(2);
+      if (!isClosed && navigationVersion == _navigationVersion) changeTab(2);
     }
   }
 
   void changeTab(int index) {
+    if (index < 0 || index > 4) return;
+    _navigationVersion++;
+    if (index == currentIndex.value) return;
     currentIndex.value = index;
+    if (index == 4 && Get.isRegistered<AnalyticsService>()) {
+      Get.find<AnalyticsService>().logEvent('Settings_Open');
+    }
   }
 }
 
@@ -87,43 +99,95 @@ class MainShell extends StatelessWidget {
           !Get.find<QonversionService>().hasAccess) {
         return const LockedScreen();
       }
-      return Scaffold(
-        body: Obx(
-          () => IndexedStack(
-            index: controller.currentIndex.value,
-            children: screens,
+      return Theme(
+        data: Studio.theme,
+        child: Scaffold(
+          body: Obx(
+            () => IndexedStack(
+              index: controller.currentIndex.value,
+              children: [
+                for (var i = 0; i < screens.length; i++)
+                  TickerMode(
+                    enabled: controller.currentIndex.value == i,
+                    child: screens[i],
+                  ),
+              ],
+            ),
           ),
-        ),
-        bottomNavigationBar: Obx(
-          () => BottomNavigationBar(
-            currentIndex: controller.currentIndex.value,
-            onTap: controller.changeTab,
-            type: BottomNavigationBarType.fixed,
-            items: [
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.home_outlined),
-                activeIcon: const Icon(Icons.home),
-                label: 'home'.tr,
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.favorite_outline),
-                activeIcon: const Icon(Icons.favorite),
-                label: 'favorites'.tr,
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.play_circle_outline),
-                activeIcon: const Icon(Icons.play_circle),
-                label: 'player'.tr,
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.water_drop_outlined),
-                activeIcon: const Icon(Icons.water_drop),
-                label: 'water'.tr,
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.more_horiz),
-                activeIcon: const Icon(Icons.more_horiz),
-                label: 'more'.tr,
+          bottomNavigationBar: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Obx(() {
+                final audio = Get.find<AudioService>();
+                if (controller.currentIndex.value == 2 ||
+                    (!audio.isPlaying.value && !audio.isLoading.value)) {
+                  return const SizedBox.shrink();
+                }
+                return ListTile(
+                  tileColor: Studio.surface,
+                  onTap: () => controller.changeTab(2),
+                  title: Text(
+                    soundName(
+                      audio.currentTrackId.value,
+                      audio.currentTrackName.value,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: IconButton(
+                    tooltip: audio.isLoading.value
+                        ? 'stop'.tr
+                        : audio.isPlaying.value
+                        ? 'pause'.tr
+                        : 'play'.tr,
+                    onPressed: audio.togglePlay,
+                    icon: Icon(
+                      audio.isLoading.value
+                          ? Icons.close
+                          : audio.isPlaying.value
+                          ? Icons.pause
+                          : Icons.play_arrow,
+                    ),
+                  ),
+                );
+              }),
+              Obx(
+                // Compact navigation labels stay bounded like native tab bars;
+                // content above still respects the full accessibility text size.
+                () => MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1,
+                  child: NavigationBar(
+                    selectedIndex: controller.currentIndex.value,
+                    onDestinationSelected: controller.changeTab,
+                    destinations: [
+                      NavigationDestination(
+                        icon: const Icon(Icons.home_outlined),
+                        selectedIcon: const Icon(Icons.home),
+                        label: 'home'.tr,
+                      ),
+                      NavigationDestination(
+                        icon: const Icon(Icons.favorite_outline),
+                        selectedIcon: const Icon(Icons.favorite),
+                        label: 'favorites'.tr,
+                      ),
+                      NavigationDestination(
+                        icon: const Icon(Icons.play_circle_outline),
+                        selectedIcon: const Icon(Icons.play_circle),
+                        label: 'player'.tr,
+                      ),
+                      NavigationDestination(
+                        icon: const Icon(Icons.water_drop_outlined),
+                        selectedIcon: const Icon(Icons.water_drop),
+                        label: 'water'.tr,
+                      ),
+                      NavigationDestination(
+                        icon: const Icon(Icons.more_horiz),
+                        selectedIcon: const Icon(Icons.more_horiz),
+                        label: 'more'.tr,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
