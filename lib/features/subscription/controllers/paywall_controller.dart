@@ -5,7 +5,7 @@ import 'package:qonversion_flutter/qonversion_flutter.dart';
 import '../../../core/services/qonversion_service.dart';
 import '../../../core/services/analytics_service.dart';
 import '../../../core/services/notification_service.dart';
-import '../../../../main.dart'; // to access appsflyerSdk
+import '../../../main.dart'; // to access appsflyerSdk
 
 /// A plan built entirely from a real [QProduct] returned by Qonversion.
 class SubscriptionPlan {
@@ -65,8 +65,12 @@ class SubscriptionPlan {
         sId.contains('annual')) {
       return 'Billed annually';
     }
-    if (qId.contains('monthly') || sId.contains('monthly')) return 'Billed monthly';
-    if (qId.contains('lifetime') || sId.contains('lifetime')) return 'One-time payment';
+    if (qId.contains('monthly') || sId.contains('monthly')) {
+      return 'Billed monthly';
+    }
+    if (qId.contains('lifetime') || sId.contains('lifetime')) {
+      return 'One-time payment';
+    }
     return 'Premium access';
   }
 
@@ -79,7 +83,7 @@ class SubscriptionPlan {
   bool get hasTrial {
     final qId = product.qonversionId.toLowerCase();
     final sId = (product.storeId ?? '').toLowerCase();
-    
+
     if (qId.contains('weekly') || sId.contains('weekly')) {
       return false;
     }
@@ -104,7 +108,10 @@ class SubscriptionPlan {
 
     if (qId.contains('lifetime') || sId.contains('lifetime')) {
       return 'Best value';
-    } else if (qId.contains('yearly') || qId.contains('annual') || sId.contains('yearly') || sId.contains('annual')) {
+    } else if (qId.contains('yearly') ||
+        qId.contains('annual') ||
+        sId.contains('yearly') ||
+        sId.contains('annual')) {
       perDay = priceStr / 365.0;
     } else if (qId.contains('monthly') || sId.contains('monthly')) {
       perDay = priceStr / 30.0;
@@ -134,8 +141,6 @@ class PaywallController extends GetxController {
   final RxList<SubscriptionPlan> uiPlans = <SubscriptionPlan>[].obs;
   final RxBool hasLoadError = false.obs;
 
-
-
   // Paywall 2 specifics
   final RxBool isFreeAccessEnabled = false.obs;
 
@@ -156,7 +161,7 @@ class PaywallController extends GetxController {
   void onInit() {
     super.onInit();
     loadOfferings();
-    _analytics?.logEvent('Paywall_View');
+    // The active NoCodes screen owns paywall view events.
   }
 
   // -------------------------------------------------------------------------
@@ -176,7 +181,9 @@ class PaywallController extends GetxController {
 
       _allProducts.clear();
       for (final p in offering.products) {
-        debugPrint('Qonversion Product found: qonversionId=${p.qonversionId}, storeId=${p.storeId}');
+        debugPrint(
+          'Qonversion Product found: qonversionId=${p.qonversionId}, storeId=${p.storeId}',
+        );
         _allProducts[p.qonversionId] = p;
       }
 
@@ -215,7 +222,9 @@ class PaywallController extends GetxController {
     if (uiPlans.isNotEmpty) {
       selectedPlan.value = 0;
     } else {
-      debugPrint('WARNING: No products found in the offering. Found: ${_allProducts.keys.join(", ")}');
+      debugPrint(
+        'WARNING: No products found in the offering. Found: ${_allProducts.keys.join(", ")}',
+      );
     }
   }
 
@@ -337,6 +346,6 @@ class PaywallController extends GetxController {
 
   void skipPaywall() {
     appsflyerSdk.logEvent('Paywall_Close', {});
-    Get.offAllNamed('/main');
+    Get.offAllNamed('/locked');
   }
 }

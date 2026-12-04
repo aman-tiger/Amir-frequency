@@ -1,16 +1,47 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import '../models/track_model.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:audio_session/audio_session.dart';
 import 'storage_service.dart';
+import 'qonversion_service.dart';
+import 'analytics_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AudioService extends GetxService with WidgetsBindingObserver {
-  final AudioPlayer _player = AudioPlayer();
+  AudioService({
+    AudioPlayer? player,
+    bool Function()? accessCheck,
+    Future<void> Function()? configureSession,
+  }) : _injectedPlayer = player,
+       _accessCheck = accessCheck,
+       _sessionOverride = configureSession;
+  final AudioPlayer? _injectedPlayer;
+  final bool Function()? _accessCheck;
+  final Future<void> Function()? _sessionOverride;
+  late final AudioPlayer _player = _injectedPlayer ?? AudioPlayer();
+  Worker? _accessWorker;
+  bool _firstAudioReported = false;
+  bool get _hasAccess =>
+      _accessCheck?.call() ??
+      (Get.isRegistered<QonversionService>() &&
+          Get.find<QonversionService>().hasAccess);
+
+  Future<void> _clearLockedSource() async {
+    _waterEjectTimer?.cancel();
+    isWaterEjecting.value = false;
+    waterEjectRemainingSeconds.value = 0;
+    stopTimer();
+    _stopViz();
+    await _player.stop();
+    // Empty the native queue so notification/lock-screen Play cannot resume it.
+    await _player.setAudioSource(ConcatenatingAudioSource(children: []));
+    isPlaying.value = false;
+  }
+
   final RxBool isPlaying = false.obs;
   final RxDouble binauralFrequency = 3.5.obs;
   final RxDouble carrierFrequency = 300.0.obs;
@@ -27,7 +58,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   Timer? _sleepTimer;
   Timer? _waterEjectTimer;
   Timer? _vizTimer;
-  final Completer<void> _initCompleter = Completer<void>();
+  Future<void>? _initialization;
   bool _initialized = false;
 
   // This field is no longer needed as we create fresh sources to avoid background handler crashes
@@ -40,40 +71,33 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   void onInit() {
     super.onInit();
     WidgetsBinding.instance.addObserver(this);
-    _initAudio();
+    if (Get.isRegistered<QonversionService>()) {
+      _accessWorker = ever(Get.find<QonversionService>().accessActive, (
+        bool active,
+      ) {
+        if (!active) unawaited(_clearLockedSource());
+      });
+    }
+    unawaited(_initAudio());
   }
 
-  Future<void> _initAudio() async {
-    if (_initialized) return _initCompleter.future;
+  Future<void> _initAudio() => _initialization ??= _configureAudio();
 
+  Future<void> _configureAudio() async {
     try {
-      final session = await AudioSession.instance;
-      debugPrint('AudioService: Configuring AudioSession...');
-      await session.configure(
-        const AudioSessionConfiguration(
-          avAudioSessionCategory: AVAudioSessionCategory.playback,
-          avAudioSessionCategoryOptions: AVAudioSessionCategoryOptions.none,
-          avAudioSessionMode: AVAudioSessionMode.defaultMode,
-          avAudioSessionRouteSharingPolicy:
-              AVAudioSessionRouteSharingPolicy.defaultPolicy,
-          androidAudioAttributes: AndroidAudioAttributes(
-            contentType: AndroidAudioContentType.music,
-            flags: AndroidAudioFlags.none,
-            usage: AndroidAudioUsage.media,
-          ),
-          androidAudioFocusGainType: AndroidAudioFocusGainType.gain,
-          androidWillPauseWhenDucked: true,
-        ),
-      );
-
-      // Explicitly set the session as active for iOS
-      debugPrint('AudioService: Activating AudioSession...');
-      await session.setActive(true);
-      debugPrint('AudioService: AudioSession active.');
+      await _prepareSession();
 
       _player.playingStream.listen((playing) {
+        if (playing && !_hasAccess) {
+          unawaited(_clearLockedSource());
+          return;
+        }
         isPlaying.value = playing;
         if (playing) {
+          if (!_firstAudioReported) {
+            _firstAudioReported = true;
+            unawaited(_logFirstAudio());
+          }
           _startViz();
           if (remainingSeconds.value > 0) {
             _resumeSleepTimer();
@@ -100,17 +124,67 @@ class AudioService extends GetxService with WidgetsBindingObserver {
       await _player.setVolume(volume.value);
 
       // Pre-load Velvet Night as the initial source
-      await setFrequency(3.5, name: 'Velvet Night', trackId: 'velvet_night');
+      if (_hasAccess) {
+        await setFrequency(3.5, name: 'Velvet Night', trackId: 'velvet_night');
+      }
 
       _initialized = true;
-      _initCompleter.complete();
     } catch (e) {
       debugPrint('AudioService init error: $e');
-      if (!_initCompleter.isCompleted) {
-        _initCompleter.completeError(e);
-      }
     }
-    return _initCompleter.future;
+  }
+
+  Future<void> _prepareSession() async {
+    if (_sessionOverride != null) {
+      await _sessionOverride();
+      return;
+    }
+    final session = await AudioSession.instance;
+    debugPrint('AudioService: Configuring AudioSession...');
+    await session.configure(
+      const AudioSessionConfiguration(
+        avAudioSessionCategory: AVAudioSessionCategory.playback,
+        avAudioSessionCategoryOptions: AVAudioSessionCategoryOptions.none,
+        avAudioSessionMode: AVAudioSessionMode.defaultMode,
+        avAudioSessionRouteSharingPolicy:
+            AVAudioSessionRouteSharingPolicy.defaultPolicy,
+        androidAudioAttributes: AndroidAudioAttributes(
+          contentType: AndroidAudioContentType.music,
+          flags: AndroidAudioFlags.none,
+          usage: AndroidAudioUsage.media,
+        ),
+        androidAudioFocusGainType: AndroidAudioFocusGainType.gain,
+        androidWillPauseWhenDucked: true,
+      ),
+    );
+
+    // Explicitly set the session as active for iOS
+    debugPrint('AudioService: Activating AudioSession...');
+    if (_hasAccess) await session.setActive(true);
+    debugPrint('AudioService: AudioSession active.');
+  }
+
+  Future<void> _logFirstAudio() async {
+    if (!Get.isRegistered<AnalyticsService>()) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final productId = Get.isRegistered<QonversionService>()
+          ? Get.find<QonversionService>().activeProductId
+          : null;
+      Get.find<AnalyticsService>().logEvent(
+        'First_Audio_After_Entitlement',
+        parameters: {
+          'variant': 'guided-v1',
+          'paywall_version': 'Q9SgP3MO',
+          'primary_goal': prefs.getString('primary_goal') ?? 'unknown',
+          'platform': GetPlatform.isIOS ? 'ios' : 'android',
+          if (productId != null) 'product_id': productId,
+          'track_id': currentTrackId.value,
+        },
+      );
+    } catch (_) {
+      // Analytics failures must never affect listening or entitlement enforcement.
+    }
   }
 
   void _startViz() {
@@ -155,7 +229,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
     String? trackId,
     List<Track>? newPlaylist,
   }) async {
-    if (_warnIfWaterEjecting()) return;
+    if (!_hasAccess || _warnIfWaterEjecting()) return;
     if (newPlaylist != null) {
       playlist.assignAll(newPlaylist);
 
@@ -185,6 +259,10 @@ class AudioService extends GetxService with WidgetsBindingObserver {
       // Stop player and load new source for maximum stability
       await _player.stop();
       await _player.setAudioSource(newSource);
+      if (!_hasAccess) {
+        await _clearLockedSource();
+        return;
+      }
 
       // Find index of the requested track
       int index = newPlaylist.indexWhere((t) => t.id == trackId);
@@ -214,15 +292,49 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   }
 
   Future<void> startPlayback() async {
+    if (!_hasAccess) return;
     try {
       if (!_initialized) {
         await _initAudio();
       }
+      if (!_initialized || !_hasAccess) {
+        await _clearLockedSource();
+        return;
+      }
       if (!isPlaying.value) {
-        await _player.play();
+        if (_player.audioSource == null ||
+            (_player.audioSource is ConcatenatingAudioSource &&
+                (_player.audioSource as ConcatenatingAudioSource)
+                    .children
+                    .isEmpty)) {
+          await setFrequency(
+            binauralFrequency.value,
+            name: currentTrackName.value,
+            trackId: currentTrackId.value,
+          );
+        }
+        if (!_hasAccess) {
+          await _clearLockedSource();
+          return;
+        }
+        await _prepareSession();
+        if (!_hasAccess) {
+          await _clearLockedSource();
+          return;
+        }
+        unawaited(_playSafely());
       }
     } catch (e) {
       debugPrint('AudioService startPlayback error: $e');
+    }
+  }
+
+  Future<void> _playSafely() async {
+    if (!_hasAccess) return;
+    try {
+      await _player.play();
+    } catch (error) {
+      debugPrint('Audio playback failed: $error');
     }
   }
 
@@ -248,7 +360,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   }
 
   void skipToNext() {
-    if (_warnIfWaterEjecting()) return;
+    if (!_hasAccess || _warnIfWaterEjecting()) return;
     if (playlist.isNotEmpty && playlist.first.categoryId == 'favourites') {
       final storage = Get.find<StorageService>();
       final favs = storage.favorites
@@ -283,7 +395,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   }
 
   void skipToPrevious() {
-    if (_warnIfWaterEjecting()) return;
+    if (!_hasAccess || _warnIfWaterEjecting()) return;
     if (playlist.isNotEmpty && playlist.first.categoryId == 'favourites') {
       final storage = Get.find<StorageService>();
       final favs = storage.favorites
@@ -322,7 +434,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
     String? name,
     String? trackId,
   }) async {
-    if (_warnIfWaterEjecting()) return;
+    if (!_hasAccess || _warnIfWaterEjecting()) return;
     binauralFrequency.value = targetFreq;
     if (name != null) {
       currentTrackName.value = name;
@@ -351,6 +463,10 @@ class AudioService extends GetxService with WidgetsBindingObserver {
       // Stop player before loading single source for stability
       await _player.stop();
       await _player.setAudioSource(source);
+      if (!_hasAccess) {
+        await _clearLockedSource();
+        return;
+      }
       await _player.setVolume(volume.value);
     } catch (e) {
       debugPrint('AudioService setFrequency error: $e');
@@ -410,7 +526,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   }
 
   Future<void> startWaterEjection(int seconds) async {
-    if (isWaterEjecting.value) return;
+    if (!_hasAccess || isWaterEjecting.value) return;
 
     _prevVolume = volume.value;
 
@@ -453,11 +569,14 @@ class AudioService extends GetxService with WidgetsBindingObserver {
       await _player.setLoopMode(LoopMode.one);
       await _player.setVolume(1.0);
 
-      final session = await AudioSession.instance;
-      await session.setActive(true);
+      await _prepareSession();
 
-      // Force play
-      await _player.play();
+      // Check again after asynchronous source/session loading.
+      if (!_hasAccess || !isWaterEjecting.value) {
+        await _clearLockedSource();
+        return;
+      }
+      unawaited(_playSafely());
 
       // RACE CONDITION FIX: If the timer or user already stopped the process while we were loading,
       // do not overwrite the transition metadata (like Velvet Night) with 150Hz.
@@ -506,6 +625,8 @@ class AudioService extends GetxService with WidgetsBindingObserver {
 
   @override
   void onClose() {
+    _accessWorker?.dispose();
+    _waterEjectTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     stopTimer();
     _stopViz();

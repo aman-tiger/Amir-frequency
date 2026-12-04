@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import '../../../core/services/qonversion_service.dart';
 import '../../../core/models/category_model.dart';
 import '../../../core/models/track_model.dart';
 import '../../../core/data/tracks_data.dart';
@@ -45,7 +46,8 @@ class HomeController extends GetxController {
   }
 
   void onTrackTap(Track track) {
-    if (track.isFree || isPremiumUser.value) {
+    if (Get.isRegistered<QonversionService>() &&
+        Get.find<QonversionService>().hasAccess) {
       final audioService = Get.find<AudioService>();
       audioService.playFrequency(
         track.frequency,

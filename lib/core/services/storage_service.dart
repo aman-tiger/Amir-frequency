@@ -124,7 +124,7 @@ class StorageService extends GetxService {
 
   void _loadSubscriptionStatus() {
     try {
-      hasPurchased.value = _prefs?.getBool('has_purchased') ?? false;
+      hasPurchased.value = false; // Qonversion must verify on each cold launch.
       hasPreviouslyPurchased.value =
           _prefs?.getBool('has_previously_purchased') ?? false;
     } catch (e) {

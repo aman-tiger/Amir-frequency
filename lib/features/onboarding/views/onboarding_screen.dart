@@ -1,383 +1,290 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'dart:math' as math;
 import '../controllers/onboarding_controller.dart';
-import '../../../core/theme/app_colors.dart';
+import '../onboarding_copy.dart';
+
+const onboardingAccent = Color(0xFF72DCC6);
 
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    OnboardingCopy.register();
     final controller = Get.put(OnboardingController());
-
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Align(
-              alignment: Alignment.topRight,
-              child: TextButton(
-                onPressed: controller.skip,
-                child: Text(
-                  'later'.tr,
-                  style: const TextStyle(color: AppColors.textSecondary),
-                ),
-              ),
-            ),
-            Expanded(
-              child: PageView.builder(
-                controller: controller.pageController,
-                onPageChanged: controller.onPageChanged,
-                itemCount: controller.screens.length,
-                itemBuilder: (context, index) {
-                  final screen = controller.screens[index];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 40.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (screen.showSunAnimation)
-                          const Animated3DSun()
-                        else if (screen.illustration != null)
-                          Container(
-                            height: 250,
-                            width: 250,
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.1),
-                              shape: BoxShape.circle,
+    return Obx(() {
+      controller.revision.value;
+      final flow = controller.flow;
+      final step = flow.step;
+      final goal = flow.primaryGoal ?? 'wind-down';
+      final titleKey = switch (step) {
+        'context' ||
+        'reflection' ||
+        'utility' ||
+        'summary' ||
+        'session' => 'ob_${step}_$goal',
+        _ => 'ob_$step',
+      };
+      final bodyKey = step == 'reflection'
+          ? '${titleKey}_body'
+          : 'ob_${step}_body';
+      final body = bodyKey.tr;
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) controller.back();
+        },
+        child: Scaffold(
+          backgroundColor: const Color(0xFF101216),
+          body: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 24, 8),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'ob_back'.tr,
+                        onPressed:
+                            flow.index > 0 && !controller.isCompleting.value
+                            ? controller.back
+                            : null,
+                        icon: const Icon(
+                          Icons.arrow_back_rounded,
+                          color: onboardingAccent,
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              'ob_progress'.trParams({
+                                'current': '${flow.index + 1}',
+                                'total': '${flow.steps.length}',
+                              }),
+                              style: const TextStyle(color: Colors.white70),
                             ),
-                            child: const Icon(
-                              Icons.wb_sunny_rounded,
-                              size: 80,
-                              color: AppColors.primary,
+                            const SizedBox(height: 8),
+                            LinearProgressIndicator(
+                              value: (flow.index + 1) / flow.steps.length,
+                              color: onboardingAccent,
+                              backgroundColor: const Color(0xFF1B1F27),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    key: ValueKey(step),
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          titleKey.tr,
+                          style: const TextStyle(
+                            fontSize: 30,
+                            height: 1.16,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                        if (body != bodyKey) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            body,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              height: 1.5,
+                              color: Colors.white70,
                             ),
                           ),
-                        const SizedBox(height: 48),
-                        Text(
-                          screen.title,
-                          textAlign: TextAlign.center,
-                          style: context.textTheme.displayMedium,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          screen.description,
-                          textAlign: TextAlign.center,
-                          style: context.textTheme.bodyMedium,
-                        ),
-                        if (screen.isAgeSelection)
-                          Obx(() => _buildAgeSelection(controller)),
-                        if (screen.isReasonSelection)
-                          Obx(() => _buildReasonSelection(controller)),
+                        ],
+                        const SizedBox(height: 28),
+                        if (flow.options.isEmpty) ...[
+                          const SoundIllustration(),
+                          const SizedBox(height: 12),
+                          Text(
+                            'ob_silent'.tr,
+                            style: const TextStyle(color: Colors.white70),
+                          ),
+                          if (step == 'summary') ...[
+                            const SizedBox(height: 24),
+                            Text(
+                              'ob_$goal'.tr,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                color: onboardingAccent,
+                              ),
+                            ),
+                          ],
+                        ],
+                        for (final option in flow.options)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _Choice(
+                              label: 'ob_$option'.tr,
+                              selected: step == 'goals'
+                                  ? flow.selectedGoals.contains(option)
+                                  : step == 'primary'
+                                  ? flow.primaryGoal == option
+                                  : flow.answers[step] == option,
+                              multiple: step == 'goals',
+                              onTap: () => controller.select(option),
+                            ),
+                          ),
                       ],
                     ),
-                  );
-                },
-              ),
-            ),
-            _buildFooter(controller),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAgeSelection(OnboardingController controller) {
-    return Column(
-      children: [
-        const SizedBox(height: 24),
-        _selectionChip(
-          'under_18'.tr,
-          controller.selectedAge.value == 'under_18'.tr,
-          () => controller.selectedAge.value = 'under_18'.tr,
-        ),
-        _selectionChip(
-          'age_18_35'.tr,
-          controller.selectedAge.value == 'age_18_35'.tr,
-          () => controller.selectedAge.value = 'age_18_35'.tr,
-        ),
-        _selectionChip(
-          'age_36_55'.tr,
-          controller.selectedAge.value == 'age_36_55'.tr,
-          () => controller.selectedAge.value = 'age_36_55'.tr,
-        ),
-        _selectionChip(
-          'age_55_plus'.tr,
-          controller.selectedAge.value == 'age_55_plus'.tr,
-          () => controller.selectedAge.value = 'age_55_plus'.tr,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildReasonSelection(OnboardingController controller) {
-    return Column(
-      children: [
-        const SizedBox(height: 24),
-        _selectionChip(
-          'speaker_cleaning'.tr,
-          controller.selectedReason.value == 'speaker_cleaning'.tr,
-          () => controller.selectedReason.value = 'speaker_cleaning'.tr,
-        ),
-        _selectionChip(
-          'restful_sleep'.tr,
-          controller.selectedReason.value == 'restful_sleep'.tr,
-          () => controller.selectedReason.value = 'restful_sleep'.tr,
-        ),
-        _selectionChip(
-          'audio_testing'.tr,
-          controller.selectedReason.value == 'audio_testing'.tr,
-          () => controller.selectedReason.value = 'audio_testing'.tr,
-        ),
-        _selectionChip(
-          'research_purpose'.tr,
-          controller.selectedReason.value == 'research_purpose'.tr,
-          () => controller.selectedReason.value = 'research_purpose'.tr,
-        ),
-      ],
-    );
-  }
-
-  Widget _selectionChip(String label, bool isSelected, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        width: double.infinity,
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected
-                ? AppColors.primary
-                : AppColors.primary.withValues(alpha: 0.2),
-          ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 4),
                   ),
-                ]
-              : [],
-        ),
-        child: Center(
-          child: Text(
-            label,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: isSelected ? Colors.white : AppColors.textPrimary,
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+                  child: Column(
+                    children: [
+                      if (controller.hasError.value)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Text(
+                            'ob_error'.tr,
+                            style: const TextStyle(color: Colors.orangeAccent),
+                          ),
+                        ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: onboardingAccent,
+                            foregroundColor: const Color(0xFF101216),
+                            disabledBackgroundColor: const Color(0xFF30383B),
+                            minimumSize: const Size.fromHeight(56),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 16,
+                              horizontal: 20,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                          ),
+                          onPressed:
+                              flow.canContinue && !controller.isCompleting.value
+                              ? controller.next
+                              : null,
+                          child: Text(
+                            (step == 'summary' ? 'ob_access' : 'ob_continue')
+                                .tr,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-      ),
-    );
+      );
+    });
   }
+}
 
-  Widget _buildFooter(OnboardingController controller) {
-    return Padding(
-      padding: const EdgeInsets.all(40.0),
-      child: Column(
-        children: [
-          Obx(
-            () => Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                controller.screens.length,
-                (index) => Container(
-                  width: 12,
-                  height: 12,
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.primary),
-                    color: controller.currentPage.value == index
-                        ? AppColors.primary
-                        : Colors.transparent,
+class _Choice extends StatelessWidget {
+  const _Choice({
+    required this.label,
+    required this.selected,
+    required this.multiple,
+    required this.onTap,
+  });
+  final String label;
+  final bool selected;
+  final bool multiple;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: selected,
+    button: true,
+    child: Material(
+      color: const Color(0xFF1B1F27),
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: selected ? onboardingAccent : Colors.white12,
+              width: 2,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    height: 1.35,
                   ),
                 ),
               ),
-            ),
-          ),
-          const SizedBox(height: 32),
-          ElevatedButton(
-            onPressed: controller.next,
-            child: Obx(
-              () => Text(
-                controller.currentPage.value == controller.screens.length - 1
-                    ? 'get_started'.tr
-                    : 'continue_btn'.tr,
+              const SizedBox(width: 12),
+              Icon(
+                selected
+                    ? Icons.check_circle
+                    : multiple
+                    ? Icons.add_circle_outline
+                    : Icons.radio_button_unchecked,
+                color: selected ? onboardingAccent : Colors.white54,
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
-    );
-  }
+    ),
+  );
 }
 
-class Animated3DSun extends StatefulWidget {
-  const Animated3DSun({super.key});
-
+/// Static decorative waveform; it has no audio dependency or playback action.
+class SoundIllustration extends StatelessWidget {
+  const SoundIllustration({super.key});
   @override
-  State<Animated3DSun> createState() => _Animated3DSunState();
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox(
+      height: 160,
+      width: double.infinity,
+      child: CustomPaint(painter: _WavePainter()),
+    ),
+  );
 }
 
-class _Animated3DSunState extends State<Animated3DSun>
-    with TickerProviderStateMixin {
-  late AnimationController _rotationController;
-  late AnimationController _pulseController;
-  late AnimationController _rayController;
-
-  @override
-  void initState() {
-    super.initState();
-    _rotationController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 20),
-    )..repeat();
-
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
-    )..repeat(reverse: true);
-
-    _rayController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 3),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _rotationController.dispose();
-    _pulseController.dispose();
-    _rayController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 250,
-      width: 250,
-      child: AnimatedBuilder(
-        animation: Listenable.merge([
-          _rotationController,
-          _pulseController,
-          _rayController,
-        ]),
-        builder: (context, child) {
-          final pulseScale = 1.0 + (_pulseController.value * 0.1);
-          final rotation = _rotationController.value * 2 * math.pi;
-          final rayOpacity = 0.3 + (_rayController.value * 0.4);
-
-          return CustomPaint(
-            painter: Sun3DPainter(
-              rotation: rotation,
-              pulseScale: pulseScale,
-              rayOpacity: rayOpacity,
-            ),
-            size: const Size(250, 250),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class Sun3DPainter extends CustomPainter {
-  final double rotation;
-  final double pulseScale;
-  final double rayOpacity;
-
-  Sun3DPainter({
-    required this.rotation,
-    required this.pulseScale,
-    required this.rayOpacity,
-  });
-
+class _WavePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final baseRadius = size.width / 4 * pulseScale;
-
-    for (int i = 5; i >= 1; i--) {
-      final glowPaint = Paint()
-        ..color = const Color(0xFFFFB347).withValues(alpha: 0.1 * (6 - i) / 5)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, (i * 15).toDouble());
-      canvas.drawCircle(center, baseRadius + (i * 20), glowPaint);
-    }
-
-    final rayCount = 12;
-    for (int i = 0; i < rayCount; i++) {
-      final angle = rotation + (i * 2 * math.pi / rayCount);
-      final rayLength = baseRadius * 0.8 + math.sin(rotation * 2 + i) * 15;
-
-      final rayPaint = Paint()
-        ..color = const Color(0xFFFFD700).withValues(alpha: rayOpacity)
-        ..strokeWidth = 3
-        ..strokeCap = StrokeCap.round;
-
-      final start = Offset(
-        center.dx + (baseRadius + 10) * math.cos(angle),
-        center.dy + (baseRadius + 10) * math.sin(angle),
+    final paint = Paint()
+      ..color = onboardingAccent
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 35; i++) {
+      final x = size.width * (i + 0.5) / 35;
+      final h =
+          (12 + 42 * math.sin(i * 0.65).abs()) *
+          math.sin(math.pi * (i + 1) / 36);
+      canvas.drawLine(
+        Offset(x, size.height / 2 - h),
+        Offset(x, size.height / 2 + h),
+        paint,
       );
-      final end = Offset(
-        center.dx + (baseRadius + 10 + rayLength) * math.cos(angle),
-        center.dy + (baseRadius + 10 + rayLength) * math.sin(angle),
-      );
-
-      canvas.drawLine(start, end, rayPaint);
-    }
-
-    final gradient = RadialGradient(
-      center: const Alignment(-0.3, -0.3),
-      radius: 1.0,
-      colors: [
-        const Color(0xFFFFE066),
-        const Color(0xFFFFB347),
-        const Color(0xFFFF8C00),
-        const Color(0xFFFF6B00),
-      ],
-      stops: const [0.0, 0.3, 0.7, 1.0],
-    );
-
-    final sunPaint = Paint()
-      ..shader = gradient.createShader(
-        Rect.fromCircle(center: center, radius: baseRadius),
-      );
-
-    canvas.drawCircle(center, baseRadius, sunPaint);
-
-    final highlightPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.4)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
-
-    canvas.drawCircle(
-      Offset(center.dx - baseRadius * 0.3, center.dy - baseRadius * 0.3),
-      baseRadius * 0.3,
-      highlightPaint,
-    );
-
-    final coronaPaint = Paint()
-      ..color = const Color(0xFFFFD700).withValues(alpha: 0.3)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-
-    for (int i = 0; i < 3; i++) {
-      final coronaRadius = baseRadius + 15 + (i * 10);
-      canvas.drawCircle(center, coronaRadius, coronaPaint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant Sun3DPainter oldDelegate) {
-    return oldDelegate.rotation != rotation ||
-        oldDelegate.pulseScale != pulseScale ||
-        oldDelegate.rayOpacity != rayOpacity;
-  }
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

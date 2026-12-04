@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/services/qonversion_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/services/audio_service.dart';
 
@@ -30,6 +31,11 @@ class _WaterEjectScreenState extends State<WaterEjectScreen>
   }
 
   void _startEject(int seconds) {
+    if (!Get.isRegistered<QonversionService>() ||
+        !Get.find<QonversionService>().hasAccess) {
+      Get.toNamed('/paywall');
+      return;
+    }
     Get.find<AudioService>().startWaterEjection(seconds);
     Get.snackbar(
       'water_eject'.tr,
@@ -62,7 +68,10 @@ class _WaterEjectScreenState extends State<WaterEjectScreen>
                 style: const TextStyle(color: AppColors.textSecondary),
               ),
               const Spacer(),
-              if (!isEjecting) _buildPresets() else _buildProgress(audioService),
+              if (!isEjecting)
+                _buildPresets()
+              else
+                _buildProgress(audioService),
               const Spacer(),
             ],
           );

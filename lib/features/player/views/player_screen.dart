@@ -217,9 +217,7 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   List<Track> _getAvailableTracks(StorageService storage) {
     final allTracks = TracksData.getAllTracks();
-    return allTracks
-        .where((track) => track.isFree || storage.isPremiumUser)
-        .toList();
+    return allTracks.where((track) => storage.isPremiumUser).toList();
   }
 
   int _getCurrentTrackIndex(AudioService audioService, List<Track> tracks) {

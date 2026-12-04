@@ -1,0 +1,218 @@
+[
+  {
+    "locale": "en-US",
+    "scale": 1,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "en-US",
+    "scale": 2,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "ru-RU",
+    "scale": 1,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "ru-RU",
+    "scale": 2,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "es-ES",
+    "scale": 1,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "es-ES",
+    "scale": 2,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "es-MX",
+    "scale": 1,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "es-MX",
+    "scale": 2,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "pt-BR",
+    "scale": 1,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "pt-BR",
+    "scale": 2,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "fr-FR",
+    "scale": 1,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "fr-FR",
+    "scale": 2,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "de-DE",
+    "scale": 1,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "de-DE",
+    "scale": 2,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "it-IT",
+    "scale": 1,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "it-IT",
+    "scale": 2,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "tr-TR",
+    "scale": 1,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "tr-TR",
+    "scale": 2,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "ko-KR",
+    "scale": 1,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "ko-KR",
+    "scale": 2,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "ja-JP",
+    "scale": 1,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "ja-JP",
+    "scale": 2,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "zh-CN",
+    "scale": 1,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  },
+  {
+    "locale": "zh-CN",
+    "scale": 2,
+    "width": 320,
+    "scrollWidth": 320,
+    "close": true,
+    "restore": true,
+    "priceCount": 2
+  }
+]

@@ -9,6 +9,7 @@ import 'core/localization/app_translations.dart';
 import 'features/onboarding/views/onboarding_screen.dart';
 import 'features/subscription/views/paywall_screen.dart';
 import 'features/home/views/main_shell.dart';
+import 'features/subscription/views/locked_screen.dart';
 import 'features/settings/views/support_screen.dart';
 import 'core/services/analytics_service.dart';
 import 'core/services/firebase_service.dart';
@@ -93,19 +94,15 @@ Future<void> main() async {
               onTimeout: () => StorageService(),
             );
 
-        Get.put(AudioService(), permanent: true);
         await Get.putAsync(() => QonversionService().init(), permanent: true);
+        Get.put(AudioService(), permanent: true);
         await Get.putAsync(() => AnalyticsService().init(), permanent: true);
         await Get.putAsync(() => FirebaseService().init(), permanent: true);
 
         // Initialize NotificationService (handles permission & token fetch)
-        final notificationService = await Get.putAsync(
-          () => NotificationService().init(),
-          permanent: true,
-        );
+        await Get.putAsync(() => NotificationService().init(), permanent: true);
 
         // Print FCM token for debug
-        debugPrint('FCM Token: ${notificationService.fcmToken.value}');
 
         // Handle cold start notifications
         final RemoteMessage? initialMessage = await FirebaseMessaging.instance
@@ -121,12 +118,15 @@ Future<void> main() async {
         initialRoute = _determineInitialRoute(storageService);
       } catch (e) {
         debugPrint('Initialization error: $e');
-        if (!Get.isRegistered<StorageService>())
+        if (!Get.isRegistered<StorageService>()) {
           Get.put(StorageService(), permanent: true);
-        if (!Get.isRegistered<AudioService>())
+        }
+        if (!Get.isRegistered<AudioService>()) {
           Get.put(AudioService(), permanent: true);
-        if (!Get.isRegistered<AnalyticsService>())
+        }
+        if (!Get.isRegistered<AnalyticsService>()) {
           Get.put(AnalyticsService(), permanent: true);
+        }
       }
 
       runApp(MyApp(initialRoute: initialRoute));
@@ -145,7 +145,10 @@ Future<void> main() async {
 
 String _determineInitialRoute(StorageService storage) {
   try {
-    if (storage.isPremiumUser) return '/main';
+    if (Get.isRegistered<QonversionService>() &&
+        Get.find<QonversionService>().hasAccess) {
+      return '/main';
+    }
     if (storage.hasCompletedOnboarding.value) return '/paywall';
   } catch (e) {
     debugPrint('Error determining route: $e');
@@ -179,7 +182,12 @@ class MyApp extends StatelessWidget {
       getPages: [
         GetPage(name: '/', page: () => const OnboardingScreen()),
         GetPage(name: '/paywall', page: () => const PaywallScreen()),
-        GetPage(name: '/main', page: () => const MainShell()),
+        GetPage(name: '/locked', page: () => const LockedScreen()),
+        GetPage(
+          name: '/main',
+          page: () => const MainShell(),
+          middlewares: [AudioAccessMiddleware()],
+        ),
         GetPage(name: '/support', page: () => const SupportScreen()),
       ],
       navigatorObservers: [
@@ -188,4 +196,14 @@ class MyApp extends StatelessWidget {
     );
   }
 }
+
 //.
+class AudioAccessMiddleware extends GetMiddleware {
+  @override
+  RouteSettings? redirect(String? route) {
+    final active =
+        Get.isRegistered<QonversionService>() &&
+        Get.find<QonversionService>().hasAccess;
+    return active ? null : const RouteSettings(name: '/locked');
+  }
+}
