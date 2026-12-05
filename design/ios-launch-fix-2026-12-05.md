@@ -114,6 +114,15 @@ No further manual log collection is required from the owner to proceed.
   cold native build/test (step115min including Pods/boot). Production archive
   architecture/signing unchanged. Python29 tests pass; actual native execution
   remains required and must not be inferred from these static contracts.
+- Run98 https://github.com/aman-tiger/Amir-frequency/actions/runs/47519524727:
+  no matching device type after strict numeric-name filtering; no compilation,
+  UI execution or TestFlight upload. Build204 not delivered.
+- Follow-up restores all iPhone profile names as candidates but ranks ordinary
+  numeric phones first, uses installed supported profiles/version bounds and
+  actual creation results. Prefers runtime27.2 and tries other available27+
+  runtimes when a runtime has no usable phone; never falls back to pre27 or skip.
+  Prints only public simulator metadata to diagnose runner image differences.
+  Python30 tests passed, including runtime-pair fallback/exhaustion.
 
 ## Still required
 

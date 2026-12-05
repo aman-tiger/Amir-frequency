@@ -248,10 +248,23 @@ class IOSSceneTest(unittest.TestCase):
         duo = {**base, "name": "iPhone Duo", "identifier": "duo"}
         phone = {**base, "name": "iPhone 18 Pro", "identifier": "phone"}
         self.assertEqual(
-            LAUNCH.compatible_device_types({"version": "27.2"}, [duo, phone]), [phone],
+            LAUNCH.compatible_device_types({"version": "27.2"}, [duo, phone]), [phone, duo],
         )
-        with self.assertRaises(ValueError):
-            LAUNCH.select_device_type({"version": "27.2"}, [duo])
+        self.assertEqual(LAUNCH.select_device_type({"version": "27.2"}, [duo]), duo)
+
+    @patch.object(LAUNCH, "create_device")
+    def test_unusable_runtime_does_not_mask_another_available_ios27(self, create):
+        runtimes = [{
+            "identifier": f"com.apple.CoreSimulator.SimRuntime.iOS-{version}",
+            "version": version, "isAvailable": True,
+        } for version in ["27.2", "27.1", "26.5"]]
+        create.side_effect = [ValueError("no compatible profile"), "new-device"]
+        runtime, device = LAUNCH.create_test_device(runtimes, [])
+        self.assertEqual(runtime["version"], "27.1")
+        self.assertEqual(device, "new-device")
+        create.side_effect = ValueError("no compatible profile")
+        with self.assertRaisesRegex(ValueError, "cannot be skipped"):
+            LAUNCH.create_test_device(runtimes, [])
 
     def test_single_native_compilation_and_boot_failure_gate(self):
         script = (ROOT / "scripts/ios_launch_test.py").read_text()
