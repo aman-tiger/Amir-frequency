@@ -345,11 +345,32 @@ jobs:
 
       - name: Prepare iOS API Key
         shell: bash
+        env:
+          IOS_API_STORE_KEY_BASE64: ${{ secrets.IOS_API_STORE_KEY_BASE64 }}
         run: |
-          KEY_CONTENT=$(echo "${{ secrets.IOS_API_STORE_KEY_BASE64 }}" | base64 --decode)
-          echo "IOS_API_KEY_CONTENT<<EOF" >> $GITHUB_ENV
-          echo "$KEY_CONTENT" >> $GITHUB_ENV
-          echo "EOF" >> $GITHUB_ENV
+          set +x
+          KEY_CONTENT=$(printf '%s' "$IOS_API_STORE_KEY_BASE64" | base64 --decode)
+          if [ -z "$KEY_CONTENT" ]; then
+            echo "::error::App Store Connect API key is empty"
+            exit 1
+          fi
+          # Register both the complete PEM and each line BEFORE exposing it
+          # to subsequent steps. Base64 secret masking does not cover decoded PEM.
+          MASKED_CONTENT="${KEY_CONTENT//%/%25}"
+          MASKED_CONTENT="${MASKED_CONTENT//$'\r'/%0D}"
+          MASKED_CONTENT="${MASKED_CONTENT//$'\n'/%0A}"
+          printf '::add-mask::%s\n' "$MASKED_CONTENT"
+          while IFS= read -r KEY_LINE; do
+            if [ -n "$KEY_LINE" ]; then
+              printf '::add-mask::%s\n' "${KEY_LINE//%/%25}"
+            fi
+          done <<< "$KEY_CONTENT"
+          {
+            printf 'IOS_API_KEY_CONTENT<<EOF\n'
+            printf '%s\n' "$KEY_CONTENT"
+            printf 'EOF\n'
+          } >> "$GITHUB_ENV"
+          unset KEY_CONTENT MASKED_CONTENT KEY_LINE
 
       - name: Upload to TestFlight
         uses: apple-actions/upload-testflight-build@v1

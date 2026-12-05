@@ -110,6 +110,40 @@ SwiftPM auto-migration в эту поставку не включать.
 - Проверять SHA запуска и каждый шаг, особенно signing/export/upload;
   сообщать URL, build number, ошибку/итог. Production runtime logs отдельно.
 
+### GitHub auth и текущий запуск
+
+- Push поставки выполнен: `38f71d8..a5f1727`. Автоматически создан
+  [Actions run 47381458129 / №90](https://github.com/aman-tiger/Amir-frequency/actions/runs/47381458129),
+  SHA `a5f17278e5bb4d7892be3c2eacc200c3b6457727`; расчётный build **196**.
+  Попытка 1 не получила runner. Попытка 2: archive и fallback export IPA
+  успешны, upload отклонён Apple (90062/90186): версия 1.0.0 закрыта.
+  Android успешно загружен в internal draft. В TestFlight build 196 не доставлен.
+- Подробности и дальнейший результат — `design/testflight-2026-12-04.md`.
+  Владелец разрешил версию 1.0.1, исправление CI и новый push/build.
+  Перед новой отправкой проверить тесты; не перезапускать старый SHA:
+  увеличение одного build number не устраняет закрытую версию 1.0.0.
+- Первоначальный push получил 403: переменная `GITHUB_TOKEN` выбирала
+  `amanvelikiigmailcom`, несмотря на подключённый `aman-tiger`.
+  Не менять remote и не запрашивать новые секреты ради обхода этой ошибки.
+- Для этого репозитория с существующей авторизацией сработало:
+
+  ```sh
+  env -u GITHUB_TOKEN -u GH_TOKEN gh auth switch --hostname github.com --user aman-tiger
+  env -u GITHUB_TOKEN -u GH_TOKEN git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin taha-new-master
+  env -u GITHUB_TOKEN -u GH_TOKEN gh run list --workflow build.yml
+  ```
+
+  Исключение переменных действует только для команды; значения не читать,
+  не печатать и не сохранять. Команда push выше — справка, не постоянное
+  разрешение на новые отправки.
+
+- Старый workflow раскрыл декодированный App Store Connect API-ключ в логах.
+  Владелец пока отказался от замены credentials; риск остаётся открытым.
+  Новый код маскирует PEM целиком и построчно до передачи через GITHUB_ENV.
+  Не печатать raw logs: при чтении через CLI сначала удалять PEM-блоки
+  и прочие secret values до вывода инструменту/в чат.
+  Не отзывать ключ/удалять серверные логи без отдельного разрешения.
+
 ## Документация
 
 - `PLAN.md` — незавершённое; выполненное убирать после записи доказательств.
