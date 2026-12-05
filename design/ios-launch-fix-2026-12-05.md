@@ -142,6 +142,27 @@ No further manual log collection is required from the owner to proceed.
 - Full local pipeline after bootstrap change:182 app/31 Python/3 plugin/
   4 Functions tests passed; analyzer/TypeScript clean. This is a new candidate,
   not proof that the reported device failure or native test is fixed.
+- Run100 https://github.com/aman-tiger/Amir-frequency/actions/runs/47531103988
+  (`a0849f8`): native build and cold launch reached the real onboarding in~37s;
+  title assertion passed and attachment `Real onboarding after cold launch`
+  was saved. This confirms removal of the observed splash-blocking path in
+  this simulator run, not physical release QA.
+  Next assertion failed after Home press: Runner was not observed in background
+  or suspended state within10s. Actual state was not recorded by that assertion.
+  Build206 was NOT sent to TestFlight. Android internal draft succeeded.
+- Follow-up UI automation launches Settings to force a real app-to-app
+  background transition rather than relying on a Home press potentially consumed
+  by a permission sheet. Still requires Settings foreground AND Runner background/
+  suspended, then real onboarding after return/relaunch. Adds transition
+  screenshot and actual Runner state to failure diagnostics. No production code
+  changed in this follow-up; whether the prior Home failure is app/automation
+  remains unproven. Swift typecheck and Python31 tests passed.
+- Run99 xcresult retrieved successfully via streaming CLI. Exported hierarchy
+  shows native `LaunchImage` only; app stdout shows Qonversion initialized and
+  notification permission denied before UI stalls. FirebaseSessions also reports
+  SecItemCopyMatching(-34018) in the unsigned simulator. No matching native crash
+  is established from these SDK warnings. Run100 artifact15939706816 retrieval
+  pending for independent screenshot/lifecycle inspection.
 
 ## Still required
 

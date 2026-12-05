@@ -29,9 +29,18 @@ class RunnerTests: XCTestCase {
     screenshot.lifetime = .keepAlways
     add(screenshot)
 
-    XCUIDevice.shared.press(.home)
+    // A Home press can be consumed by a late system permission sheet. Opening
+    // another real application deterministically takes Runner out of foreground.
+    let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+    settings.launch()
+    XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 20))
+    let backgroundScreenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    backgroundScreenshot.name = "System screen during background transition"
+    backgroundScreenshot.lifetime = .keepAlways
+    add(backgroundScreenshot)
     XCTAssertTrue(
-      app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended
+      app.wait(for: .runningBackground, timeout: 20) || app.state == .runningBackgroundSuspended,
+      "Runner did not enter background; actual state: \(app.state.rawValue)"
     )
     app.activate()
     XCTAssertTrue(title.waitForExistence(timeout: 20))

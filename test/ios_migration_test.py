@@ -180,6 +180,9 @@ class IOSSceneTest(unittest.TestCase):
         native_test = (ROOT / "ios/RunnerTests/RunnerTests.swift").read_text()
         for check in ['app.launch()', 'title.exists', 'app.activate()', 'app.terminate()']:
             self.assertIn(check, native_test)
+        self.assertIn('XCUIApplication(bundleIdentifier: "com.apple.Preferences")', native_test)
+        self.assertIn("settings.wait(for: .runningForeground", native_test)
+        self.assertIn("app.state.rawValue", native_test)
 
     def test_runtime_gate_rejects_absent_old_unavailable(self):
         for runtimes in [[], [{
