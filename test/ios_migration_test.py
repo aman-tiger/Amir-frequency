@@ -199,6 +199,21 @@ class IOSSceneTest(unittest.TestCase):
         } for version in ["27.1", "27.2", "26.5"]]
         self.assertEqual(LAUNCH.select_runtime(runtimes)["version"], "27.2")
 
+    def test_old_device_last_in_list_never_selected_for_ios27(self):
+        modern = {
+            "name": "iPhone 18 Pro", "minRuntimeVersion": 27 << 16,
+            "maxRuntimeVersion": 0xFFFFFFFF,
+        }
+        old = {
+            "name": "iPhone 6s Plus", "minRuntimeVersion": 9 << 16,
+            "maxRuntimeVersion": (15 << 16) | 0xFFFF,
+        }
+        runtime = {"version": "27.2"}
+        self.assertEqual(LAUNCH.select_device_type(runtime, [modern, old]), modern)
+        self.assertEqual(LAUNCH.select_device_type(runtime, [old, modern]), modern)
+        with self.assertRaisesRegex(ValueError, "compatible"):
+            LAUNCH.select_device_type(runtime, [old])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -56,8 +56,33 @@ No further manual log collection is required from the owner to proceed.
   This checks source types, not actual execution.
 - Flutter added missing optional CocoaPods includes to Debug/Release xcconfig;
   reviewed and retained to make native SDK linkage explicit.
-- Native unsigned device compilation started separately; result pending.
+- Native unsigned device build exited1 before compilation: CocoaPods download
+  of BoringSSL-GRPC failed (`git clone` of google/boringssl, curl56 timeout /
+  early EOF). This is a dependency transport failure, not evidence that native
+  source compiles or that UIScene migration failed. No dependency version changed
+  to work around the network failure.
 - Native launch test not executed locally: runtime absent.
+
+## Candidate delivery
+
+- Commit `be5fd9ef0ff9b27952034bf9df5847ebcd904212` pushed to `taha-new-master`.
+- CI run94: https://github.com/aman-tiger/Amir-frequency/actions/runs/47507143274
+  iOS failed at simulator creation, before compilation/signing/upload.
+  Build200 was NOT delivered to TestFlight.
+- Root cause in new gate: `simctl list devicetypes` lists oldest devices last;
+  selecting the last iPhone chose iPhone6sPlus (maximum iOS15) for iOS27.2.
+  Selection now checks device min/max runtime bounds and chooses a compatible
+  iPhone independently of list ordering. Regression test covers both orders and
+  rejects an old-only list. Python suite now25 passed.
+- Local network retry uses `http.version=HTTP/1.1` only in the build subprocess
+  environment, with a20-minute outer timeout. No global Git config, TLS bypass,
+  SSH/remote rewrite, cache deletion or dependency changes.
+  Result pending; HTTP/2 being the underlying cause is not established.
+- Research: Atlassian explains curl56/early EOF as an incomplete receive caused
+  by interrupted transport; firewall/VPN/proxy are possible, not proven here:
+  https://confluence.atlassian.com/stashkb/git-clone-fails-error-rpc-failed-result-56-http-code-200-693897332.html
+  Git documents `http.version` and process-scoped configuration:
+  https://git-scm.com/docs/git-config
 
 ## Still required
 

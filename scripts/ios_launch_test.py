@@ -25,16 +25,30 @@ def select_runtime(runtimes):
     return max(candidates, key=lambda item: tuple(map(int, item["version"].split("."))))
 
 
+def select_device_type(runtime, device_types):
+    parts = [int(part) for part in runtime["version"].split(".")]
+    parts += [0] * (3 - len(parts))
+    version = (parts[0] << 16) | (parts[1] << 8) | parts[2]
+    candidates = [
+        item for item in device_types
+        if item["name"].startswith("iPhone")
+        and item.get("minRuntimeVersion", 0xFFFFFFFF) <= version
+        <= item.get("maxRuntimeVersion", -1)
+    ]
+    if not candidates:
+        raise ValueError("No iPhone device type compatible with selected runtime")
+    return max(candidates, key=lambda item: (item["minRuntimeVersion"], item["name"]))
+
+
 def main():
     runtime = select_runtime(json.loads(simctl("list", "runtimes", "--json"))["runtimes"])
     types = json.loads(simctl("list", "devicetypes", "--json"))["devicetypes"]
-    iphones = [item for item in types if item["name"].startswith("iPhone")]
-    if not iphones:
-        raise ValueError("No iPhone simulator device type")
+    device_type = select_device_type(runtime, types)
     output = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "amir-launch"
     output.mkdir(parents=True, exist_ok=True)
     # Create our own empty sandbox; never erase a developer's existing simulator.
-    device = simctl("create", "Amir launch gate", iphones[-1]["identifier"], runtime["identifier"])
+    print(f"Testing {device_type['name']} on iOS {runtime['version']}", flush=True)
+    device = simctl("create", "Amir launch gate", device_type["identifier"], runtime["identifier"])
     try:
         simctl("boot", device)
         subprocess.run(["xcrun", "simctl", "bootstatus", device, "-b"], check=True, timeout=300)
