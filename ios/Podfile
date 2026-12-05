@@ -1,4 +1,5 @@
-platform :ios, '14.0'
+platform :ios, '15.0'
+require_relative '../scripts/ios_deployment_target'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -39,9 +40,9 @@ post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
     
-    # Ensure deployment target is at least 14.0 for all pods
+    # Apply a floor, never downgrade a dependency that requires a newer iOS.
     target.build_configurations.each do |config|
-      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '14.0'
+      ensure_minimum_ios_deployment_target(config)
       # Strip microphone code from audio_session and other libraries
       config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['$(inherited)', 'AUDIO_SESSION_MICROPHONE=0']
     end

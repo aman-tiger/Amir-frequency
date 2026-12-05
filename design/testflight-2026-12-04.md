@@ -33,7 +33,13 @@
   before writing to GITHUB_ENV. Added synthetic regression tests in
   `test/ci_key_masking_test.py`; no real secrets used.
 - Owner explicitly authorized another build/push for these fixes.
-- New run URL and final result to be recorded after push.
+- Push succeeded: `a5f1727..9cd894e`.
+- New run: [47486831405 / №91](https://github.com/aman-tiger/Amir-frequency/actions/runs/47486831405),
+  SHA `9cd894ee6429b7355d94ff1467998bad812665ba`.
+  Version/build: **1.0.1 (197)**. iOS build/export and TestFlight upload succeeded.
+  Apple sent SDK26.5/minimum14.0 future-requirement warnings. Processing/device
+  availability not independently verified. Android failed at Build Android AAB.
+  Follow-up migration: `ios-sdk-migration-2026-12-05.md`.
 - Pre-push validation after masking correction: `python3 scripts/checks.py`
   exit 0; 182 Flutter app tests, 8 Python (including 2 masking regressions),
   3 plugin and 4 Functions tests; analyzer and TypeScript clean.

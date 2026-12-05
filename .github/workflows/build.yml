@@ -83,10 +83,16 @@ jobs:
 
   ios:
     name: Build iOS IPA
-    runs-on: macos-26
+    runs-on: xcode-27
+    env:
+      # Pin the compiler/SDK, not only the mutable runner image default.
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Verify iOS toolchain
+        run: python3 scripts/verify_ios_build.py toolchain
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -172,6 +178,11 @@ jobs:
           sed -i '' 's/^const _fontWeightToFilenameWeightParts = {$/final _fontWeightToFilenameWeightParts = {/' "$VARIANT_FILE"
           sed -i '' 's/^const _fontStyleToFilenameStyleParts = {$/final _fontStyleToFilenameStyleParts = {/' "$VARIANT_FILE"
           echo "google_fonts patched"
+
+      - name: Run iOS migration and app regression tests
+        run: |
+          python3 -m unittest discover -s test -p '*_test.py'
+          flutter test --no-pub --reporter expanded
 
       - name: Import iOS Certificate & Provisioning Profile
         env:
@@ -335,6 +346,19 @@ jobs:
           fi
           echo "IPA found: $IPA_PATH"
           echo "IPA_PATH=$IPA_PATH" >> $GITHUB_ENV
+
+      - name: Verify exported iOS release
+        run: |
+          BUILD_NUMBER=$((106 + ${{ github.run_number }}))
+          APP_VERSION=$(sed -n 's/^version: \([^+]*\)+.*/\1/p' pubspec.yaml)
+          python3 scripts/verify_ios_build.py ipa "$IPA_PATH" \
+            --version "$APP_VERSION" --build-number "$BUILD_NUMBER"
+          ARCHIVE_APP=$(find build/ios/archive/Runner.xcarchive/Products/Applications -maxdepth 1 -name '*.app' -type d | head -n 1)
+          if [ -z "$ARCHIVE_APP" ]; then
+            echo "::error::Signed archive application is missing"
+            exit 1
+          fi
+          codesign --verify --deep --strict "$ARCHIVE_APP"
 
       - name: Upload IPA as artifact
         uses: actions/upload-artifact@v4

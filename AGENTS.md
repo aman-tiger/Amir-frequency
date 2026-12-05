@@ -82,6 +82,27 @@ plugin tests, Functions TypeScript noEmit и mocked Node tests; без deploy.
 Перед включением изменений lockfile проверять diff. CocoaPods сохраняется,
 SwiftPM auto-migration в эту поставку не включать.
 
+### Миграция iOS — 2026-12-05
+
+- Владелец утвердил план Xcode27.2 / SDK27.2 / minimum iOS15 с проверками
+  после каждого изменения и последующей TestFlight-сборкой.
+- `.github/workflows/build.yml`: runner `xcode-27`, явный `DEVELOPER_DIR`
+  для Xcode27.2; не полагаться на default образа (27.1).
+- `scripts/verify_ios_build.py`: реальные toolchain и exported IPA gates
+  перед загрузкой. Версии SDK не подделывать в Info.plist.
+- Minimum15.0: `ios/Podfile`, `ios/Runner.xcodeproj/project.pbxproj`,
+  `ios/Flutter/AppFrameworkInfo.plist`. `scripts/ios_deployment_target.rb`
+  сохраняет более высокий minimum конкретного Pod, не понижать до15 вслепую.
+- Девять regression-проверок — `test/ios_migration_test.py`; полный
+  локальный прогон:182 app /17 Python /3 plugin /4 Functions, analyzer/tsc чистые.
+  Это не доказательство совместимости CI Flutter3.35.2 и native runtime;
+  в CI также добавлены Python/app tests до импорта сертификатов.
+- Не обновлять Flutter/плагины без необходимости, не мигрировать попутно
+  на Swift6/SwiftPM и не менять подписку/credentials.
+- Отчёт и оставшаяся native/Apple проверка:
+  `design/ios-sdk-migration-2026-12-05.md`. iOS14 лишается новых обновлений;
+  сохранение поддержки iOS15 требует отдельного тестирования на старой ОС.
+
 ## Qonversion и дизайн
 
 - Проект Hum razz, UID `cxm1PO8A`; screen `Q9SgP3MO`, context `final_screen`.
