@@ -93,6 +93,11 @@ SwiftPM auto-migration в эту поставку не включать.
   Обязателен iOS27+ runtime; отсутствие runtime — ошибка, не skip.
   Готовый IPA также проверяется на scene manifest и точный Bundle ID.
   Присланный BackgroundShortcutRunner disk-writes report — не crash приложения.
+- Run99 впервые прошёл native compilation и запустил XCUITest, но онбординг
+  не появился за120s при живом процессе. `lib/main.dart` больше не должен ждать
+  NotificationService/FCM/Firestore до первого кадра: optional push init вынесен
+  в post-frame callback. Статический контракт `test/startup_contract_test.py`;
+  окончательное доказательство — неизменённый настоящий native UI test.
 - Владелец утвердил план Xcode27.2 / SDK27.2 / minimum iOS15 с проверками
   после каждого изменения и последующей TestFlight-сборкой.
 - `.github/workflows/build.yml`: runner `xcode-27`, явный `DEVELOPER_DIR`

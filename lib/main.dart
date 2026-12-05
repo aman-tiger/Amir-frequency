@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
@@ -100,22 +101,6 @@ Future<void> main() async {
         await Get.putAsync(() => AnalyticsService().init(), permanent: true);
         await Get.putAsync(() => FirebaseService().init(), permanent: true);
 
-        // Initialize NotificationService (handles permission & token fetch)
-        await Get.putAsync(() => NotificationService().init(), permanent: true);
-
-        // Print FCM token for debug
-
-        // Handle cold start notifications
-        final RemoteMessage? initialMessage = await FirebaseMessaging.instance
-            .getInitialMessage();
-
-        if (initialMessage != null) {
-          debugPrint(
-            'App opened from terminated state via notification: ${initialMessage.messageId}',
-          );
-          // You can navigate to a screen here based on payload
-        }
-
         initialRoute = _determineInitialRoute(storageService);
       } catch (e) {
         debugPrint('Initialization error: $e');
@@ -132,6 +117,12 @@ Future<void> main() async {
 
       runApp(MyApp(initialRoute: initialRoute));
 
+      // Push token/profile registration can wait indefinitely for the network.
+      // It must never hold the native splash or gate the first Flutter screen.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_initializeNotifications());
+      });
+
       // Track App_Open
       Get.find<AnalyticsService>().logEvent(
         'App_Open',
@@ -142,6 +133,20 @@ Future<void> main() async {
       );
     },
   );
+}
+
+Future<void> _initializeNotifications() async {
+  try {
+    await Get.putAsync(() => NotificationService().init(), permanent: true);
+    final RemoteMessage? initialMessage =
+        await FirebaseMessaging.instance.getInitialMessage();
+    if (initialMessage != null) {
+      // No message IDs, tokens or payloads in startup logs.
+      debugPrint('App opened from terminated state via notification');
+    }
+  } catch (_) {
+    debugPrint('Optional notification initialization failed');
+  }
 }
 
 String _determineInitialRoute(StorageService storage) {

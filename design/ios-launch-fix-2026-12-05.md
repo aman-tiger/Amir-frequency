@@ -123,6 +123,25 @@ No further manual log collection is required from the owner to proceed.
   runtimes when a runtime has no usable phone; never falls back to pre27 or skip.
   Prints only public simulator metadata to diagnose runner image differences.
   Python30 tests passed, including runtime-pair fallback/exhaustion.
+- Run99 https://github.com/aman-tiger/Amir-frequency/actions/runs/47522106684:
+  iPhone17Pro/iOS27.2 selected, native compilation completed and XCUITest ran.
+  Process remained foreground but the expected onboarding title did not appear
+  within120s. Test failed143s after start; no build205/TestFlight upload.
+  Compressed run-log download succeeded after raw log downloads timed out.
+  xcresult artifact15935400270 is~97MB; manual artifact retrieval timed out900s,
+  streaming `gh run download` is still pending. No screenshot diagnosis yet.
+- Code inspection found a definite bootstrap blocking hazard: before runApp,
+  main awaited NotificationService.init(), which awaits FCM registration and
+  Firestore profile writes without an overall deadline. A denied notification
+  prompt was observed in the UI test; this is consistent with waiting inside
+  startup but not a stack-level confirmation of the exact pending await.
+- Follow-up moves notification initialization/cold-message lookup after the first
+  Flutter frame, keeps all notifications/cold-message calls and catches optional
+  initialization failures without logging IDs/tokens/payloads. No subscription,
+  entitlement, pricing, ATT or audio-policy changes. Native assertion unchanged.
+- Full local pipeline after bootstrap change:182 app/31 Python/3 plugin/
+  4 Functions tests passed; analyzer/TypeScript clean. This is a new candidate,
+  not proof that the reported device failure or native test is fixed.
 
 ## Still required
 
