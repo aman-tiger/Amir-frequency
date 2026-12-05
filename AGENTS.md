@@ -84,6 +84,15 @@ SwiftPM auto-migration в эту поставку не включать.
 
 ### Миграция iOS — 2026-12-05
 
+- После запуска199 владелец сообщил о падении. Найдена пропущенная миграция
+  `UIScene`; успешная компиляция не доказывала native launch. Владелец явно
+  разрешил план Flutter3.44.4/UIScene/native gate и новую TestFlight-поставку.
+  Новая CI версия Flutter —3.44.4 для обеих платформ, не возвращать3.35.2.
+  `scripts/ios_launch_test.py` запускает настоящий XCUITest через RunnerTests
+  (бывший пустой unit target), без mocks/доступа в обход entitlement.
+  Обязателен iOS27+ runtime; отсутствие runtime — ошибка, не skip.
+  Готовый IPA также проверяется на scene manifest и точный Bundle ID.
+  Присланный BackgroundShortcutRunner disk-writes report — не crash приложения.
 - Владелец утвердил план Xcode27.2 / SDK27.2 / minimum iOS15 с проверками
   после каждого изменения и последующей TestFlight-сборкой.
 - `.github/workflows/build.yml`: runner `xcode-27`, явный `DEVELOPER_DIR`
@@ -102,6 +111,12 @@ SwiftPM auto-migration в эту поставку не включать.
 - Отчёт и оставшаяся native/Apple проверка:
   `design/ios-sdk-migration-2026-12-05.md`. iOS14 лишается новых обновлений;
   сохранение поддержки iOS15 требует отдельного тестирования на старой ОС.
+- Итог миграции: `25c565e`, Actions run93 `47494750898` полностью зелёный.
+  CI Flutter3.35.2:182 app/17 Python passed; настоящий IPA **1.0.1 (199)**,
+  SDK27.2/minimum15.0, подпись и TestFlight upload успешны.
+  ITMS-90725/90068 отсутствуют в доступных upload logs.
+  Apple post-upload processing и device QA ещё не подтверждены.
+  Не повторять ненужный upgrade Flutter ради этих предупреждений.
 
 ## Qonversion и дизайн
 

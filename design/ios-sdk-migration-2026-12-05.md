@@ -78,16 +78,35 @@ Follow-up: added stable `player-timer` key; test still asserts the label,
 opens the real timer sheet and checks900 seconds after choosing15 minutes.
 Targeted regression passed locally; full suite re-run before another push.
 No test skipped and no Flutter/dependency update performed.
-Final native/Apple/device results remain pending.
+Follow-up committed/pushed as `25c565e78e53603cf213e1f88e49ea93516c6770`.
+[Actions run93 / 47494750898](https://github.com/aman-tiger/Amir-frequency/actions/runs/47494750898)
+completed **successfully**, both iOS and Android:
+
+- Actual CI toolchain: Xcode27.2 / SDK27.2.
+- CI regressions:17 Python and182 Flutter app tests passed on Flutter3.35.2.
+- Archive, fallback export and signature gate succeeded.
+- Actual exported IPA gate: **1.0.1 (199)**, SDK27.2, minimum iOS15.0.
+- TestFlight upload: **UPLOAD SUCCEEDED with no errors**.
+- ITMS-90725 / ITMS-90068 absent from available upload logs.
+- No unmasked private-key PEM marker detected in the retrieved iOS job logs.
+  This does not revoke the earlier exposure or prove all secrets safe.
+- Android build and Google Play internal draft upload succeeded.
+
+Apple post-upload processing/email and device availability/QA remain unverified.
+No Flutter/plugin upgrade was necessary to compile/upload this build.
+**This did not establish startup compatibility.** The owner subsequently
+reported a failure on opening199; the missing UIScene migration requires
+Flutter3.44.4 and a native launch gate. Follow-up:
+[startup incident and fix](ios-launch-fix-2026-12-05.md).
 
 Local full pipeline passed: `python3 scripts/checks.py`, exit0:
 182 Flutter app, 17 Python, 3 plugin, 4 Functions tests; full analyzer and
 TypeScript clean. Ruby/plist/YAML syntax checks and real local toolchain check
 passed independently. No dependency lock changes were required.
 
-- New CI run with current Flutter/Xcode combination, archive/export and signature.
-- Verify actual exported metadata, successful TestFlight upload and Apple results:
-  both original warnings must be absent from the new processing result.
+- Confirm Apple post-upload processing/email and TestFlight availability; the
+  original warnings are absent from upload logs, not yet independently checked
+  in a subsequent Apple processing report.
 - Device QA on minimum supported iOS and newest iOS: launch, Qonversion
   purchase/trial/restore, access denied paths, background audio, interruptions,
   Bluetooth, saved state/locales and UI. New Xcode simulators do not by themselves

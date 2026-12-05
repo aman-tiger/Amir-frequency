@@ -13,6 +13,26 @@ SDK_VERSION = "27.2"
 MINIMUM_IOS = "15.0"
 
 
+def verify_scene_manifest(info):
+    manifest = info.get("UIApplicationSceneManifest", {})
+    if manifest.get("UIApplicationSupportsMultipleScenes") is not False:
+        raise ValueError("IPA scene check failed: UIApplicationSupportsMultipleScenes")
+    scenes = manifest.get("UISceneConfigurations", {}).get(
+        "UIWindowSceneSessionRoleApplication", [],
+    )
+    if len(scenes) != 1:
+        raise ValueError("IPA scene check failed: UIWindowSceneSessionRoleApplication")
+    expected = {
+        "UISceneClassName": "UIWindowScene",
+        "UISceneDelegateClassName": "FlutterSceneDelegate",
+        "UISceneConfigurationName": "flutter",
+        "UISceneStoryboardFile": "Main",
+    }
+    for key, value in expected.items():
+        if scenes[0].get(key) != value:
+            raise ValueError(f"IPA scene check failed: {key}")
+
+
 def verify_toolchain():
     xcode = subprocess.check_output(["xcodebuild", "-version"], text=True)
     match = re.search(r"^Xcode ([\d.]+)$", xcode, re.MULTILINE)
@@ -36,6 +56,7 @@ def verify_ipa(path, version, build_number):
             raise ValueError("Expected exactly one top-level application in IPA")
         info = plistlib.loads(ipa.read(candidates[0]))
     expected = {
+        "CFBundleIdentifier": "com.hidavo.frequencygenerator",
         "DTSDKName": f"iphoneos{SDK_VERSION}",
         "MinimumOSVersion": MINIMUM_IOS,
         "CFBundleShortVersionString": version,
@@ -45,6 +66,7 @@ def verify_ipa(path, version, build_number):
         if info.get(key) != value:
             # Do not dump Info.plist or environment: only the failed field name.
             raise ValueError(f"IPA metadata check failed: {key}")
+    verify_scene_manifest(info)
     print(
         f"Verified IPA {version} ({build_number}), "
         f"iOS SDK {SDK_VERSION}, minimum iOS {MINIMUM_IOS}"

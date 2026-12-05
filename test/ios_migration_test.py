@@ -17,6 +17,25 @@ SPEC = importlib.util.spec_from_file_location(
 )
 VERIFY = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(VERIFY)
+LAUNCH_SPEC = importlib.util.spec_from_file_location(
+    "ios_launch_test", ROOT / "scripts/ios_launch_test.py",
+)
+LAUNCH = importlib.util.module_from_spec(LAUNCH_SPEC)
+LAUNCH_SPEC.loader.exec_module(LAUNCH)
+
+
+def scene_manifest():
+    return {
+        "UIApplicationSupportsMultipleScenes": False,
+        "UISceneConfigurations": {
+            "UIWindowSceneSessionRoleApplication": [{
+                "UISceneClassName": "UIWindowScene",
+                "UISceneDelegateClassName": "FlutterSceneDelegate",
+                "UISceneConfigurationName": "flutter",
+                "UISceneStoryboardFile": "Main",
+            }],
+        },
+    }
 
 
 class IOSMinimumTest(unittest.TestCase):
@@ -80,6 +99,11 @@ class IOSReleaseGateTest(unittest.TestCase):
             VERIFY.verify_toolchain()
 
     def verify_fixture(self, metadata, name="Payload/Test.app/Info.plist"):
+        metadata = {
+            "CFBundleIdentifier": "com.hidavo.frequencygenerator",
+            "UIApplicationSceneManifest": scene_manifest(),
+            **metadata,
+        }
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "synthetic.ipa"
             with zipfile.ZipFile(path, "w") as ipa:
@@ -100,6 +124,7 @@ class IOSReleaseGateTest(unittest.TestCase):
         for key, wrong in [
             ("DTSDKName", "iphoneos26.5"), ("MinimumOSVersion", "14.0"),
             ("CFBundleShortVersionString", "1.0.0"), ("CFBundleVersion", "197"),
+            ("CFBundleIdentifier", "com.example.wrong"),
         ]:
             with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
                 self.verify_fixture({**valid, key: wrong})
@@ -107,6 +132,72 @@ class IOSReleaseGateTest(unittest.TestCase):
     def test_missing_top_level_application_rejected(self):
         with self.assertRaisesRegex(ValueError, "exactly one"):
             self.verify_fixture({}, "Payload/Test.app/Frameworks/Foo.framework/Info.plist")
+
+
+class IOSSceneTest(unittest.TestCase):
+    def test_native_manifest_matches_flutter_lifecycle(self):
+        info = plistlib.loads((ROOT / "ios/Runner/Info.plist").read_bytes())
+        VERIFY.verify_scene_manifest(info)
+        delegate = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
+        self.assertIn("FlutterImplicitEngineDelegate", delegate)
+        launch, callback = delegate.split("func didInitializeImplicitFlutterEngine", 1)
+        self.assertNotIn("GeneratedPluginRegistrant.register", launch)
+        self.assertIn("GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)", callback)
+        self.assertIn("UNUserNotificationCenter.current().delegate = self", launch)
+        self.assertNotIn("rootViewController", delegate)
+
+    def test_missing_manifest_rejected(self):
+        with self.assertRaisesRegex(ValueError, "scene check"):
+            VERIFY.verify_scene_manifest({})
+
+    def test_broken_scene_configuration_rejected(self):
+        for key in ["UISceneClassName", "UISceneDelegateClassName",
+                    "UISceneConfigurationName", "UISceneStoryboardFile"]:
+            with self.subTest(key=key):
+                manifest = scene_manifest()
+                manifest["UISceneConfigurations"]["UIWindowSceneSessionRoleApplication"][0][key] = "wrong"
+                with self.assertRaisesRegex(ValueError, key):
+                    VERIFY.verify_scene_manifest({"UIApplicationSceneManifest": manifest})
+
+    def test_real_ipa_gate_rejects_absent_manifest(self):
+        with self.assertRaisesRegex(ValueError, "scene check"):
+            IOSReleaseGateTest().verify_fixture({
+                "DTSDKName": "iphoneos27.2", "MinimumOSVersion": "15.0",
+                "CFBundleShortVersionString": "1.0.1", "CFBundleVersion": "198",
+                "UIApplicationSceneManifest": {},
+            })
+
+    def test_ci_flutter_pin_and_native_gate_before_signing(self):
+        workflow = (ROOT / ".github/workflows/build.yml").read_text()
+        self.assertEqual(workflow.count('flutter-version: "3.44.4"'), 2)
+        ios = workflow.split("\n  ios:\n", 1)[1]
+        self.assertLess(ios.index("Native iOS launch gate"), ios.index("Import iOS Certificate"))
+        self.assertIn("python3 scripts/ios_launch_test.py", ios)
+        self.assertNotIn("continue-on-error", ios)
+        project = (ROOT / "ios/Runner.xcodeproj/project.pbxproj").read_text()
+        self.assertIn('productType = "com.apple.product-type.bundle.ui-testing"', project)
+        self.assertEqual(project.count("TEST_TARGET_NAME = Runner;"), 3)
+        native_test = (ROOT / "ios/RunnerTests/RunnerTests.swift").read_text()
+        for check in ['app.launch()', 'title.exists', 'app.activate()', 'app.terminate()']:
+            self.assertIn(check, native_test)
+
+    def test_runtime_gate_rejects_absent_old_unavailable(self):
+        for runtimes in [[], [{
+            "identifier": "com.apple.CoreSimulator.SimRuntime.iOS-26-2",
+            "version": "26.2", "isAvailable": True,
+        }], [{
+            "identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+            "version": "27.2", "isAvailable": False,
+        }]]:
+            with self.subTest(runtimes=runtimes), self.assertRaises(ValueError):
+                LAUNCH.select_runtime(runtimes)
+
+    def test_latest_available_ios_runtime_selected(self):
+        runtimes = [{
+            "identifier": f"com.apple.CoreSimulator.SimRuntime.iOS-{version.replace('.', '-')}",
+            "version": version, "isAvailable": True,
+        } for version in ["27.1", "27.2", "26.5"]]
+        self.assertEqual(LAUNCH.select_runtime(runtimes)["version"], "27.2")
 
 
 if __name__ == "__main__":

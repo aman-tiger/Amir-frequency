@@ -52,6 +52,18 @@ Firebase and audio. Never initiate real payments or production writes.
 Keep platform/device checks separate and report them explicitly; passing the
 Flutter suite does not prove Bluetooth, interruptions or lock-screen playback.
 
+## Native iOS startup gate (separate from the mocked suite)
+
+`python3 scripts/ios_launch_test.py` requires Xcode27.2, Flutter3.44.4,
+CocoaPods dependencies/Firebase config, and an installed iOS27+ simulator runtime.
+It creates an isolated simulator and runs `ios/RunnerTests/RunnerTests.swift`
+as an XCUITest: real onboarding appears, background/return and process relaunch.
+No SDK or entitlement mocks; no purchases or audio are initiated. The native
+app may contact its normal SDK backends. CI runs this before signing/upload
+and retains xcresult with a screenshot. A missing runtime fails rather than
+skipping. Simulator Debug success still does not prove physical release launch,
+purchase behavior, notification delivery or iOS15 support.
+
 The broader regression matrix and pending checks are in
 [`POST_PAYWALL_PLAN.md`](../POST_PAYWALL_PLAN.md); onboarding/paywall requirements
 are in [`PLAN.md`](../PLAN.md).

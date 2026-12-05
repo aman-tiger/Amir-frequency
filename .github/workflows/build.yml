@@ -23,7 +23,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.35.2"
+          flutter-version: "3.44.4"
           channel: "stable"
           cache: true
 
@@ -97,7 +97,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.35.2"
+          flutter-version: "3.44.4"
           channel: "stable"
           cache: true
 
@@ -183,6 +183,18 @@ jobs:
         run: |
           python3 -m unittest discover -s test -p '*_test.py'
           flutter test --no-pub --reporter expanded
+
+      - name: Native iOS launch gate
+        timeout-minutes: 45
+        run: python3 scripts/ios_launch_test.py
+
+      - name: Preserve native launch results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-launch-results
+          path: ${{ runner.temp }}/amir-launch/Launch.xcresult
+          if-no-files-found: warn
 
       - name: Import iOS Certificate & Provisioning Profile
         env:
