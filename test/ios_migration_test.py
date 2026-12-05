@@ -258,7 +258,11 @@ class IOSSceneTest(unittest.TestCase):
         self.assertIn('"--config-only"', script)
         self.assertIn('"Data Migration Failed"', script)
         self.assertLess(script.index('"--config-only"'), script.index('simctl("boot", device)'))
-        self.assertIn("timeout=2400", script)
+        self.assertIn("timeout=5400", script)
+        self.assertIn('"-jobs", "2"', script)
+        self.assertIn('"ARCHS=arm64"', script)
+        self.assertIn('"ONLY_ACTIVE_ARCH=YES"', script)
+        self.assertIn('"COMPILER_INDEX_STORE_ENABLE=NO"', script)
 
 
 if __name__ == "__main__":

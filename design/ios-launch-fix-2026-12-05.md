@@ -104,6 +104,16 @@ No further manual log collection is required from the owner to proceed.
   Python suite29 passed. This fixes infrastructure, not evidence of app launch.
 - Local HTTP/1.1 retry exceeded20min still in `pod install`; no successful
   local native compilation. HTTP/1.1 is not a confirmed fix for this network.
+- Run97 https://github.com/aman-tiger/Amir-frequency/actions/runs/47511594327:
+  reached actual xcodebuild compilation; no compiler diagnostic errors in
+  retrieved launch section, but timed out after2400s while compiling gRPC-Core.
+  Logs prove both x86_64 and arm64 were compiled. UI test never started and
+  build203 was not uploaded. Android internal draft succeeded.
+- Follow-up scopes simulator compilation to arm64/ONLY_ACTIVE_ARCH, disables
+  index-store work and caps Xcode parallel jobs at2. Allows90min for the first
+  cold native build/test (step115min including Pods/boot). Production archive
+  architecture/signing unchanged. Python29 tests pass; actual native execution
+  remains required and must not be inferred from these static contracts.
 
 ## Still required
 

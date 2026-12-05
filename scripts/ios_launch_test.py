@@ -102,8 +102,12 @@ def main():
             "-derivedDataPath", str(output / "DerivedData"),
             "-resultBundlePath", str(output / "Launch.xcresult"),
             "-parallel-testing-enabled", "NO",
+            "-jobs", "2",
+            "ARCHS=arm64",
+            "ONLY_ACTIVE_ARCH=YES",
+            "COMPILER_INDEX_STORE_ENABLE=NO",
             "CODE_SIGNING_ALLOWED=NO",
-        ], cwd=ROOT, check=True, timeout=2400)
+        ], cwd=ROOT, check=True, timeout=5400)
     finally:
         # Only this script's newly created simulator is removed.
         subprocess.run(["xcrun", "simctl", "shutdown", device], check=False)

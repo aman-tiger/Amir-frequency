@@ -185,7 +185,7 @@ jobs:
           flutter test --no-pub --reporter expanded
 
       - name: Native iOS launch gate
-        timeout-minutes: 75
+        timeout-minutes: 115
         run: python3 scripts/ios_launch_test.py
 
       - name: Preserve native launch results
