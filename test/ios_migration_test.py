@@ -214,6 +214,35 @@ class IOSSceneTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "compatible"):
             LAUNCH.select_device_type(runtime, [old])
 
+    def test_runtime_supported_profiles_override_loose_version_bounds(self):
+        modern = {
+            "name": "iPhone 17 Pro", "identifier": "phone",
+            "minRuntimeVersion": 26 << 16, "maxRuntimeVersion": 0xFFFFFFFF,
+        }
+        duo = {**modern, "name": "iPhone Duo", "identifier": "duo"}
+        runtime = {"version": "27.2", "supportedDeviceTypes": [{"identifier": "phone"}]}
+        self.assertEqual(LAUNCH.compatible_device_types(runtime, [duo, modern]), [modern])
+        runtime.pop("supportedDeviceTypes")
+        self.assertEqual(LAUNCH.select_device_type(runtime, [duo, modern]), modern)
+
+    @patch.object(LAUNCH.subprocess, "run")
+    def test_incompatible_profile_fallback_then_real_creation(self, run):
+        types = [{
+            "name": name, "identifier": name, "minRuntimeVersion": 27 << 16,
+            "maxRuntimeVersion": 0xFFFFFFFF,
+        } for name in ["iPhone A", "iPhone B"]]
+        runtime = {"version": "27.2", "identifier": "runtime"}
+        incompatible = subprocess.CalledProcessError(147, ["simctl"], stderr="Incompatible device")
+        run.side_effect = [incompatible, subprocess.CompletedProcess([], 0, stdout="new-device\n")]
+        self.assertEqual(LAUNCH.create_device(runtime, types), "new-device")
+        self.assertEqual(run.call_count, 2)
+        run.side_effect = [incompatible, incompatible]
+        with self.assertRaisesRegex(ValueError, "cannot be skipped"):
+            LAUNCH.create_device(runtime, types)
+        run.side_effect = subprocess.CalledProcessError(1, ["simctl"], stderr="Service unavailable")
+        with self.assertRaises(subprocess.CalledProcessError):
+            LAUNCH.create_device(runtime, types)
+
 
 if __name__ == "__main__":
     unittest.main()

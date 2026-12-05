@@ -25,30 +25,60 @@ def select_runtime(runtimes):
     return max(candidates, key=lambda item: tuple(map(int, item["version"].split("."))))
 
 
-def select_device_type(runtime, device_types):
+def compatible_device_types(runtime, device_types):
     parts = [int(part) for part in runtime["version"].split(".")]
     parts += [0] * (3 - len(parts))
     version = (parts[0] << 16) | (parts[1] << 8) | parts[2]
+    supported = runtime.get("supportedDeviceTypes")
+    supported_ids = {item["identifier"] for item in supported} if supported is not None else None
     candidates = [
         item for item in device_types
         if item["name"].startswith("iPhone")
         and item.get("minRuntimeVersion", 0xFFFFFFFF) <= version
         <= item.get("maxRuntimeVersion", -1)
+        and (supported_ids is None or item["identifier"] in supported_ids)
     ]
     if not candidates:
         raise ValueError("No iPhone device type compatible with selected runtime")
-    return max(candidates, key=lambda item: (item["minRuntimeVersion"], item["name"]))
+    # Prefer a conventional phone; version bounds alone do not guarantee that
+    # special device profiles (e.g. Duo) are supported by this runtime image.
+    preferred = ["iPhone 17 Pro", "iPhone 16 Pro", "iPhone 15 Pro"]
+    return sorted(candidates, key=lambda item: (
+        preferred.index(item["name"]) if item["name"] in preferred else len(preferred),
+        -item["minRuntimeVersion"], item["name"],
+    ))
+
+
+def select_device_type(runtime, device_types):
+    return compatible_device_types(runtime, device_types)[0]
+
+
+def create_device(runtime, device_types):
+    for item in compatible_device_types(runtime, device_types):
+        print(f"Trying {item['name']} on iOS {runtime['version']}", flush=True)
+        try:
+            result = subprocess.run(
+                ["xcrun", "simctl", "create", "Amir launch gate",
+                 item["identifier"], runtime["identifier"]],
+                text=True, capture_output=True, check=True,
+            )
+        except subprocess.CalledProcessError as error:
+            if "Incompatible device" not in (error.stderr or ""):
+                raise
+            # Creation failed; no simulator exists to delete. Try the next
+            # compatible profile, not a different/older OS or a skipped test.
+            continue
+        return result.stdout.strip()
+    raise ValueError("Runtime rejected every candidate iPhone; launch gate cannot be skipped")
 
 
 def main():
     runtime = select_runtime(json.loads(simctl("list", "runtimes", "--json"))["runtimes"])
     types = json.loads(simctl("list", "devicetypes", "--json"))["devicetypes"]
-    device_type = select_device_type(runtime, types)
     output = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "amir-launch"
     output.mkdir(parents=True, exist_ok=True)
     # Create our own empty sandbox; never erase a developer's existing simulator.
-    print(f"Testing {device_type['name']} on iOS {runtime['version']}", flush=True)
-    device = simctl("create", "Amir launch gate", device_type["identifier"], runtime["identifier"])
+    device = create_device(runtime, types)
     try:
         simctl("boot", device)
         subprocess.run(["xcrun", "simctl", "bootstatus", device, "-b"], check=True, timeout=300)

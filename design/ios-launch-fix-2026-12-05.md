@@ -83,6 +83,14 @@ No further manual log collection is required from the owner to proceed.
   https://confluence.atlassian.com/stashkb/git-clone-fails-error-rpc-failed-result-56-http-code-200-693897332.html
   Git documents `http.version` and process-scoped configuration:
   https://git-scm.com/docs/git-config
+- Run95 https://github.com/aman-tiger/Amir-frequency/actions/runs/47508220109
+  also stopped before native build/upload: version bounds admitted iPhoneDuo
+  but simulator creation returned `Incompatible device`. Build201 not delivered.
+  Follow-up uses runtime supportedDeviceTypes when available, prefers a
+  conventional iPhone17Pro/16Pro/15Pro, and tries the next candidate only on an
+  explicit incompatibility response. Other simctl errors and exhaustion fail
+  closed. Python suite27 passed, including runtime profile filtering, fallback,
+  exhaustion and service-error propagation. No launch gate removed or skipped.
 
 ## Still required
 
