@@ -179,7 +179,16 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('player-favorite')));
       await tester.pumpAndSettle();
       expect(Get.find<StorageService>().favorites.single['id'], 'velvet_night');
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Timer'));
+      // OutlinedButton.icon's concrete runtime type varies across Flutter SDKs.
+      // Target the actual control, not an exact framework implementation class.
+      final timerButton = find.byKey(const ValueKey('player-timer'));
+      expect(timerButton, findsOneWidget);
+      expect(
+        find.descendant(of: timerButton, matching: find.text('Timer')),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(timerButton);
+      await tester.tap(timerButton);
       await tester.pumpAndSettle();
       await tester.tap(find.text('15 mins'));
       await tester.pumpAndSettle();

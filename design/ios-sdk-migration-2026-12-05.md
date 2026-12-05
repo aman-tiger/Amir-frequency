@@ -62,6 +62,24 @@ Sources checked:
 
 ## Remaining external validation
 
+Migration committed/pushed as `c7057ec2ef0bf8e37e1e76a1e04c040316b61a40`.
+Actions [47493725888 / run92](https://github.com/aman-tiger/Amir-frequency/actions/runs/47493725888)
+started automatically. Expected version/build: **1.0.1 (198)**.
+Run92 result: actual toolchain gate passed on Xcode27.2 / SDK27.2. All17 Python
+contracts passed. Flutter tests:181 passed /1 failed, stopped before importing
+certificates or native compilation. Android build/internal draft upload passed.
+
+Failure: `post_paywall_ui_test.dart` looked for exact `OutlinedButton` type for
+Timer. Flutter3.35.2 returns `_OutlinedButtonWithIcon` from `OutlinedButton.icon`;
+confirmed in the versioned Flutter source. This is a brittle test finder,
+not evidence of a new compiler/plugin incompatibility.
+
+Follow-up: added stable `player-timer` key; test still asserts the label,
+opens the real timer sheet and checks900 seconds after choosing15 minutes.
+Targeted regression passed locally; full suite re-run before another push.
+No test skipped and no Flutter/dependency update performed.
+Final native/Apple/device results remain pending.
+
 Local full pipeline passed: `python3 scripts/checks.py`, exit0:
 182 Flutter app, 17 Python, 3 plugin, 4 Functions tests; full analyzer and
 TypeScript clean. Ruby/plist/YAML syntax checks and real local toolchain check

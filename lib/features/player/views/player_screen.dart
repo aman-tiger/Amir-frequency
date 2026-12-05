@@ -123,6 +123,7 @@ class PlayerScreen extends StatelessWidget {
                     runSpacing: 8,
                     children: [
                       OutlinedButton.icon(
+                        key: const ValueKey('player-timer'),
                         onPressed: () => _showTimer(context, audio),
                         icon: const Icon(Icons.timer_outlined, size: 20),
                         label: Obx(
