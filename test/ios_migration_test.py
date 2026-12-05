@@ -230,7 +230,7 @@ class IOSSceneTest(unittest.TestCase):
         types = [{
             "name": name, "identifier": name, "minRuntimeVersion": 27 << 16,
             "maxRuntimeVersion": 0xFFFFFFFF,
-        } for name in ["iPhone A", "iPhone B"]]
+        } for name in ["iPhone 18", "iPhone 19"]]
         runtime = {"version": "27.2", "identifier": "runtime"}
         incompatible = subprocess.CalledProcessError(147, ["simctl"], stderr="Incompatible device")
         run.side_effect = [incompatible, subprocess.CompletedProcess([], 0, stdout="new-device\n")]
@@ -242,6 +242,23 @@ class IOSSceneTest(unittest.TestCase):
         run.side_effect = subprocess.CalledProcessError(1, ["simctl"], stderr="Service unavailable")
         with self.assertRaises(subprocess.CalledProcessError):
             LAUNCH.create_device(runtime, types)
+
+    def test_special_device_not_selected_even_if_numeric_phone_is_newer(self):
+        base = {"minRuntimeVersion": 27 << 16, "maxRuntimeVersion": 0xFFFFFFFF}
+        duo = {**base, "name": "iPhone Duo", "identifier": "duo"}
+        phone = {**base, "name": "iPhone 18 Pro", "identifier": "phone"}
+        self.assertEqual(
+            LAUNCH.compatible_device_types({"version": "27.2"}, [duo, phone]), [phone],
+        )
+        with self.assertRaises(ValueError):
+            LAUNCH.select_device_type({"version": "27.2"}, [duo])
+
+    def test_single_native_compilation_and_boot_failure_gate(self):
+        script = (ROOT / "scripts/ios_launch_test.py").read_text()
+        self.assertIn('"--config-only"', script)
+        self.assertIn('"Data Migration Failed"', script)
+        self.assertLess(script.index('"--config-only"'), script.index('simctl("boot", device)'))
+        self.assertIn("timeout=2400", script)
 
 
 if __name__ == "__main__":

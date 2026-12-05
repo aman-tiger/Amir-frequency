@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -33,7 +34,7 @@ def compatible_device_types(runtime, device_types):
     supported_ids = {item["identifier"] for item in supported} if supported is not None else None
     candidates = [
         item for item in device_types
-        if item["name"].startswith("iPhone")
+        if re.fullmatch(r"iPhone \d+(?: Pro)?(?: Max| Plus)?", item["name"])
         and item.get("minRuntimeVersion", 0xFFFFFFFF) <= version
         <= item.get("maxRuntimeVersion", -1)
         and (supported_ids is None or item["identifier"] in supported_ids)
@@ -80,12 +81,20 @@ def main():
     # Create our own empty sandbox; never erase a developer's existing simulator.
     device = create_device(runtime, types)
     try:
-        simctl("boot", device)
-        subprocess.run(["xcrun", "simctl", "bootstatus", device, "-b"], check=True, timeout=300)
+        # Generate Flutter settings and install Pods, without compiling Runner
+        # twice into different DerivedData directories.
         subprocess.run(
-            ["flutter", "build", "ios", "--simulator", "--debug", "--no-pub"],
+            ["flutter", "build", "ios", "--simulator", "--debug", "--no-pub", "--config-only"],
             cwd=ROOT, check=True, timeout=1200,
         )
+        simctl("boot", device)
+        boot = subprocess.run(
+            ["xcrun", "simctl", "bootstatus", device, "-b"],
+            check=True, timeout=300, capture_output=True, text=True,
+        )
+        print(boot.stdout, flush=True)
+        if "Data Migration Failed" in boot.stdout + boot.stderr:
+            raise ValueError("Simulator data migration failed; not a valid launch test device")
         subprocess.run([
             "xcodebuild", "test", "-workspace", "ios/Runner.xcworkspace",
             "-scheme", "Runner", "-configuration", "Debug",
@@ -94,7 +103,7 @@ def main():
             "-resultBundlePath", str(output / "Launch.xcresult"),
             "-parallel-testing-enabled", "NO",
             "CODE_SIGNING_ALLOWED=NO",
-        ], cwd=ROOT, check=True, timeout=1200)
+        ], cwd=ROOT, check=True, timeout=2400)
     finally:
         # Only this script's newly created simulator is removed.
         subprocess.run(["xcrun", "simctl", "shutdown", device], check=False)

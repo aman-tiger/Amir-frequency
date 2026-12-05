@@ -91,6 +91,19 @@ No further manual log collection is required from the owner to proceed.
   explicit incompatibility response. Other simctl errors and exhaustion fail
   closed. Python suite27 passed, including runtime profile filtering, fallback,
   exhaustion and service-error propagation. No launch gate removed or skipped.
+- Run96 https://github.com/aman-tiger/Amir-frequency/actions/runs/47509037323:
+  simulator creation succeeded (Duo), but boot output reported data migration
+  failure; the script did not catch that text. Pods installed in709s, then the
+  complete Flutter simulator build hit its1200s cap before XCUITest. No IPA/
+  TestFlight delivery. Android internal draft succeeded.
+- Follow-up excludes nonstandard phone profiles (numeric iPhone models only),
+  checks boot migration failure even when simctl exits0, prepares Flutter/Pods
+  with `--config-only`, then compiles and tests once through xcodebuild.
+  Simulator boots after Pods to avoid competing during dependency preparation.
+  Xcode test cap40min, CI step cap75min; UI startup deadline stays120s.
+  Python suite29 passed. This fixes infrastructure, not evidence of app launch.
+- Local HTTP/1.1 retry exceeded20min still in `pod install`; no successful
+  local native compilation. HTTP/1.1 is not a confirmed fix for this network.
 
 ## Still required
 
