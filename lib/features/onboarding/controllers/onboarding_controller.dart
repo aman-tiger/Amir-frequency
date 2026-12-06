@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,24 +18,27 @@ class OnboardingController extends GetxController {
   final revision = 0.obs;
   final isCompleting = false.obs;
   final hasError = false.obs;
+  Future<void> _draftTail = Future<void>.value();
+  static const _draftKey = 'onboarding_draft_v2';
 
   void select(String value) {
-    final wasPrimary = flow.step == 'primary';
     flow.select(value);
     revision.value++;
-    if (wasPrimary && flow.canContinue) unawaited(next());
+    _saveDraft();
   }
 
   void back() {
     if (isCompleting.value) return;
     flow.back();
     revision.value++;
+    _saveDraft();
   }
 
   Future<void> next() async {
     if (isCompleting.value || !flow.canContinue) return;
     if (flow.next()) {
       revision.value++;
+      _saveDraft();
       _event('Onboarding_Step');
       if (flow.index == 2 && !_reviewRequested) {
         _reviewRequested = true;
@@ -53,6 +57,8 @@ class OnboardingController extends GetxController {
         'session_context',
         'preferred_sound_id',
         'utility_intent',
+        'sound_experience',
+        'preferred_duration',
       ]) {
         if (!flow.attributes.containsKey(key)) await prefs.remove(key);
       }
@@ -62,6 +68,8 @@ class OnboardingController extends GetxController {
       final storage = Get.find<StorageService>();
       await storage.setUserEngaged(true);
       await storage.setOnboardingCompleted(true);
+      await _draftTail;
+      await prefs.remove(_draftKey);
       _event('Onboarding_Complete');
       try {
         if (Get.isRegistered<NotificationService>()) {
@@ -76,6 +84,32 @@ class OnboardingController extends GetxController {
       hasError.value = true;
     } finally {
       isCompleting.value = false;
+    }
+  }
+
+  void _saveDraft() {
+    final encoded = jsonEncode(flow.toDraft());
+    _draftTail = _draftTail
+        .then((_) async {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(_draftKey, encoded);
+        })
+        .catchError((Object _) {
+          // Draft persistence is best effort; final completion still reports errors.
+        });
+  }
+
+  Future<void> _restoreDraft() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_draftKey);
+      if (isClosed || revision.value != 0 || raw == null) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return;
+      flow.restoreDraft(decoded);
+      revision.value++;
+    } catch (_) {
+      // An invalid/legacy draft must never prevent a fresh onboarding.
     }
   }
 
@@ -128,6 +162,7 @@ class OnboardingController extends GetxController {
   void onInit() {
     super.onInit();
     _event('Onboarding_Start');
+    unawaited(_restoreDraft());
     if (Get.isRegistered<QonversionService>()) {
       unawaited(Get.find<QonversionService>().warmUpPaywall());
     }

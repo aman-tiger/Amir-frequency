@@ -13,11 +13,13 @@ class FakeAccess extends QonversionService {
   bool active = false;
   bool restoreActive = false;
   int checks = 0;
+  Completer<void>? refreshGate;
   @override
   bool get hasAccess => active;
   @override
   Future<void> updatePurchaseStatus() async {
     checks++;
+    if (refreshGate != null) await refreshGate!.future;
   }
 
   @override
@@ -247,8 +249,27 @@ void main() {
       await cleanup(tester, native);
     },
   );
+  testWidgets('dismiss does not wait for an in-flight entitlement check', (
+    tester,
+  ) async {
+    final service = FakeAccess()..refreshGate = Completer<void>();
+    final native = FakeNoCodes();
+    await open(tester, service, native);
+    native.actionFinished.add(const NoCodesActionFinishedEvent());
+    await tester.pump();
+    expect(service.checks, 1);
+    native.finished.add(const NoCodesFinishedEvent());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(Get.currentRoute, '/main');
+    expect(service.hasAccess, isFalse);
+    service.refreshGate!.complete();
+    await tester.pump();
+    expect(Get.currentRoute, '/main');
+    await cleanup(tester, native);
+  });
   testWidgets(
-    'Close is visible by default and dismiss leads to locked landing',
+    'Close is visible by default and dismiss opens Home without granting access',
     (tester) async {
       final service = FakeAccess();
       final native = FakeNoCodes();
@@ -257,29 +278,30 @@ void main() {
       native.finished.add(const NoCodesFinishedEvent());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(Get.currentRoute, '/locked');
-      expect(find.text('ACTIVE CONTENT'), findsNothing);
-      expect(find.text('Restore purchases'), findsOneWidget);
+      expect(Get.currentRoute, '/main');
+      expect(service.hasAccess, isFalse);
+      expect(Get.arguments, {'browseOnly': true});
+      expect(service.checks, 0);
       expect(native.shows, 1); // no auto-reopen loop
       await cleanup(tester, native);
     },
   );
-  testWidgets(
-    'action finished without entitlement does not unlock; cancellation remains locked',
-    (tester) async {
-      final service = FakeAccess();
-      final native = FakeNoCodes();
-      await open(tester, service, native);
-      native.actionFinished.add(const NoCodesActionFinishedEvent());
-      await tester.pump();
-      expect(Get.currentRoute, '/paywall');
-      native.finished.add(const NoCodesFinishedEvent());
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(Get.currentRoute, '/locked');
-      await cleanup(tester, native);
-    },
-  );
+  testWidgets('action finished cannot unlock; dismiss opens browse-only Home', (
+    tester,
+  ) async {
+    final service = FakeAccess();
+    final native = FakeNoCodes();
+    await open(tester, service, native);
+    native.actionFinished.add(const NoCodesActionFinishedEvent());
+    await tester.pump();
+    expect(Get.currentRoute, '/paywall');
+    native.finished.add(const NoCodesFinishedEvent());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(Get.currentRoute, '/main');
+    expect(service.hasAccess, isFalse);
+    await cleanup(tester, native);
+  });
   testWidgets(
     'confirmed entitlement opens main once for simultaneous callbacks',
     (tester) async {
@@ -312,13 +334,13 @@ void main() {
       native.finished.add(const NoCodesFinishedEvent());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(service.checks, 1);
-      expect(Get.currentRoute, '/locked');
+      expect(service.checks, 0);
+      expect(Get.currentRoute, '/main');
       await cleanup(tester, native);
     },
   );
   testWidgets(
-    'load timeout fails closed and hardware Back goes to locked landing',
+    'load timeout cannot grant audio access and hardware Back opens Home',
     (tester) async {
       final service = FakeAccess();
       final native = FakeNoCodes();
@@ -328,7 +350,8 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(Get.currentRoute, '/locked');
+      expect(Get.currentRoute, '/main');
+      expect(service.hasAccess, isFalse);
       await cleanup(tester, native);
     },
   );
@@ -338,12 +361,12 @@ void main() {
       final service = FakeAccess();
       final native = FakeNoCodes();
       await open(tester, service, native);
-      native.finished.add(const NoCodesFinishedEvent());
+      native.failed.add(const NoCodesScreenFailedToLoadEvent());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.text('Restore purchases'));
       await tester.pump();
-      expect(Get.currentRoute, '/locked');
+      expect(Get.currentRoute, '/paywall');
       service.restoreActive = true;
       await tester.tap(find.text('Restore purchases'));
       await tester.pump();

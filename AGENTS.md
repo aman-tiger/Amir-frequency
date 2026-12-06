@@ -1,6 +1,6 @@
 # Amir-frequency — инструкции агентам
 
-Обновлено: 2026-12-04. Наследовать `/Users/amanyessen/AGENTS.md` и
+Обновлено: 2026-12-06. Наследовать `/Users/amanyessen/AGENTS.md` и
 `/Users/amanyessen/.codex/RTK.md`. При старте прочитать
 `/Users/amanyessen/NEW/mcp.json`, не выводя значения credentials.
 
@@ -26,8 +26,11 @@
   даёт доступ; отмена автопродления не равна истечению entitlement.
 - Не возвращать `track.isFree || isPremiumUser` или локальный
   `has_purchased` как доказательство доступа.
-- Close оставить; default true. Native запрет dismiss не реализован.
-  Закрытие пейволла ведёт на locked landing, а не даёт бесплатное аудио.
+- Close оставить видимым сейчас, включая ревью; default true. Новый Flutter
+  пейволл читает `main_paywall.paywall_close_visible` из Qonversion и управляет
+  X/Back вместе. Legacy NoCodes имеет отдельный capability fallback.
+  Закрытие ведёт сразу на Home, без ожидания сети и без бесплатного аудио.
+  Каталог/вкладки доступны без подписки; playback gate остаётся в AudioService.
 - Никаких reviewer/date обходов, фиктивных медицинских эффектов, отзывов
   или анализа ответов. ATT при запуске, оценка на третьем экране спустя
   одну секунду — последнее явное решение владельца.
@@ -44,7 +47,7 @@
 | --- | --- |
 | Старт и маршруты | `lib/main.dart`: сервисы, locale, entitlement routing |
 | Онбординг | `lib/features/onboarding/controllers/onboarding_controller.dart`, `views/onboarding_screen.dart`, `onboarding_copy.dart` |
-| Пейволл | `lib/features/subscription/views/paywall_screen.dart`; старый `paywall_controller.dart` не источник remote цен |
+| Пейволл | `lib/features/subscription/views/paywall_screen.dart` → `qonversion_paywall_screen.dart`; цены/eligibility из SDK, `models/paywall_catalog.dart`; старый controller не источник цен |
 | Подписка | `lib/core/services/qonversion_service.dart`: SDK, loadScreen, entitlement, remote policy |
 | Воспроизведение | `lib/core/services/audio_service.dart`, `playback_commands.dart`: сериализация, latest-wins, Stop/revocation, таймеры |
 | Данные | `lib/core/services/storage_service.dart`: IDs, tombstones, local/cloud queues, locale; `firebase_service.dart`: server reads/auth lifecycle |
@@ -74,8 +77,9 @@ plugin tests, Functions TypeScript noEmit и mocked Node tests; без deploy.
 - Полная карта проверок и приоритетов — `test/README.md`.
 - Реальные Flutter PNG: `flutter test --no-pub tool/capture_studio_test.dart`.
 - Asset audit: `python3 scripts/audit_audio.py --output design/post-paywall/audio-audit.json`.
-- Последний полный локальный прогон: 182 app + 6 Python + 3 plugin +
-  4 Functions tests; analyzer/TypeScript чистые. Это не native/purchase QA.
+- QA revision 2026-12-06: полный `python3 scripts/checks.py` — 226 app +
+  34 Python + 3 plugin + 4 Functions; analyzer/TypeScript чистые.
+  Это не native/purchase QA; [отчёт](design/qa-revision-2026-12-06.md).
 
 Локально Flutter 3.44.4, CI 3.35.2. Не делать массовый upgrade:
 `pub get` на локальной версии пересчитывает пять SDK-пинов lockfile.
@@ -125,6 +129,13 @@ SwiftPM auto-migration в эту поставку не включать.
 
 ## Qonversion и дизайн
 
+- С 2026-12-06 default — собственный Flutter-пейволл с Qonversion SDK:
+  `No Payment Now` не показывать; trial — только по SDK eligibility/metadata.
+  Weekly → Yearly, default yearly и продукты сохранены. Полная цена списания
+  заметнее месячного эквивалента. Исходный NoCodes экран не менялся/не публиковался.
+- Восемь экранов онбординга, без пустой волны/повторного контекста; draft v2.
+  Семь pure-tone WAV и восемь петель исправлены в source с приватным backup.
+  Избранное/IDs сохранены; реальное прослушивание ещё обязательно.
 - Проект Hum razz, UID `cxm1PO8A`; screen `Q9SgP3MO`, context `final_screen`.
 - Entitlement `premium`; продукты `weekly_premium`, `monthly_premium`,
   `year_premium`; snapshot: weekly → yearly, default `year_premium`.
@@ -191,6 +202,7 @@ SwiftPM auto-migration в эту поставку не включать.
 - `design/onboarding-plan-2026-12-04.md` — архив старой спецификации/статусов.
 - `POST_PAYWALL_PLAN.md` — история аудита и реализации, §12 известные аудиодефекты.
 - `design/post-paywall/README.md` — скриншоты, тесты, ограничения и размер.
-- Не заявлять исправление всех звуков: 7 неверных подписей и 8 возможных
-  разрывов петель ещё требуют отдельной работы. Functions safeguards
+- Не заявлять исправление всех субъективных аудиопроблем: 7 частот и 8 петель
+  исправлены в source и проверены реальными PCM-тестами; native gaplessness,
+  приятность и Water MP3 ещё требуют device QA. Functions safeguards
   только в исходниках, production не изменён.

@@ -17,6 +17,7 @@ import 'package:hertz_frequency/features/player/views/player_screen.dart';
 import 'package:hertz_frequency/features/favourites/views/favourites_screen.dart';
 import 'package:hertz_frequency/features/settings/views/settings_screen.dart';
 import 'package:hertz_frequency/features/settings/views/support_screen.dart';
+import 'package:hertz_frequency/features/onboarding/onboarding_copy.dart';
 import 'package:hertz_frequency/features/water_eject/views/water_eject_screen.dart';
 import 'support/fake_audio_player.dart';
 
@@ -101,6 +102,23 @@ void main() {
     'settings': const SettingsScreen(),
     'support': const SupportScreen(),
   };
+  testWidgets(
+    'onboarding and paywall registration never erase Settings or tab labels',
+    (tester) async {
+      await host(tester, const SettingsScreen());
+      for (var i = 0; i < 3; i++) {
+        OnboardingCopy.register();
+      }
+      await tester.pump();
+      expect('home'.tr, 'Home');
+      expect('more'.tr, 'More');
+      expect('premium_active'.tr, 'Premium Active');
+      expect('restore_purchases'.tr, 'Restore Purchases');
+      expect('contact_support'.tr, 'Contact Support');
+      expect(find.text('restore_purchases'), findsNothing);
+      expect(find.text('premium_active'), findsNothing);
+    },
+  );
   for (final language in SupportedLanguages.languages) {
     for (final entry in pages.entries) {
       testWidgets(

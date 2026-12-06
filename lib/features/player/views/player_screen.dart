@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/services/audio_service.dart';
 import '../../../core/services/storage_service.dart';
+import '../../../core/services/qonversion_service.dart';
 import '../../home/library_copy.dart';
 import '../../home/widgets/sound_wave_art.dart';
 import '../../home/widgets/studio.dart';
@@ -63,7 +64,11 @@ class PlayerScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   Obx(
                     () => Text(
-                      frequencyLabel(audio.binauralFrequency.value),
+                      frequencyLabel(
+                        audio.binauralFrequency.value,
+                        trackId: audio.currentTrackId.value,
+                      ),
+                      textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 18, color: Studio.mint),
                     ),
                   ),
@@ -87,7 +92,14 @@ class PlayerScreen extends StatelessWidget {
                         const SizedBox(width: 20),
                         FilledButton(
                           key: const ValueKey('player-toggle'),
-                          onPressed: audio.togglePlay,
+                          onPressed: () {
+                            if (!Get.isRegistered<QonversionService>() ||
+                                !Get.find<QonversionService>().hasAccess) {
+                              Get.toNamed('/paywall');
+                              return;
+                            }
+                            audio.togglePlay();
+                          },
                           style: FilledButton.styleFrom(
                             minimumSize: const Size(80, 80),
                             shape: const CircleBorder(),

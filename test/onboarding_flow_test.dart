@@ -2,81 +2,90 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hertz_frequency/features/onboarding/models/onboarding_flow.dart';
 
 void main() {
-  test('requires a goal and asks primary only for multiple selections', () {
-    final flow = OnboardingFlow();
-    expect(flow.next(), isFalse);
-    flow.select('focus');
-    expect(flow.primaryGoal, 'focus');
-    expect(flow.steps, isNot(contains('primary')));
-    flow.select('speaker-check');
-    expect(flow.primaryGoal, isNull);
-    expect(flow.next(), isTrue);
-    expect(flow.step, 'primary');
-    expect(flow.canContinue, isFalse);
-    flow.select('speaker-check');
-    flow.next();
-    expect(flow.step, 'utility');
-    expect(flow.steps, isNot(contains('context')));
-  });
+  for (final goal in OnboardingFlow.goals) {
+    test('$goal has exactly eight distinct, validated screens', () {
+      final flow = OnboardingFlow();
+      expect(flow.next(), isFalse);
+      flow.select(goal);
+      expect(flow.steps, hasLength(8));
+      expect(flow.steps.toSet(), hasLength(8));
+      expect(flow.steps, isNot(contains('reflection')));
+      expect(flow.steps, isNot(contains('primary')));
+      expect(flow.steps, isNot(contains('session')));
+      final visited = <String>[];
+      do {
+        visited.add(flow.step);
+        if (!flow.canContinue) {
+          flow.select('invented');
+          expect(flow.canContinue, isFalse);
+          flow.select(flow.options.first);
+        }
+      } while (flow.next());
+      expect(visited, flow.steps);
+      expect(flow.step, 'summary');
+      expect(flow.attributes['primary_goal'], goal);
+      expect(flow.attributes['preferred_duration'], isNotNull);
+    });
+  }
 
-  test(
-    'back keeps answers, changing the main goal clears dependent answers',
-    () {
-      final flow = OnboardingFlow()
-        ..select('focus')
-        ..next()
-        ..select('background-noise')
-        ..next()
-        ..select('most-days');
-      flow.back();
-      expect(flow.answers['context'], 'background-noise');
-      flow.back();
-      flow.select('focus'); // deselect
-      flow.select('wind-down');
-      expect(flow.answers, isEmpty);
-      flow.next();
-      expect(flow.options, contains('bedtime'));
-      expect(flow.options, isNot(contains('background-noise')));
-    },
-  );
-
-  test('session changes invalidate starting sound and IDs remain stable', () {
+  test('one goal only; changing it invalidates dependent answers', () {
     final flow = OnboardingFlow()
-      ..select('wind-down')
+      ..select('focus')
       ..next()
-      ..select('bedtime')
-      ..next()
-      ..select('occasionally')
-      ..next()
-      ..next();
-    expect(flow.step, 'session');
-    flow.select('before-bed');
-    flow.next();
-    flow.select('velvet_night');
-    expect(flow.attributes['preferred_sound_id'], 'velvet_night');
+      ..select('background-noise');
     flow.back();
-    flow.select('break-time');
+    expect(flow.answers['context'], 'background-noise');
+    flow.select('wind-down');
+    expect(flow.selectedGoals, {'wind-down'});
+    expect(flow.answers, isEmpty);
     flow.next();
-    expect(flow.answers['sound'], isNull);
-    expect(flow.canContinue, isFalse);
-    expect(flow.options, contains('tranquil_stream'));
-    flow.select('tranquil_stream');
-    flow.next();
-    expect(flow.step, 'summary');
-    expect(flow.attributes['session_context'], 'break-time');
+    expect(flow.options, contains('bedtime'));
+    expect(flow.options, isNot(contains('background-noise')));
   });
 
-  test('invalid answers cannot bypass question validation', () {
-    final flow = OnboardingFlow()..select('invented');
-    expect(flow.selectedGoals, isEmpty);
-    flow.select('frequencies');
+  test('changing context invalidates sound; IDs remain stable', () {
+    final flow = OnboardingFlow()..select('wind-down');
     flow.next();
     flow.select('bedtime');
+    while (flow.step != 'sound') {
+      if (!flow.canContinue) flow.select(flow.options.first);
+      flow.next();
+    }
+    flow.select('velvet_night');
+    expect(flow.attributes['preferred_sound_id'], 'velvet_night');
+    while (flow.step != 'context') {
+      flow.back();
+    }
+    flow.select('short-break');
+    expect(flow.answers['sound'], isNull);
+    expect(flow.attributes['session_context'], 'short-break');
+    while (flow.step != 'sound') {
+      flow.next();
+    }
+    expect(flow.options, contains('tranquil_stream'));
     expect(flow.canContinue, isFalse);
-    flow.select('choose-frequency');
-    flow.next();
-    flow.next();
-    expect(flow.step, 'summary');
-    expect(flow.next(), isFalse);
+  });
+
+  test('valid draft resumes; malformed answers cannot skip a question', () {
+    final original = OnboardingFlow()
+      ..select('focus')
+      ..next()
+      ..select('background-noise')
+      ..next()
+      ..select('new-to-sound')
+      ..next();
+    final restored = OnboardingFlow()..restoreDraft(original.toDraft());
+    expect(restored.step, 'explanation');
+    expect(restored.attributes, original.attributes);
+    final invalid = OnboardingFlow()
+      ..restoreDraft({
+        'version': 2,
+        'goal': 'focus',
+        'answers': {'context': 'bedtime'},
+        'step': 'summary',
+      });
+    expect(invalid.step, 'context');
+    expect(invalid.canContinue, isFalse);
+    expect(invalid.answers, isEmpty);
   });
 }

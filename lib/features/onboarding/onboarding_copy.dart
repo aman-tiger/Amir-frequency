@@ -1,8 +1,9 @@
 import 'package:get/get.dart';
+import 'onboarding_setup_copy.dart';
 
 /// Complete feature translations for all 12 supported app locales.
 class OnboardingCopy {
-  static const Map<String, Map<String, String>> locales = {
+  static const Map<String, Map<String, String>> _base = {
     "en_US": {
       "ob_sound": "Choose your starting sound",
       "ob_sound_body": "You can listen once your access is active.",
@@ -1011,5 +1012,12 @@ class OnboardingCopy {
       "access_close": "Cerrar",
     },
   };
-  static void register() => Get.addTranslations(locales);
+  static final Map<String, Map<String, String>> locales = {
+    for (final entry in _base.entries)
+      entry.key: {...entry.value, ...OnboardingSetupCopy.keys[entry.key]!},
+  };
+
+  // addTranslations replaces each entire locale dictionary in Get 4.x.
+  // Feature registration must never erase navigation/settings translations.
+  static void register() => Get.appendTranslations(locales);
 }

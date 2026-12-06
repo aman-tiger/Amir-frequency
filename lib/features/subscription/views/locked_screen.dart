@@ -6,8 +6,14 @@ import '../../onboarding/onboarding_copy.dart';
 import '../../onboarding/views/onboarding_screen.dart';
 
 class LockedScreen extends StatefulWidget {
-  const LockedScreen({super.key, this.onRetry, this.error = false});
+  const LockedScreen({
+    super.key,
+    this.onRetry,
+    this.onClose,
+    this.error = false,
+  });
   final VoidCallback? onRetry;
+  final VoidCallback? onClose;
   final bool error;
   @override
   State<LockedScreen> createState() => _LockedScreenState();
@@ -55,6 +61,18 @@ class _LockedScreenState extends State<LockedScreen> {
     OnboardingCopy.register();
     return Scaffold(
       backgroundColor: const Color(0xFF101216),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        actions: [
+          IconButton(
+            tooltip: 'access_close'.tr,
+            onPressed:
+                widget.onClose ??
+                () => Get.offAllNamed('/main', arguments: {'browseOnly': true}),
+            icon: const Icon(Icons.close),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(

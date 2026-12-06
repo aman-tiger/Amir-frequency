@@ -23,6 +23,44 @@ void main() {
         ),
       );
 
+  testWidgets('prepared first session has Next without autoplay', (
+    tester,
+  ) async {
+    final player = FakeAudioPlayer();
+    final service = audio(player);
+    await tester.pump();
+    final queue = TracksData.getAllCategories().first.tracks;
+    await service.setFrequency(
+      queue.first.frequency,
+      trackId: queue.first.id,
+      newPlaylist: queue,
+    );
+    expect(service.hasNext, isTrue);
+    expect(service.hasPrevious, isFalse);
+    expect(player.plays, 0);
+    await service.skipToNext();
+    expect(service.currentTrackId.value, queue[1].id);
+    expect(service.hasPrevious, isTrue);
+    expect(player.plays, 1);
+    await service.skipToPrevious();
+    expect(service.currentTrackId.value, queue.first.id);
+    expect(service.hasPrevious, isFalse);
+  });
+
+  testWidgets('fresh Player has a catalog queue before first Play', (
+    tester,
+  ) async {
+    final player = FakeAudioPlayer();
+    final service = audio(player);
+    await tester.pump();
+    expect(player.loaded, isEmpty);
+    expect(player.plays, 0);
+    expect(service.hasNext, isTrue);
+    await service.skipToNext();
+    expect(service.currentTrackId.value, service.playlist[1].id);
+    expect(player.plays, 1);
+  });
+
   testWidgets('CRITICAL latest track wins while a previous source is loading', (
     tester,
   ) async {

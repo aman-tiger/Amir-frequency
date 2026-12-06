@@ -52,6 +52,28 @@ Firebase and audio. Never initiate real payments or production writes.
 Keep platform/device checks separate and report them explicitly; passing the
 Flutter suite does not prove Bluetooth, interruptions or lock-screen playback.
 
+## QA revision — 2026-12-06
+
+- `browse_access_test.dart`: actual Flutter paywall → actual MainShell,
+  all five tabs without access, and gated library/player/favourites/Water taps.
+- `qonversion_paywall_test.dart`: existing product order/default, full price
+  and monthly equivalent, eligibility, Close/Back flag, purchase statuses,
+  restore, duplicate purchase prevention, optional analytics failure, 12 locales
+  at 200% text. Uses fixture products, not live store evidence.
+- `access_test.dart`: SDK-adapter catalog/eligibility/Remote Config/purchase
+  handling as well as existing authoritative entitlement checks.
+- `onboarding_flow_test.dart` and `widget_test.dart`: eight distinct screens per
+  branch, validated resume, dependent answers, no decorative wave-only steps.
+- `post_paywall_ui_test.dart`: feature registration cannot erase base translations.
+- `playback_critical_test.dart`: first prepared queue/Next without autoplay.
+- `audio_signal_test.py`: actual 42 WAV frequencies and channel semantics,
+  clipping/DC/RMS, deterministic repaired PCM and periodic seam/slope checks.
+
+Full local runner: 226 app + 34 Python + 3 plugin + 4 Functions tests; analyzer
+and TypeScript clean. Screenshots:
+`flutter test --no-pub tool/capture_funnel_revision_test.dart`.
+See `design/qa-revision-2026-12-06.md` for release/device limits and audio backup.
+
 ## Native iOS startup gate (separate from the mocked suite)
 
 `python3 scripts/ios_launch_test.py` requires Xcode27.2, Flutter3.44.4,

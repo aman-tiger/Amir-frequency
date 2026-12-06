@@ -10,48 +10,39 @@ class OnboardingFlow {
       primaryGoal == 'frequencies' || primaryGoal == 'speaker-check';
   List<String> get steps => [
     'goals',
-    if (selectedGoals.length > 1) 'primary',
-    if (isUtility) ...[
-      'utility',
-      'explanation',
-    ] else ...[
-      'context',
-      'frequency',
-      'reflection',
-      'session',
-      'sound',
-    ],
+    isUtility ? 'utility' : 'context',
+    'experience',
+    'explanation',
+    'frequency',
+    primaryGoal == 'speaker-check' ? 'safety' : 'sound',
+    'duration',
     'summary',
   ];
   String get step => steps[index];
   bool get canContinue => switch (step) {
     'goals' => selectedGoals.isNotEmpty,
-    'primary' => primaryGoal != null && selectedGoals.contains(primaryGoal),
     'context' ||
     'frequency' ||
     'utility' ||
-    'session' ||
+    'experience' ||
+    'duration' ||
     'sound' => answers.containsKey(step),
     _ => true,
   };
 
   void toggleGoal(String goal) {
     if (!goals.contains(goal)) return;
-    if (!selectedGoals.remove(goal)) selectedGoals.add(goal);
-    // Changing the upstream choice invalidates all downstream answers.
-    primaryGoal = selectedGoals.length == 1 ? selectedGoals.single : null;
-    answers.clear();
-  }
-
-  void selectPrimary(String goal) {
-    if (!selectedGoals.contains(goal)) return;
-    if (primaryGoal != goal) answers.clear();
-    primaryGoal = goal;
+    if (primaryGoal != goal) {
+      selectedGoals
+        ..clear()
+        ..add(goal);
+      primaryGoal = goal;
+      answers.clear();
+    }
   }
 
   List<String> get options => switch (step) {
     'goals' => goals,
-    'primary' => goals.where(selectedGoals.contains).toList(),
     'context' =>
       primaryGoal == 'focus'
           ? [
@@ -62,14 +53,15 @@ class OnboardingFlow {
             ]
           : ['bedtime', 'after-work', 'short-break', 'exploring'],
     'frequency' => ['most-days', 'few-times-week', 'occasionally', 'unsure'],
-    'session' =>
-      primaryGoal == 'focus'
-          ? ['work', 'study', 'reading', 'other']
-          : ['before-bed', 'after-work', 'break-time'],
+    'experience' => ['new-to-sound', 'tried-sound', 'regular-listener'],
+    'duration' =>
+      primaryGoal == 'speaker-check'
+          ? ['water-15', 'water-30', 'water-60']
+          : ['timer-15', 'timer-30', 'timer-60', 'timer-off'],
     'sound' =>
       primaryGoal == 'focus'
           ? ['laser_focus', 'clarity_surge', 'power_wave']
-          : answers['session'] == 'before-bed'
+          : answers['context'] == 'bedtime'
           ? ['velvet_night', 'peaceful_drift', 'amber_glow']
           : ['tranquil_stream', 'gentle_meadow', 'harmony_blend'],
     'utility' =>
@@ -83,10 +75,8 @@ class OnboardingFlow {
     if (!options.contains(value)) return;
     if (step == 'goals') {
       toggleGoal(value);
-    } else if (step == 'primary') {
-      selectPrimary(value);
     } else {
-      if (step == 'session' && answers[step] != value) answers.remove('sound');
+      if (step == 'context' && answers[step] != value) answers.remove('sound');
       answers[step] = value;
     }
   }
@@ -102,14 +92,41 @@ class OnboardingFlow {
   }
 
   Map<String, String> get attributes => {
-    'onboarding_variant': 'guided-v1',
+    'onboarding_variant': 'guided-v2',
     'onboarding_goals': goals.where(selectedGoals.contains).join(','),
     'onboarding_goal_count': '${selectedGoals.length}',
     if (primaryGoal != null) 'primary_goal': primaryGoal!,
     if (answers['context'] != null) 'use_context': answers['context']!,
     if (answers['frequency'] != null) 'need_frequency': answers['frequency']!,
-    if (answers['session'] != null) 'session_context': answers['session']!,
+    if (answers['context'] != null)
+      'session_context': answers['context'] == 'bedtime'
+          ? 'before-bed'
+          : answers['context']!,
+    if (answers['experience'] != null)
+      'sound_experience': answers['experience']!,
+    if (answers['duration'] != null) 'preferred_duration': answers['duration']!,
     if (answers['sound'] != null) 'preferred_sound_id': answers['sound']!,
     if (answers['utility'] != null) 'utility_intent': answers['utility']!,
   };
+
+  Map<String, dynamic> toDraft() => {
+    'version': 2,
+    'goal': primaryGoal,
+    'answers': Map<String, String>.of(answers),
+    'step': step,
+  };
+
+  void restoreDraft(Map<String, dynamic> draft) {
+    if (draft['version'] != 2 || !goals.contains(draft['goal'])) return;
+    toggleGoal(draft['goal'] as String);
+    final saved = draft['answers'];
+    // Replay validation in dependency order; malformed/stale values cannot skip
+    // unanswered steps, and a stale sound cannot belong to another context.
+    for (var i = 1; i < steps.length; i++) {
+      index = i;
+      final value = saved is Map ? saved[step] : null;
+      if (value is String && options.contains(value)) select(value);
+      if (!canContinue || step == draft['step']) return;
+    }
+  }
 }

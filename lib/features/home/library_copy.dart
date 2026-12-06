@@ -1,21 +1,40 @@
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import '../../core/data/tracks_data.dart';
+import '../../core/localization/track_labels.dart';
 
 String soundName(String id, String fallback) {
-  if (id == 'water_eject') return 'water_eject'.tr;
-  final key = 'track_$id';
-  final translated = key.tr;
-  return translated == key ? fallback : translated;
+  return localizedTrackTitle(id, fallback);
 }
 
-String frequencyLabel(num frequency) {
+String frequencyLabel(num frequency, {String? trackId}) {
   final formatter = NumberFormat.decimalPattern(
     Get.locale?.toLanguageTag() ?? 'en-US',
   )..maximumFractionDigits = 1;
-  return '${formatter.format(frequency)} Hz';
+  final hz = '${formatter.format(frequency)} Hz';
+  final track = trackId == null ? null : TracksData.getTrackById(trackId);
+  if (track == null) return hz;
+  final kind = track.categoryId == 'healing_wellness'
+      ? 'signal_tone'
+      : 'signal_difference';
+  return '$hz · ${kind.tr}';
 }
 
 class LibraryCopy {
+  static const _signalKinds = {
+    'en_US': ['Tone', 'Channel difference'],
+    'es_ES': ['Tono', 'Diferencia entre canales'],
+    'es_MX': ['Tono', 'Diferencia entre canales'],
+    'pt_BR': ['Tom', 'Diferença entre canais'],
+    'fr_FR': ['Tonalité', 'Écart entre les canaux'],
+    'de_DE': ['Ton', 'Kanaldifferenz'],
+    'it_IT': ['Tono', 'Differenza tra i canali'],
+    'tr_TR': ['Ton', 'Kanallar arası fark'],
+    'ko_KR': ['음조', '채널 간 주파수 차이'],
+    'zh_CN': ['音调', '声道频率差'],
+    'ja_JP': ['音の周波数', '左右チャンネルの周波数差'],
+    'ru_RU': ['Тон', 'Разность каналов'],
+  };
   static const _unavailable = {
     'en_US': 'This saved sound is unavailable. Choose another sound.',
     'es_ES': 'Este sonido guardado no está disponible. Elige otro.',
@@ -382,6 +401,8 @@ class LibraryCopy {
     return {
       for (final entry in _ui.entries)
         entry.key: {
+          'signal_tone': _signalKinds[entry.key]![0],
+          'signal_difference': _signalKinds[entry.key]![1],
           'sound_unavailable': _unavailable[entry.key]!,
           for (var i = 0; i < _uiKeys.length; i++) _uiKeys[i]: entry.value[i],
           for (final item in ids.asMap().entries)

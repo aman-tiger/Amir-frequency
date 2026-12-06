@@ -1,9 +1,25 @@
 # Оставшиеся задачи Amir-frequency
 
-Обновлено: 2026-12-05. Только незавершённые задачи; выполненное не дублировать.
+Обновлено: 2026-12-06. Только незавершённые задачи; выполненное не дублировать.
 История: [онбординг](design/onboarding-plan-2026-12-04.md),
 [post-paywall реализация](POST_PAYWALL_PLAN.md#10).
 Новые функции отложены владельцем. Приоритет — TestFlight и проверка на телефоне.
+
+## 0. QA revision после замечаний владельца — ещё не поставлена
+
+- [ ] Проверить на устройстве новую source-реализацию: Close → Home, просмотр
+  всех вкладок без подписки, аудио только по entitlement, Next на первом запуске,
+  восемь экранов онбординга и возобновление draft.
+- [ ] Проверить Sandbox покупки/eligibility/restore и новый Flutter-пейволл
+  через Qonversion SDK. No Payment Now убрано из новой реализации; старый
+  опубликованный NoCodes экран не менялся. Close сейчас default true;
+  native X/Back/swipe и будущий Remote Config false требуют device QA.
+- [ ] Дождаться новой поставки: владелец подтвердил GitHub + TestFlight,
+  включая Android internal draft. Публичный App Store release не разрешён.
+  SHA/run/build и результат upload записывать отдельно от Apple processing.
+
+Доказательства, ограничения и превью:
+[QA revision 2026-12-06](design/qa-revision-2026-12-06.md).
 
 ## 1. Xcode 27.2 / iOS 15 — текущая задача
 
@@ -49,38 +65,16 @@ draft в Google Play internal; публичного релиза в нём не�
 - [ ] Проверить все пять вкладок, язык и сохранение после перезапуска,
   избранное offline/online, ссылки, поддержку и restore на реальном устройстве.
 
-## 3. Известные дефекты аудиоконтента — НЕ исправлены
+## 3. Аудио — source исправлен, нужно прослушивание
 
-Численный анализ исходных 42 WAV: двухсекундные stereo-синусы; отсутствие
-full-scale samples не доказывает субъективное качество или медицинский эффект.
+Семь pure-tone частот и восемь петель исправлены с backup, стабильными IDs
+и проверкой реального PCM. [Хеши и параметры](design/audio-repair-2026-12-06.json),
+[метод и rollback](design/qa-revision-2026-12-06.md#audio-repair-and-rollback).
+Остальные 35 пресетов — binaural-разность каналов, не прямой низкий тон.
 
-### Неверные подписи 7 пресетов
-
-| ID | Подпись Hz | Фактические L/R Hz |
-| --- | ---: | --- |
-| cellular_renewal | 528 | 220 / 228 |
-| body_harmony | 432 | 220 / 226 |
-| immune_support | 285 | 220 / 225 |
-| nerve_soothe | 174 | 220 / 224 |
-| tissue_repair | 639 | 220 / 229 |
-| deep_restoration | 396 | 220 / 227 |
-| complete_wellness | 741 | 220 / 230 |
-
-- [ ] Согласовать честную семантику: частота тона и binaural-разность — разные
-  величины. У остальных 35 файлов подписи совпадают с разностью каналов,
-  а не с прямым низкочастотным тоном.
-- [ ] Исправить соответствие подписи/сигнала без лечебных обещаний, сохранив
-  стабильные IDs и избранное. В рамках текущей отправки файлы не заменять.
-
-### Возможные щелчки на петлях
-
-- [ ] Проверить и исправить большой разрыв на стыке у `amber_glow`,
-  `soft_twilight`, `lunar_rhythm`, `quiet_sanctuary`, `azure_stillness`,
-  `silk_comfort`, `flowing_consciousness`, `cosmic_connection`.
-  Слышимость пока не проверена на устройстве.
-- [ ] Проверить phase continuity, seamless loops, stereo separation, фактические
-  частоты, RMS/peak и Water MP3; добавить регрессионные signal-тесты.
-  Ненулевой обычный шаг между соседними samples сам по себе не дефект.
+- [ ] Проверить слышимость стыков и переключений на устройствах, реальный
+  decoder/native loop, stereo separation, громкость и неизменённый Water MP3.
+  Математическая периодичность PCM не доказывает gapless native playback.
 - [ ] Оценить повторяющийся контент и приятность длительного прослушивания.
   Не скачивать/заменять аудио без согласования лицензии и назначения.
 
@@ -90,17 +84,13 @@ bundle aliases `lib/core/data/audio_assets.dart`. Первичные резул�
 
 ## 4. Qonversion / предложение / аналитика
 
-- [ ] Сравнить реально опубликованный `final_screen` с сохранённым modified
-  editor snapshot: `design/qonversion/baseline.json`.
 - [ ] Получить фактические store prices, периоды, trial eligibility и условия;
   проверить CTA/disclosure для eligible и ineligible пользователей.
   Цены, продукты, trial, порядок и default selection не менять.
-- [ ] Перенести дизайн через кабинет на отдельную неопубликованную копию.
-  `update_screen` меняет только имя, `draft.json` не layout-upload payload.
-  Не обходить серверную human-approval форму; публикация отдельно не разрешена.
-- [ ] Исследовать native Close/Back/swipe capability. Сейчас
-  `nativeDismissControlSupported=false`, effective Close всегда true;
-  не объявлять удалённый запрет dismiss реализованным и не скрывать крестик.
+- [ ] Подтвердить native Close/Back/swipe у нового Flutter-пейволла и поведение
+  Qonversion `main_paywall.paywall_close_visible`. Флаг сейчас отсутствует —
+  действует true. Remote payload/публикацию не менять без актуальной команды.
+  Legacy NoCodes capability fallback не путать с новым Flutter экраном.
 - [ ] Уточнить NoCodes события pending/canceled/trial/paid без вывода фактов
   по одному имени продукта; проверить отсутствие дублей аналитики.
 - [ ] Проверить native media title при смене языка и Google Fonts offline.
@@ -110,7 +100,8 @@ bundle aliases `lib/core/data/audio_assets.dart`. Первичные резул�
 - [ ] Отдельно согласовать deploy Functions; проверить production scheduler/
   HTTP endpoint и логи после деплоя. Локальная защита не меняет работающий сервер.
 - [ ] Проверить реальные IPA/App Store download и native SDK breakdown.
-  Экономия declared uncompressed assets ≈48% — не замер download size.
+  После аудиоремонта declared audio — 16 297 064 bytes; старые ≈48% экономии
+  больше не описывают этот source. Это не замер download size.
 - [ ] Исследовать lossless-компрессию только с PCM/loop/native-проверками.
   Не ухудшать offline, не удалять используемые SDK/языки/функции.
 - [ ] При необходимости split-debug-info с отдельным хранением символов.

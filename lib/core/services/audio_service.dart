@@ -8,6 +8,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/tracks_data.dart';
 import '../data/audio_assets.dart';
+import '../localization/track_labels.dart';
 import '../models/track_model.dart';
 import 'analytics_service.dart';
 import 'playback_commands.dart';
@@ -55,7 +56,10 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   final RxList<int> oneCycleData = <int>[].obs;
   final RxString currentTrackName = 'Velvet Night'.obs;
   final RxString currentTrackId = 'velvet_night'.obs;
-  final RxList<Track> playlist = <Track>[].obs;
+  // Catalog metadata only: opening Player has a usable queue without loading or
+  // playing any native source. Authorization is still checked before each load.
+  final RxList<Track> playlist = TracksData.getAllTracks().obs;
+  final RxInt preferredWaterSeconds = 15.obs;
   final RxInt remainingSeconds = 0.obs;
   final RxBool isWaterEjecting = false.obs;
   final RxInt waterEjectRemainingSeconds = 0.obs;
@@ -230,7 +234,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
     tag: MediaItem(
       id: track.id,
       album: 'Frequencies',
-      title: track.name,
+      title: localizedTrackTitle(track.id, track.name),
       artist: 'HertzGen',
     ),
   );
@@ -327,7 +331,8 @@ class AudioService extends GetxService with WidgetsBindingObserver {
     double targetFreq, {
     String? name,
     String? trackId,
-  }) => _loadTrack(targetFreq, trackId, null, play: false);
+    List<Track>? newPlaylist,
+  }) => _loadTrack(targetFreq, trackId, newPlaylist, play: false);
 
   Future<void> startPlayback() async {
     if (!_hasAccess || isLoading.value) return;
@@ -357,7 +362,9 @@ class AudioService extends GetxService with WidgetsBindingObserver {
       await playFrequency(
         binauralFrequency.value,
         trackId: currentTrackId.value,
-        newPlaylist: playlist.isEmpty ? null : playlist.toList(),
+        newPlaylist: playlist.isEmpty
+            ? TracksData.getAllTracks()
+            : playlist.toList(),
       );
       return;
     }
@@ -520,7 +527,10 @@ class AudioService extends GetxService with WidgetsBindingObserver {
         await _player.setAudioSource(
           AudioSource.asset(
             'assets/audio/water_eject_4s.mp3',
-            tag: const MediaItem(id: 'water_eject', title: 'Water Eject'),
+            tag: MediaItem(
+              id: 'water_eject',
+              title: localizedTrackTitle('water_eject', 'Speaker tone'),
+            ),
           ),
         );
         if (!valid()) return;

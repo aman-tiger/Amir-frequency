@@ -106,6 +106,20 @@ class WaterEjectScreen extends StatelessWidget {
                               width: double.infinity,
                               child: OutlinedButton(
                                 key: ValueKey('water-$seconds'),
+                                style: OutlinedButton.styleFrom(
+                                  side: BorderSide(
+                                    color:
+                                        audio.preferredWaterSeconds.value ==
+                                            seconds
+                                        ? Studio.mint
+                                        : Studio.muted,
+                                    width:
+                                        audio.preferredWaterSeconds.value ==
+                                            seconds
+                                        ? 2
+                                        : 1,
+                                  ),
+                                ),
                                 onPressed: () {
                                   if (!Get.isRegistered<QonversionService>() ||
                                       !Get.find<QonversionService>()

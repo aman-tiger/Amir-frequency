@@ -8,10 +8,47 @@ import 'package:just_audio/just_audio.dart';
 import 'package:hertz_frequency/core/services/qonversion_service.dart';
 import 'package:hertz_frequency/core/services/audio_service.dart';
 import 'package:hertz_frequency/features/subscription/models/paywall_presentation_policy.dart';
+import 'support/paywall_products.dart';
 
 class FakeQonversion extends Fake implements Qonversion {
   Map<String, QEntitlement> entitlements = {};
   bool fails = false;
+  Map<String, dynamic> policy = {};
+  bool eligibilityFails = false;
+  QPurchaseResult? purchaseResult;
+  final productMap = {
+    'weekly_premium': paywallProduct('weekly_premium'),
+    'year_premium': paywallProduct('year_premium', trial: true),
+  };
+  @override
+  Future<Map<String, QProduct>> products() async => productMap;
+  @override
+  Future<Map<String, QEligibility>> checkTrialIntroEligibility(
+    List<String> ids,
+  ) async {
+    if (eligibilityFails) throw StateError('eligibility offline');
+    return {'year_premium': const QEligibility(QEligibilityStatus.eligible)};
+  }
+
+  @override
+  Future<QRemoteConfig> remoteConfig({String? contextKey}) async {
+    expect(contextKey, 'main_paywall');
+    return QRemoteConfig.fromJson({
+      'payload': policy,
+      'source': {
+        'id': 'test',
+        'name': 'test',
+        'type': 'unknown',
+        'assignmentType': 'unknown',
+      },
+    });
+  }
+
+  @override
+  Future<QPurchaseResult> purchaseWithResult(
+    QProduct product, {
+    QPurchaseOptions? purchaseOptions,
+  }) async => purchaseResult!;
   @override
   Future<Map<String, QEntitlement>> checkEntitlements() async {
     if (fails) throw StateError('offline');
@@ -124,6 +161,62 @@ void main() {
     () => SharedPreferences.setMockInitialValues({'primary_goal': 'focus'}),
   );
   tearDown(Get.reset);
+  test(
+    'custom paywall consumes the SDK remote flag with a visible default',
+    () async {
+      final sdk = FakeQonversion();
+      final service = QonversionService(client: sdk);
+      expect(service.customPaywallCloseVisible, isTrue);
+      await service.refreshPresentationPolicy();
+      expect(service.customPaywallCloseVisible, isTrue);
+      sdk.policy = {'paywall_close_visible': false};
+      await service.refreshPresentationPolicy();
+      expect(service.customPaywallCloseVisible, isFalse);
+      expect(
+        service.paywallCloseVisible,
+        isTrue,
+      ); // Legacy NoCodes capability fallback.
+      sdk.policy = {'paywall_close_visible': true};
+      await service.refreshPresentationPolicy();
+      expect(service.customPaywallCloseVisible, isTrue);
+      service.onClose();
+    },
+  );
+  test(
+    'custom paywall store metadata loads; unknown eligibility never advertises a trial',
+    () async {
+      final sdk = FakeQonversion();
+      final service = QonversionService(client: sdk);
+      final known = await service.loadPaywallCatalog();
+      expect(known.hasVerifiedTrial(known.products.last), isTrue);
+      sdk.eligibilityFails = true;
+      final unknown = await service.loadPaywallCatalog();
+      expect(unknown.hasVerifiedTrial(unknown.products.last), isFalse);
+      expect(unknown.products.map((p) => p.qonversionId), [
+        'weekly_premium',
+        'year_premium',
+      ]);
+      service.onClose();
+    },
+  );
+  for (final status in QPurchaseResultStatus.values) {
+    test(
+      'custom purchase SDK result $status respects verified entitlement',
+      () async {
+        final sdk = FakeQonversion()
+          ..purchaseResult = QPurchaseResult(
+            status: status,
+            entitlements: {'premium': entitlement()},
+            isFallbackGenerated: false,
+            source: QPurchaseResultSource.api,
+          );
+        final service = QonversionService(client: sdk);
+        await service.purchaseForPaywall(paywallProduct('year_premium'));
+        expect(service.hasAccess, status == QPurchaseResultStatus.success);
+        service.onClose();
+      },
+    );
+  }
   test(
     'remote Close defaults safely; unsupported native dismiss cannot be hidden',
     () {

@@ -1,0 +1,147 @@
+{
+  "generator": "scripts/repair_audio.py",
+  "license": "Own mathematical sine synthesis; no third-party recordings.",
+  "semantics": {
+    "pure": "Identical L/R channels at the displayed tone frequency.",
+    "binaural": "L=220 Hz; R=220 Hz plus the displayed channel difference."
+  },
+  "rate": 44100,
+  "amplitude": 0.6,
+  "files": [
+    {
+      "id": "amber_glow",
+      "kind": "binaural",
+      "display_hz": 4.8,
+      "before_sha256": "1f5bcd493b529950a243e8d18dbd8ca1d47cefd70d9905712b8af5e057531000",
+      "after_sha256": "1a1ada2c2ae504fe283bd85e4c9bbcca28f9a262efb229fc475723a781cdf894",
+      "before_bytes": 352844,
+      "after_bytes": 882044
+    },
+    {
+      "id": "azure_stillness",
+      "kind": "binaural",
+      "display_hz": 9.2,
+      "before_sha256": "ed7272be36a9fd9eac4f4e729e3ecdcbb823e3d2fab6717839208c75eeb18518",
+      "after_sha256": "2800a02fcb0fd959da76cebd126fb099a1604a1cabd21db21dc130437c3ddba5",
+      "before_bytes": 352844,
+      "after_bytes": 882044
+    },
+    {
+      "id": "body_harmony",
+      "kind": "pure",
+      "display_hz": 432.0,
+      "before_sha256": "467086c055b37cb8c3f339706a589e67065ff261f6e48da6d0818b8bd1fdd1f0",
+      "after_sha256": "5b97c0c146f3339658dbfb8732a8fd95bcf95cd0811ead93bfcb3f214ad65869",
+      "before_bytes": 352844,
+      "after_bytes": 352844
+    },
+    {
+      "id": "cellular_renewal",
+      "kind": "pure",
+      "display_hz": 528.0,
+      "before_sha256": "fbfd346b15d8487ef034b6332b6b1b6d5ca1f334715bfe5b8af13fb61697fea3",
+      "after_sha256": "c87f86af65d822b8ecd84d226d08803c8ec3f65bc43fa3f57eb8e01fee9e2c7f",
+      "before_bytes": 352844,
+      "after_bytes": 352844
+    },
+    {
+      "id": "complete_wellness",
+      "kind": "pure",
+      "display_hz": 741.0,
+      "before_sha256": "630837ea29cfcb985820714c305d6a35368e64dea25a7b57594c4c581e46bdf4",
+      "after_sha256": "997d2f612854f6e82775c8a86dec05f1f109f9c20d0b57bcb302593f8ba20a42",
+      "before_bytes": 352844,
+      "after_bytes": 352844
+    },
+    {
+      "id": "cosmic_connection",
+      "kind": "binaural",
+      "display_hz": 6.8,
+      "before_sha256": "2d905b5a4afe84c94c60ea2acb8f8b4366313a3d379b0f6c2499d292702512ec",
+      "after_sha256": "6d6a18e82129e65199629cd4684e9175b637a1c0e818230f071ced453eb28a7e",
+      "before_bytes": 352844,
+      "after_bytes": 882044
+    },
+    {
+      "id": "deep_restoration",
+      "kind": "pure",
+      "display_hz": 396.0,
+      "before_sha256": "415a47ca3205fa916d701ac23a4d8e7db5c7cfb2590b9e7ff5c1acc44d9d729e",
+      "after_sha256": "bb2597cc5aef208961fe765db78fedeb41f7dafae02d7c62fa625c945f48bf84",
+      "before_bytes": 352844,
+      "after_bytes": 352844
+    },
+    {
+      "id": "flowing_consciousness",
+      "kind": "binaural",
+      "display_hz": 7.2,
+      "before_sha256": "bed96922d92d098ed0f758c0aee6181c26d042146007b7a7e8f2f574872a1e5a",
+      "after_sha256": "0282267bc8a1c791279c27fc384190cfce6df1b26ba86ef0f308845157c6c096",
+      "before_bytes": 352844,
+      "after_bytes": 882044
+    },
+    {
+      "id": "immune_support",
+      "kind": "pure",
+      "display_hz": 285.0,
+      "before_sha256": "d92c0647fadd75d05c9eac0f522a233cc5ef8dc7be1bd1afdf171d3d51626184",
+      "after_sha256": "6fa9f0a0f18575877c9da804266136439f29f58738a925e8714f7297f2f11901",
+      "before_bytes": 352844,
+      "after_bytes": 352844
+    },
+    {
+      "id": "lunar_rhythm",
+      "kind": "binaural",
+      "display_hz": 4.2,
+      "before_sha256": "5cfae91aeefe0dda0ca3a708779409477df369135760bb01825757e63a49c344",
+      "after_sha256": "31f8297969f72351d48c8b82317945439e2651e063b16e04efea1a6f17857279",
+      "before_bytes": 352844,
+      "after_bytes": 882044
+    },
+    {
+      "id": "nerve_soothe",
+      "kind": "pure",
+      "display_hz": 174.0,
+      "before_sha256": "404f096964ed15d266afdc4cf1698b3d067dd88ac9c3c9bdd51ae94112a1c1ae",
+      "after_sha256": "d21db48bc513e3ff932c5598776d4070574f3c27aaf26a8f9f5d45d5ef2079ea",
+      "before_bytes": 352844,
+      "after_bytes": 352844
+    },
+    {
+      "id": "quiet_sanctuary",
+      "kind": "binaural",
+      "display_hz": 8.3,
+      "before_sha256": "12aafb82dcd83493bcb33a02b722fa59deaf6b7dd3532e79b9ab5a01d9f2e115",
+      "after_sha256": "e6b93b3193712dd634e2433881421fe89e7157edcefbbf10cbbf2164b6a8ac77",
+      "before_bytes": 352844,
+      "after_bytes": 1764044
+    },
+    {
+      "id": "silk_comfort",
+      "kind": "binaural",
+      "display_hz": 6.8,
+      "before_sha256": "2d905b5a4afe84c94c60ea2acb8f8b4366313a3d379b0f6c2499d292702512ec",
+      "after_sha256": "6d6a18e82129e65199629cd4684e9175b637a1c0e818230f071ced453eb28a7e",
+      "before_bytes": 352844,
+      "after_bytes": 882044
+    },
+    {
+      "id": "soft_twilight",
+      "kind": "binaural",
+      "display_hz": 3.8,
+      "before_sha256": "a5489efeafc0d812c17d684b39b909e1c32aefe40e96c4600ab6808280873df1",
+      "after_sha256": "716807670b8b7b17d8f5153dca66eaac9769f52204354ecea7d78e7209425613",
+      "before_bytes": 352844,
+      "after_bytes": 882044
+    },
+    {
+      "id": "tissue_repair",
+      "kind": "pure",
+      "display_hz": 639.0,
+      "before_sha256": "787d4fc72fe9c86f300d753cd01ef948801348431c16b49f23100f43166d2832",
+      "after_sha256": "45cdd0b9693e091a1f1e49ee463e8dcc716b5c675feaa1df54a2952bf1e77204",
+      "before_bytes": 352844,
+      "after_bytes": 352844
+    }
+  ]
+}

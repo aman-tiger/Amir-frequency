@@ -5,7 +5,6 @@ import '../../../core/services/audio_service.dart';
 import '../../../core/services/qonversion_service.dart';
 import '../../../core/data/tracks_data.dart';
 import '../controllers/home_controller.dart';
-import '../../subscription/views/locked_screen.dart';
 import 'home_screen.dart';
 import '../../favourites/views/favourites_screen.dart';
 import '../../player/views/player_screen.dart';
@@ -22,7 +21,10 @@ class MainShellController extends GetxController {
   @override
   void onReady() {
     super.onReady();
-    _openStartingChoice();
+    final arguments = Get.arguments;
+    if (arguments is! Map || arguments['browseOnly'] != true) {
+      _openStartingChoice();
+    }
   }
 
   Future<void> _openStartingChoice() async {
@@ -37,11 +39,13 @@ class MainShellController extends GetxController {
     final goal = prefs.getString('primary_goal');
     if (goal == null) return;
     if (goal == 'speaker-check') {
+      final seconds = switch (prefs.getString('preferred_duration')) {
+        'water-30' => 30,
+        'water-60' => 60,
+        _ => 15,
+      };
+      Get.find<AudioService>().preferredWaterSeconds.value = seconds;
       changeTab(3);
-      return;
-    }
-    if (goal == 'frequencies') {
-      changeTab(2);
       return;
     }
     final categoryId = goal == 'focus'
@@ -63,8 +67,21 @@ class MainShellController extends GetxController {
         track.frequency,
         name: track.name,
         trackId: track.id,
+        newPlaylist:
+            TracksData.getCategoryById(track.categoryId)?.tracks ??
+            TracksData.getAllTracks(),
       );
+      if (isClosed || navigationVersion != _navigationVersion) return;
+      final minutes = switch (prefs.getString('preferred_duration')) {
+        'timer-15' => 15,
+        'timer-30' => 30,
+        'timer-60' => 60,
+        _ => 0,
+      };
+      if (minutes > 0) Get.find<AudioService>().setTimer(minutes);
       if (!isClosed && navigationVersion == _navigationVersion) changeTab(2);
+    } else if (goal == 'frequencies') {
+      changeTab(2);
     }
   }
 
@@ -94,105 +111,101 @@ class MainShell extends StatelessWidget {
       const SettingsScreen(),
     ];
 
-    return Obx(() {
-      if (!Get.isRegistered<QonversionService>() ||
-          !Get.find<QonversionService>().hasAccess) {
-        return const LockedScreen();
-      }
-      return Theme(
-        data: Studio.theme,
-        child: Scaffold(
-          body: Obx(
-            () => IndexedStack(
-              index: controller.currentIndex.value,
-              children: [
-                for (var i = 0; i < screens.length; i++)
-                  TickerMode(
-                    enabled: controller.currentIndex.value == i,
-                    child: screens[i],
-                  ),
-              ],
-            ),
-          ),
-          bottomNavigationBar: Column(
-            mainAxisSize: MainAxisSize.min,
+    // Browsing is available without a subscription. AudioService remains
+    // authoritative for every playback entry point, including native controls.
+    return Theme(
+      data: Studio.theme,
+      child: Scaffold(
+        body: Obx(
+          () => IndexedStack(
+            index: controller.currentIndex.value,
             children: [
-              Obx(() {
-                final audio = Get.find<AudioService>();
-                if (controller.currentIndex.value == 2 ||
-                    (!audio.isPlaying.value && !audio.isLoading.value)) {
-                  return const SizedBox.shrink();
-                }
-                return ListTile(
-                  tileColor: Studio.surface,
-                  onTap: () => controller.changeTab(2),
-                  title: Text(
-                    soundName(
-                      audio.currentTrackId.value,
-                      audio.currentTrackName.value,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: IconButton(
-                    tooltip: audio.isLoading.value
-                        ? 'stop'.tr
-                        : audio.isPlaying.value
-                        ? 'pause'.tr
-                        : 'play'.tr,
-                    onPressed: audio.togglePlay,
-                    icon: Icon(
-                      audio.isLoading.value
-                          ? Icons.close
-                          : audio.isPlaying.value
-                          ? Icons.pause
-                          : Icons.play_arrow,
-                    ),
-                  ),
-                );
-              }),
-              Obx(
-                // Compact navigation labels stay bounded like native tab bars;
-                // content above still respects the full accessibility text size.
-                () => MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1,
-                  child: NavigationBar(
-                    selectedIndex: controller.currentIndex.value,
-                    onDestinationSelected: controller.changeTab,
-                    destinations: [
-                      NavigationDestination(
-                        icon: const Icon(Icons.home_outlined),
-                        selectedIcon: const Icon(Icons.home),
-                        label: 'home'.tr,
-                      ),
-                      NavigationDestination(
-                        icon: const Icon(Icons.favorite_outline),
-                        selectedIcon: const Icon(Icons.favorite),
-                        label: 'favorites'.tr,
-                      ),
-                      NavigationDestination(
-                        icon: const Icon(Icons.play_circle_outline),
-                        selectedIcon: const Icon(Icons.play_circle),
-                        label: 'player'.tr,
-                      ),
-                      NavigationDestination(
-                        icon: const Icon(Icons.water_drop_outlined),
-                        selectedIcon: const Icon(Icons.water_drop),
-                        label: 'water'.tr,
-                      ),
-                      NavigationDestination(
-                        icon: const Icon(Icons.more_horiz),
-                        selectedIcon: const Icon(Icons.more_horiz),
-                        label: 'more'.tr,
-                      ),
-                    ],
-                  ),
+              for (var i = 0; i < screens.length; i++)
+                TickerMode(
+                  enabled: controller.currentIndex.value == i,
+                  child: screens[i],
                 ),
-              ),
             ],
           ),
         ),
-      );
-    });
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Obx(() {
+              final audio = Get.find<AudioService>();
+              if (controller.currentIndex.value == 2 ||
+                  (!audio.isPlaying.value && !audio.isLoading.value)) {
+                return const SizedBox.shrink();
+              }
+              return ListTile(
+                tileColor: Studio.surface,
+                onTap: () => controller.changeTab(2),
+                title: Text(
+                  soundName(
+                    audio.currentTrackId.value,
+                    audio.currentTrackName.value,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: IconButton(
+                  tooltip: audio.isLoading.value
+                      ? 'stop'.tr
+                      : audio.isPlaying.value
+                      ? 'pause'.tr
+                      : 'play'.tr,
+                  onPressed: audio.togglePlay,
+                  icon: Icon(
+                    audio.isLoading.value
+                        ? Icons.close
+                        : audio.isPlaying.value
+                        ? Icons.pause
+                        : Icons.play_arrow,
+                  ),
+                ),
+              );
+            }),
+            Obx(
+              // Compact navigation labels stay bounded like native tab bars;
+              // content above still respects the full accessibility text size.
+              () => MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1,
+                child: NavigationBar(
+                  selectedIndex: controller.currentIndex.value,
+                  onDestinationSelected: controller.changeTab,
+                  destinations: [
+                    NavigationDestination(
+                      icon: const Icon(Icons.home_outlined),
+                      selectedIcon: const Icon(Icons.home),
+                      label: 'home'.tr,
+                    ),
+                    NavigationDestination(
+                      icon: const Icon(Icons.favorite_outline),
+                      selectedIcon: const Icon(Icons.favorite),
+                      label: 'favorites'.tr,
+                    ),
+                    NavigationDestination(
+                      icon: const Icon(Icons.play_circle_outline),
+                      selectedIcon: const Icon(Icons.play_circle),
+                      label: 'player'.tr,
+                    ),
+                    NavigationDestination(
+                      icon: const Icon(Icons.water_drop_outlined),
+                      selectedIcon: const Icon(Icons.water_drop),
+                      label: 'water'.tr,
+                    ),
+                    NavigationDestination(
+                      icon: const Icon(Icons.more_horiz),
+                      selectedIcon: const Icon(Icons.more_horiz),
+                      label: 'more'.tr,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

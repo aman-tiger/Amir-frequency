@@ -7,17 +7,29 @@ import '../../../core/services/qonversion_service.dart';
 import '../../../core/services/analytics_service.dart';
 import '../../onboarding/onboarding_copy.dart';
 import 'locked_screen.dart';
+import 'qonversion_paywall_screen.dart';
 
-/// Uses the existing remote final_screen. No product or eligibility overrides.
-class PaywallScreen extends StatefulWidget {
+/// Custom presentation; purchases, prices and entitlement remain in Qonversion.
+/// Keep the original NoCodes adapter available for compatibility/testing.
+class PaywallScreen extends StatelessWidget {
   const PaywallScreen({super.key, this.noCodes, this.service});
   final NoCodes? noCodes;
   final QonversionService? service;
   @override
-  State<PaywallScreen> createState() => _PaywallScreenState();
+  Widget build(BuildContext context) => noCodes == null
+      ? QonversionPaywallScreen(service: service)
+      : NoCodesPaywallScreen(noCodes: noCodes!, service: service);
 }
 
-class _PaywallScreenState extends State<PaywallScreen> {
+class NoCodesPaywallScreen extends StatefulWidget {
+  const NoCodesPaywallScreen({super.key, required this.noCodes, this.service});
+  final NoCodes noCodes;
+  final QonversionService? service;
+  @override
+  State<NoCodesPaywallScreen> createState() => _PaywallScreenState();
+}
+
+class _PaywallScreenState extends State<NoCodesPaywallScreen> {
   NoCodes? _noCodes;
   QonversionService get service =>
       widget.service ?? Get.find<QonversionService>();
@@ -70,7 +82,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
       } catch (_) {}
       if (!mounted) return;
       if (_noCodes == null) {
-        _noCodes = widget.noCodes ?? NoCodes.getSharedInstance();
+        _noCodes = widget.noCodes;
         _subscriptions.addAll([
           _noCodes!.screenShownStream.listen((_) {
             if (!mounted) return;
@@ -106,20 +118,14 @@ class _PaywallScreenState extends State<PaywallScreen> {
         'primary_goal': _primaryGoal,
         'onboarding_variant': 'guided-v1',
       };
-      if (widget.noCodes != null) {
-        await _noCodes!
-            .loadScreen(QonversionService.noCodesPaywallKey)
-            .timeout(const Duration(seconds: 15));
-        if (!mounted || _navigating || _error) return;
-        await _noCodes!.showScreen(
-          QonversionService.noCodesPaywallKey,
-          customVariables: variables,
-        );
-      } else {
-        await service.preloadPaywall();
-        if (!mounted || _navigating || _error) return;
-        await service.showNoCodesPaywall(customVariables: variables);
-      }
+      await _noCodes!
+          .loadScreen(QonversionService.noCodesPaywallKey)
+          .timeout(const Duration(seconds: 15));
+      if (!mounted || _navigating || _error) return;
+      await _noCodes!.showScreen(
+        QonversionService.noCodesPaywallKey,
+        customVariables: variables,
+      );
     } catch (_) {
       _fail();
     } finally {
@@ -129,13 +135,23 @@ class _PaywallScreenState extends State<PaywallScreen> {
 
   void _fail() {
     _timeout?.cancel();
-    if (!mounted) return;
+    if (!mounted || _navigating) return;
     setState(() => _error = true);
     _event('Paywall_Load_Error');
   }
 
   Future<void> _reconcile({bool closed = false}) async {
     if (!mounted || _navigating) return;
+    if (closed) {
+      // Closing is navigation, not authorization. Do not make Home depend on a
+      // network entitlement refresh (which can take 15 seconds when offline).
+      _navigating = true;
+      _timeout?.cancel();
+      _event('Paywall_Dismissed');
+      unawaited(_closeNative());
+      Get.offAllNamed('/main', arguments: {'browseOnly': true});
+      return;
+    }
     // Collapse simultaneous finished/actionFinished into one entitlement refresh.
     final refresh = _refresh ??= service.updatePurchaseStatus().timeout(
       const Duration(seconds: 15),
@@ -147,16 +163,22 @@ class _PaywallScreenState extends State<PaywallScreen> {
     }
     if (identical(_refresh, refresh)) _refresh = null;
     if (!mounted || _navigating) return;
-    if (service.hasAccess || closed) {
+    if (service.hasAccess) {
       _navigating = true;
       _timeout?.cancel();
-      _event(service.hasAccess ? 'Entitlement_Active' : 'Paywall_Dismissed');
+      _event('Entitlement_Active');
       try {
         await _noCodes?.close().timeout(const Duration(seconds: 3));
       } catch (_) {}
       if (!mounted) return;
-      Get.offAllNamed(service.hasAccess ? '/main' : '/locked');
+      Get.offAllNamed('/main');
     }
+  }
+
+  Future<void> _closeNative() async {
+    try {
+      await _noCodes?.close().timeout(const Duration(seconds: 3));
+    } catch (_) {}
   }
 
   @override
@@ -177,7 +199,11 @@ class _PaywallScreenState extends State<PaywallScreen> {
         if (!didPop && service.paywallCloseVisible) _reconcile(closed: true);
       },
       child: _error || _shown
-          ? LockedScreen(error: _error, onRetry: _start)
+          ? LockedScreen(
+              error: _error,
+              onRetry: _start,
+              onClose: () => _reconcile(closed: true),
+            )
           : Scaffold(
               backgroundColor: const Color(0xFF101216),
               body: SafeArea(

@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:qonversion_flutter/qonversion_flutter.dart';
 import 'storage_service.dart';
 import '../../features/subscription/models/paywall_presentation_policy.dart';
+import '../../features/subscription/models/paywall_catalog.dart';
 
 class QonversionService extends GetxService {
   // IMPORTANT: Ensure this key belongs to the project where 'Q9SgP3MO' was created.
@@ -25,6 +26,36 @@ class QonversionService extends GetxService {
   PaywallPresentationPolicy _presentationPolicy =
       const PaywallPresentationPolicy();
   bool get paywallCloseVisible => _presentationPolicy.closeVisible;
+  // Flutter owns all dismissal paths in the custom paywall. NoCodes retains its
+  // separate capability fallback; hiding its X alone cannot control native exit.
+  bool get customPaywallCloseVisible =>
+      _presentationPolicy.requestedCloseVisible;
+
+  Future<PaywallCatalog> loadPaywallCatalog() async {
+    final products = await _sdk.products().timeout(const Duration(seconds: 15));
+    Map<String, QEligibility> eligibility = {};
+    try {
+      eligibility = await _sdk
+          .checkTrialIntroEligibility(PaywallCatalog.productIds)
+          .timeout(const Duration(seconds: 10));
+    } catch (_) {
+      // Unknown eligibility must never become a claim of a free trial.
+    }
+    return PaywallCatalog(products, eligibility);
+  }
+
+  Future<QPurchaseResult?> purchaseForPaywall(QProduct product) async {
+    final request = ++_entitlementRequestSerial;
+    try {
+      final result = await _sdk.purchaseWithResult(product);
+      if (request == _entitlementRequestSerial && !isClosed) {
+        handlePurchaseResult(result, product);
+      }
+      return result;
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<void> refreshPresentationPolicy() async {
     try {

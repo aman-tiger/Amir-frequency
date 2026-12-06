@@ -84,4 +84,10 @@ flutter:
     - assets/audio/power_awakening.wav
     - assets/audio/ultimate_boost.wav
     - assets/audio/tissue_repair.wav
+    - assets/audio/cellular_renewal.wav
+    - assets/audio/body_harmony.wav
+    - assets/audio/immune_support.wav
+    - assets/audio/nerve_soothe.wav
+    - assets/audio/deep_restoration.wav
+    - assets/audio/complete_wellness.wav
     - assets/audio/water_eject_4s.mp3

@@ -138,8 +138,8 @@ Future<void> main() async {
 Future<void> _initializeNotifications() async {
   try {
     await Get.putAsync(() => NotificationService().init(), permanent: true);
-    final RemoteMessage? initialMessage =
-        await FirebaseMessaging.instance.getInitialMessage();
+    final RemoteMessage? initialMessage = await FirebaseMessaging.instance
+        .getInitialMessage();
     if (initialMessage != null) {
       // No message IDs, tokens or payloads in startup logs.
       debugPrint('App opened from terminated state via notification');
@@ -155,7 +155,7 @@ String _determineInitialRoute(StorageService storage) {
         Get.find<QonversionService>().hasAccess) {
       return '/main';
     }
-    if (storage.hasCompletedOnboarding.value) return '/paywall';
+    if (storage.hasCompletedOnboarding.value) return '/main';
   } catch (e) {
     debugPrint('Error determining route: $e');
   }
@@ -193,27 +193,12 @@ class MyApp extends StatelessWidget {
         GetPage(name: '/', page: () => const OnboardingScreen()),
         GetPage(name: '/paywall', page: () => const PaywallScreen()),
         GetPage(name: '/locked', page: () => const LockedScreen()),
-        GetPage(
-          name: '/main',
-          page: () => const MainShell(),
-          middlewares: [AudioAccessMiddleware()],
-        ),
+        GetPage(name: '/main', page: () => const MainShell()),
         GetPage(name: '/support', page: () => const SupportScreen()),
       ],
       navigatorObservers: [
         FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance),
       ],
     );
-  }
-}
-
-//.
-class AudioAccessMiddleware extends GetMiddleware {
-  @override
-  RouteSettings? redirect(String? route) {
-    final active =
-        Get.isRegistered<QonversionService>() &&
-        Get.find<QonversionService>().hasAccess;
-    return active ? null : const RouteSettings(name: '/locked');
   }
 }

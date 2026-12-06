@@ -89,8 +89,8 @@ class HomeScreen extends StatelessWidget {
                       ),
                     );
                   }
-                  // A fixed extent adapts to text scaling instead of shrinking
-                  // text and tap targets into a fixed aspect ratio.
+                  // Measure localized copy at the actual width/text scale. A
+                  // fixed multiplier clips long channel-difference labels.
                   return SliverPadding(
                     padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
                     sliver: SliverGrid(
@@ -98,7 +98,12 @@ class HomeScreen extends StatelessWidget {
                         crossAxisCount: columns,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        mainAxisExtent: 172 + (textScale - 1).clamp(0, 4) * 80,
+                        mainAxisExtent: _cardExtent(
+                          context,
+                          tracks,
+                          (constraints.maxWidth - 48 - 12 * (columns - 1)) /
+                              columns,
+                        ),
                       ),
                       delegate: SliverChildBuilderDelegate(
                         (context, index) =>
@@ -114,6 +119,49 @@ class HomeScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  double _cardExtent(BuildContext context, List<Track> tracks, double width) {
+    final base = DefaultTextStyle.of(context).style;
+    double measure(
+      String text,
+      TextStyle style,
+      double available, {
+      int? lines,
+    }) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: base.merge(style)),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: lines,
+        ellipsis: lines == null ? null : '…',
+      )..layout(maxWidth: available.clamp(1, double.infinity));
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    var tallest = 0.0;
+    for (final track in tracks) {
+      final name = measure(
+        soundName(track.id, track.name),
+        const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          height: 1.25,
+        ),
+        width - 32,
+        lines: 2,
+      );
+      final frequency = measure(
+        frequencyLabel(track.frequency, trackId: track.id),
+        const TextStyle(fontSize: 13, height: 1.3),
+        width - 32 - 28,
+      ).clamp(28, double.infinity);
+      final height = 32 + 12 + 8 + 64 + name + frequency;
+      if (height > tallest) tallest = height;
+    }
+    return tallest.ceilToDouble();
   }
 
   Widget _buildLibraryArtwork() {
@@ -248,8 +296,12 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        frequencyLabel(track.frequency),
-                        style: const TextStyle(color: _muted, fontSize: 13),
+                        frequencyLabel(track.frequency, trackId: track.id),
+                        style: const TextStyle(
+                          color: _muted,
+                          fontSize: 13,
+                          height: 1.3,
+                        ),
                       ),
                     ),
                     Icon(

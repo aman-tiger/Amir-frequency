@@ -7,7 +7,7 @@ import 'package:hertz_frequency/core/services/qonversion_service.dart';
 import 'package:hertz_frequency/core/services/storage_service.dart';
 import 'package:hertz_frequency/features/home/controllers/home_controller.dart';
 import 'package:hertz_frequency/features/home/views/main_shell.dart';
-import 'package:hertz_frequency/main.dart' show AudioAccessMiddleware;
+import 'package:hertz_frequency/core/models/track_model.dart';
 
 class StartingAccess extends QonversionService {
   StartingAccess(this.active);
@@ -30,6 +30,7 @@ class StartingAudio extends AudioService {
     double targetFreq, {
     String? name,
     String? trackId,
+    List<Track>? newPlaylist,
   }) async {
     selectedTrack = trackId;
   }
@@ -67,8 +68,10 @@ void main() {
             audio.selectedTrack,
             goal == 'focus' ? 'laser_focus' : 'velvet_night',
           );
-        } else {
+        } else if (goal == 'speaker-check') {
           expect(audio.selectedTrack, isNull);
+        } else {
+          expect(audio.selectedTrack, 'velvet_night');
         }
         expect(audio.isPlaying.value, isFalse);
         await tester.pumpWidget(const SizedBox());
@@ -91,13 +94,7 @@ void main() {
       await tester.pump();
       expect(audio.selectedTrack, isNull);
       expect(shell.currentIndex.value, 0);
-      expect(AudioAccessMiddleware().redirect('/main')?.name, '/locked');
       await tester.pumpWidget(const SizedBox());
     },
   );
-  test('main deep link accepts only a verified active entitlement', () {
-    expect(AudioAccessMiddleware().redirect('/main')?.name, '/locked');
-    Get.put<QonversionService>(StartingAccess(true));
-    expect(AudioAccessMiddleware().redirect('/main'), isNull);
-  });
 }

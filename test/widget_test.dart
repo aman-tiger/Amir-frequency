@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hertz_frequency/features/onboarding/controllers/onboarding_controller.dart';
 import 'package:hertz_frequency/features/onboarding/views/onboarding_screen.dart';
 import 'package:hertz_frequency/features/onboarding/onboarding_copy.dart';
@@ -12,6 +14,7 @@ import 'package:hertz_frequency/core/localization/app_translations.dart';
 void main() {
   setUp(() {
     Get.testMode = true;
+    SharedPreferences.setMockInitialValues({});
   });
   tearDown(Get.reset);
   Future<void> open(
@@ -65,6 +68,31 @@ void main() {
     await Get.delete<OnboardingController>(force: true);
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets(
+    'saved validated onboarding draft resumes without replaying questions',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'onboarding_draft_v2': jsonEncode({
+          'version': 2,
+          'goal': 'focus',
+          'answers': {
+            'context': 'background-noise',
+            'experience': 'new-to-sound',
+          },
+          'step': 'explanation',
+        }),
+      });
+      await open(tester);
+      await tester.pumpAndSettle();
+      final controller = Get.find<OnboardingController>();
+      expect(controller.flow.step, 'explanation');
+      expect(controller.flow.answers['experience'], 'new-to-sound');
+      expect(find.byType(SoundIllustration), findsNothing);
+      expect(find.text('Your sound. Your controls.'), findsOneWidget);
+      await Get.delete<OnboardingController>(force: true);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   testWidgets(
     'ATT stays first; review stays on third screen with one-second delay',
     (tester) async {
