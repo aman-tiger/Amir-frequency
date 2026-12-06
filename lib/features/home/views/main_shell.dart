@@ -173,31 +173,52 @@ class MainShell extends StatelessWidget {
                 child: NavigationBar(
                   selectedIndex: controller.currentIndex.value,
                   onDestinationSelected: controller.changeTab,
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+                  labelTextStyle: WidgetStateProperty.resolveWith(
+                    (states) => TextStyle(
+                      fontSize: 12,
+                      height: 1.2,
+                      fontWeight: FontWeight.w500,
+                      color: states.contains(WidgetState.selected)
+                          ? const Color(0xFFF5F7FA)
+                          : Studio.muted,
+                    ),
+                  ),
                   destinations: [
                     NavigationDestination(
+                      key: const ValueKey('nav-home'),
+                      tooltip: 'home'.tr,
                       icon: const Icon(Icons.home_outlined),
                       selectedIcon: const Icon(Icons.home),
-                      label: 'home'.tr,
+                      label: 'tab_home'.tr,
                     ),
                     NavigationDestination(
+                      key: const ValueKey('nav-favorites'),
+                      tooltip: 'favorites'.tr,
                       icon: const Icon(Icons.favorite_outline),
                       selectedIcon: const Icon(Icons.favorite),
-                      label: 'favorites'.tr,
+                      label: 'tab_favorites'.tr,
                     ),
                     NavigationDestination(
+                      key: const ValueKey('nav-player'),
+                      tooltip: 'player'.tr,
                       icon: const Icon(Icons.play_circle_outline),
                       selectedIcon: const Icon(Icons.play_circle),
-                      label: 'player'.tr,
+                      label: 'tab_player'.tr,
                     ),
                     NavigationDestination(
+                      key: const ValueKey('nav-water'),
+                      tooltip: 'water_eject'.tr,
                       icon: const Icon(Icons.water_drop_outlined),
                       selectedIcon: const Icon(Icons.water_drop),
-                      label: 'water'.tr,
+                      label: 'tab_water'.tr,
                     ),
                     NavigationDestination(
+                      key: const ValueKey('nav-more'),
+                      tooltip: 'more'.tr,
                       icon: const Icon(Icons.more_horiz),
                       selectedIcon: const Icon(Icons.more_horiz),
-                      label: 'more'.tr,
+                      label: 'tab_more'.tr,
                     ),
                   ],
                 ),

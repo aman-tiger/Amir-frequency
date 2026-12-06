@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show WidgetsBinding, Locale;
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'firebase_service.dart';
 import '../data/tracks_data.dart';
+import '../localization/locale_policy.dart';
 
 class StorageService extends GetxService {
   StorageService({
@@ -23,20 +25,7 @@ class StorageService extends GetxService {
   Future<void> _cloudSaveTail = Future<void>.value();
   String? _legacyBackup;
   Future<void> _localeSaveTail = Future<void>.value();
-  static const _locales = {
-    'en_US',
-    'es_ES',
-    'es_MX',
-    'pt_BR',
-    'fr_FR',
-    'de_DE',
-    'it_IT',
-    'tr_TR',
-    'ko_KR',
-    'zh_CN',
-    'ja_JP',
-    'ru_RU',
-  };
+  static const _locales = LocalePolicy.supported;
   bool _closed = false;
   bool _cloudReady = false;
   final RxList<Map<String, dynamic>> favorites = <Map<String, dynamic>>[].obs;
@@ -319,12 +308,24 @@ class StorageService extends GetxService {
         countryCode.value = pair[1];
         return;
       }
-      languageCode.value = _prefs?.getString('language_code') ?? 'en';
-      countryCode.value = _prefs?.getString('country_code') ?? 'US';
-      if (!_locales.contains('${languageCode.value}_${countryCode.value}')) {
-        languageCode.value = 'en';
-        countryCode.value = 'US';
+      final savedLanguage = _prefs?.getString('language_code');
+      final savedCountry = _prefs?.getString('country_code');
+      if (_locales.contains('${savedLanguage}_$savedCountry')) {
+        languageCode.value = savedLanguage!;
+        countryCode.value = savedCountry!;
+        return;
       }
+      List<Locale> preferred;
+      try {
+        preferred = WidgetsBinding.instance.platformDispatcher.locales;
+      } catch (_) {
+        // Storage-only tests may not have a widgets binding. Production startup
+        // initializes one before StorageService.
+        preferred = PlatformDispatcher.instance.locales;
+      }
+      final resolved = LocalePolicy.resolve(preferred);
+      languageCode.value = resolved.languageCode;
+      countryCode.value = resolved.countryCode!;
     } catch (e) {
       debugPrint('Error loading language: $e');
     }

@@ -1,4 +1,45 @@
 class PaywallCopy {
+  static const _loadErrors = {
+    'en_US': [
+      'Subscription options are unavailable. Try again or restore your purchases.',
+      'Support code: @code',
+    ],
+    'ru_RU': [
+      'Не удалось загрузить тарифы. Повторите попытку или восстановите покупки.',
+      'Код для поддержки: @code',
+    ],
+    'es_ES': [
+      'No se pudieron cargar los planes. Inténtalo de nuevo o restaura tus compras.',
+      'Código de soporte: @code',
+    ],
+    'es_MX': [
+      'No se pudieron cargar los planes. Inténtalo de nuevo o restaura tus compras.',
+      'Código de soporte: @code',
+    ],
+    'pt_BR': [
+      'Não foi possível carregar os planos. Tente novamente ou restaure suas compras.',
+      'Código de suporte: @code',
+    ],
+    'fr_FR': [
+      'Les offres ne sont pas disponibles. Réessayez ou restaurez vos achats.',
+      'Code d’assistance : @code',
+    ],
+    'de_DE': [
+      'Die Abo-Angebote konnten nicht geladen werden. Versuche es erneut oder stelle deine Käufe wieder her.',
+      'Support-Code: @code',
+    ],
+    'it_IT': [
+      'Impossibile caricare i piani. Riprova o ripristina gli acquisti.',
+      'Codice assistenza: @code',
+    ],
+    'tr_TR': [
+      'Abonelik seçenekleri yüklenemedi. Tekrar dene veya satın almaları geri yükle.',
+      'Destek kodu: @code',
+    ],
+    'ko_KR': ['구독 옵션을 불러올 수 없습니다. 다시 시도하거나 구매를 복원하세요.', '지원 코드: @code'],
+    'zh_CN': ['无法加载订阅方案。请重试或恢复购买。', '支持代码：@code'],
+    'ja_JP': ['購読プランを読み込めませんでした。再試行するか、購入を復元してください。', 'サポートコード：@code'],
+  };
   static const _ids = [
     'pw_equivalent',
     'pw_renewal',
@@ -160,6 +201,10 @@ class PaywallCopy {
 
   static final Map<String, Map<String, String>> keys = {
     for (final entry in _values.entries)
-      entry.key: Map.fromIterables(_ids, entry.value),
+      entry.key: {
+        ...Map<String, String>.fromIterables(_ids, entry.value),
+        'pw_unavailable': _loadErrors[entry.key]![0],
+        'pw_support_code': _loadErrors[entry.key]![1],
+      },
   };
 }

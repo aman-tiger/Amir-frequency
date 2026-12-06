@@ -129,6 +129,12 @@ SwiftPM auto-migration в эту поставку не включать.
 
 ## Qonversion и дизайн
 
+- Hotfix 2026-12-07:
+  QProductType.trial/intro — тоже подписки; не отвергать их как InApp.
+  Fixtures декодировать через SDK JSON, не принуждать Trial к Subscription.
+  Язык первого запуска — предпочтения устройства, ручной выбор приоритетнее;
+  12 локалей / 11 языков. Короткие tab_* не подменяют полные заголовки.
+  [Воспроизведение и проверки](design/locale-paywall-fix-2026-12-07.md).
 - С 2026-12-06 default — собственный Flutter-пейволл с Qonversion SDK:
   `No Payment Now` не показывать; trial — только по SDK eligibility/metadata.
   Weekly → Yearly, default yearly и продукты сохранены. Полная цена списания

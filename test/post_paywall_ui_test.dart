@@ -281,6 +281,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('support-send')));
       await tester.pumpAndSettle();
       expect(request?.scheme, 'mailto');
+      expect(request?.path, 'support@flyprox.com');
       expect(request?.queryParameters['subject'], 'Help & sound');
       expect(request?.queryParameters['body'], contains('hello@example.com'));
       expect(find.text('Support request sent successfully!'), findsNothing);

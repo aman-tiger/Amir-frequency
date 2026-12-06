@@ -74,6 +74,25 @@ and TypeScript clean. Screenshots:
 `flutter test --no-pub tool/capture_funnel_revision_test.dart`.
 See `design/qa-revision-2026-12-06.md` for release/device limits and audio backup.
 
+## Trial/locale regression — 2026-12-07
+
+- `paywall_catalog_contract_test.dart` decodes native-shaped StoreKit/Google
+  Play JSON with the installed SDK. Trial/Intro are recurring subscriptions;
+  eligibility is separate. Missing prices, invalid periods and one-time products
+  remain rejected. `support/paywall_products.dart` no longer forces a trial to
+  Subscription or manually assigns numeric price/currency.
+- `locale_navigation_test.dart` verifies the 12 locale variants / 11 languages,
+  first-launch device matching, saved-choice precedence and actual MainShell
+  tab labels staying on one line at 320–430px / 100–200% text with real fonts.
+- `qonversion_paywall_test.dart` additionally covers localized store-data errors
+  and successful Retry across all 12 locales at compact/large text sizes, plus
+  Spanish device → Spanish paywall without changing storefront currency.
+- Support URI tests assert `mailto:support@flyprox.com`; no real message is sent.
+
+These improve the SDK/locale contract coverage that missed build208's Trial
+rejection. They still do not replace a physical StoreKit/Sandbox product fetch,
+purchase or mail delivery check. See `design/locale-paywall-fix-2026-12-07.md`.
+
 ## Native iOS startup gate (separate from the mocked suite)
 
 `python3 scripts/ios_launch_test.py` requires Xcode27.2, Flutter3.44.4,

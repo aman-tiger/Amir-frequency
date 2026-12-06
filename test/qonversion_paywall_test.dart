@@ -7,6 +7,7 @@ import 'package:qonversion_flutter/qonversion_flutter.dart';
 import 'package:hertz_frequency/core/localization/app_translations.dart';
 import 'package:hertz_frequency/core/services/qonversion_service.dart';
 import 'package:hertz_frequency/core/services/analytics_service.dart';
+import 'package:hertz_frequency/core/services/storage_service.dart';
 import 'package:hertz_frequency/features/subscription/models/paywall_catalog.dart';
 import 'package:hertz_frequency/features/subscription/views/paywall_screen.dart';
 import 'package:hertz_frequency/features/subscription/views/qonversion_paywall_screen.dart';
@@ -25,6 +26,7 @@ class _Service extends QonversionService {
   bool restoreActive = false;
   bool eligible = false;
   bool fails = false;
+  Object? loadError;
   int purchases = 0;
   String? purchasedId;
   Completer<QPurchaseResult?>? transaction;
@@ -37,6 +39,7 @@ class _Service extends QonversionService {
   Future<void> refreshPresentationPolicy() async {}
   @override
   Future<PaywallCatalog> loadPaywallCatalog() async {
+    if (loadError != null) throw loadError!;
     if (fails) throw StateError('offline');
     return PaywallCatalog(
       {
@@ -295,6 +298,42 @@ void main() {
 
   for (final language in SupportedLanguages.languages) {
     testWidgets(
+      'catalog failure ${language.code}_${language.countryCode} is localized, not blamed on connectivity',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final service = _Service()
+          ..loadError = PaywallCatalogError('missing_store_price');
+        final locale = Locale(language.code, language.countryCode);
+        await open(tester, service, locale: locale, scale: 2);
+        expect(find.text('pw_unavailable'.tr), findsOneWidget);
+        expect(
+          find.text('pw_support_code'.trParams({'code': 'P04'})),
+          findsOneWidget,
+        );
+        expect(find.text('access_error'.tr), findsNothing);
+        expect(find.byKey(const ValueKey('paywall-close')), findsOneWidget);
+        expect(find.byKey(const ValueKey('paywall-restore')), findsOneWidget);
+        expect(Get.locale, locale);
+        service.loadError = null;
+        final retry = find.text('access_retry'.tr);
+        await tester.ensureVisible(retry);
+        await tester.tap(retry);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('plan-weekly_premium')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('plan-year_premium')), findsOneWidget);
+        expect(find.text('pw_unavailable'.tr), findsNothing);
+        expect(service.hasAccess, isFalse);
+        expect(Get.locale, locale);
+        expect(tester.takeException(), isNull);
+      },
+    );
+    testWidgets(
       'custom paywall ${language.code}_${language.countryCode} at 200% contains no raw keys',
       (tester) async {
         tester.view.physicalSize = const Size(320, 568);
@@ -320,4 +359,25 @@ void main() {
       },
     );
   }
+  testWidgets(
+    'fresh Spanish device uses Spanish paywall copy without changing store currency',
+    (tester) async {
+      tester.binding.platformDispatcher.localesTestValue = [
+        const Locale('es', 'ES'),
+      ];
+      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+      final storage = await StorageService(enableCloudSync: false).init();
+      Get.put(storage);
+      await open(
+        tester,
+        _Service()..eligible = true,
+        locale: Locale(storage.languageCode.value, storage.countryCode.value),
+      );
+      expect(Get.locale, const Locale('es', 'ES'));
+      expect(find.text('start_free_trial'.tr), findsOneWidget);
+      expect(find.text('₸22,990/año'), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
+      expect(find.text('Unlock All Sounds'), findsNothing);
+    },
+  );
 }

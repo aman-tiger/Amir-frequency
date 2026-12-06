@@ -79,8 +79,8 @@ void main() {
       expect(Get.currentRoute, '/main');
       expect(Get.find<MainShellController>().currentIndex.value, 0);
       expect(find.byType(LockedScreen), findsNothing);
-      for (final label in ['Favourites', 'Player', 'Water', 'More', 'Home']) {
-        await tester.tap(find.widgetWithText(NavigationDestination, label));
+      for (final id in ['favorites', 'player', 'water', 'more', 'home']) {
+        await tester.tap(find.byKey(ValueKey('nav-$id')));
         await tester.pumpAndSettle();
         expect(find.byType(NavigationBar), findsOneWidget);
         expect(find.byType(LockedScreen), findsNothing);

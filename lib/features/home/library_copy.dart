@@ -21,6 +21,28 @@ String frequencyLabel(num frequency, {String? trackId}) {
 }
 
 class LibraryCopy {
+  static const _tabKeys = [
+    'tab_home',
+    'tab_favorites',
+    'tab_player',
+    'tab_water',
+    'tab_more',
+  ];
+  // Short navigation copy is separate from full page titles/tooltips.
+  static const _tabs = {
+    'en_US': ['Home', 'Saved', 'Player', 'Water', 'More'],
+    'es_ES': ['Inicio', 'Favoritos', 'Audio', 'Agua', 'Más'],
+    'es_MX': ['Inicio', 'Favoritos', 'Audio', 'Agua', 'Más'],
+    'pt_BR': ['Início', 'Favoritos', 'Player', 'Água', 'Mais'],
+    'fr_FR': ['Accueil', 'Favoris', 'Lecteur', 'Eau', 'Plus'],
+    'de_DE': ['Start', 'Favoriten', 'Player', 'Wasser', 'Mehr'],
+    'it_IT': ['Home', 'Preferiti', 'Lettore', 'Acqua', 'Altro'],
+    'tr_TR': ['Ana', 'Favoriler', 'Oynatıcı', 'Su', 'Diğer'],
+    'ko_KR': ['홈', '보관함', '재생', '물', '더 보기'],
+    'zh_CN': ['首页', '收藏', '播放', '排水', '更多'],
+    'ja_JP': ['ホーム', '保存', '再生', '水', 'その他'],
+    'ru_RU': ['Главная', 'Избран.', 'Плеер', 'Вода', 'Ещё'],
+  };
   static const _signalKinds = {
     'en_US': ['Tone', 'Channel difference'],
     'es_ES': ['Tono', 'Diferencia entre canales'],
@@ -401,6 +423,8 @@ class LibraryCopy {
     return {
       for (final entry in _ui.entries)
         entry.key: {
+          for (var i = 0; i < _tabKeys.length; i++)
+            _tabKeys[i]: _tabs[entry.key]![i],
           'signal_tone': _signalKinds[entry.key]![0],
           'signal_difference': _signalKinds[entry.key]![1],
           'sound_unavailable': _unavailable[entry.key]!,

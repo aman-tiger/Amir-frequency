@@ -27,6 +27,7 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
   String? _goal;
   String? _sound;
   String? _message;
+  String _loadFailureCode = 'P00';
   bool _loading = true;
   bool _failed = false;
   bool _busy = false;
@@ -54,7 +55,7 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
     super.dispose();
   }
 
-  void _event(String name) {
+  void _event(String name, {String? loadCode}) {
     try {
       if (Get.isRegistered<AnalyticsService>()) {
         Get.find<AnalyticsService>().logEvent(
@@ -63,6 +64,7 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
             'variant': 'guided-v2',
             'paywall_version': 'flutter-qonversion-v1',
             'product_id': _selected,
+            if (loadCode != null) 'load_code': loadCode,
           },
         );
       }
@@ -110,14 +112,17 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
       if (!mounted || serial != _loadSerial || _leaving) return;
       setState(() => _loading = false);
       _event('Paywall_Shown');
-    } catch (_) {
+    } catch (error) {
       if (!mounted || serial != _loadSerial || _leaving) return;
       setState(() {
         _loading = false;
         _failed = true;
+        _loadFailureCode = error is PaywallCatalogError
+            ? error.supportCode
+            : 'P05';
         _closeVisible = true; // Never trap someone on a broken store screen.
       });
-      _event('Paywall_Load_Error');
+      _event('Paywall_Load_Error', loadCode: _loadFailureCode);
     }
   }
 
@@ -314,7 +319,17 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
                       if (_loading)
                         const Center(child: CircularProgressIndicator())
                       else if (_failed) ...[
-                        Text('access_error'.tr),
+                        Text('pw_unavailable'.tr),
+                        const SizedBox(height: 8),
+                        Text(
+                          'pw_support_code'.trParams({
+                            'code': _loadFailureCode,
+                          }),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Studio.muted,
+                          ),
+                        ),
                         const SizedBox(height: 12),
                         FilledButton(
                           onPressed: _load,
