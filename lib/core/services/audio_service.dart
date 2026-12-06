@@ -13,6 +13,7 @@ import '../models/track_model.dart';
 import 'analytics_service.dart';
 import 'playback_commands.dart';
 import 'qonversion_service.dart';
+import 'audio_access_policy.dart';
 
 class AudioService extends GetxService with WidgetsBindingObserver {
   AudioService({
@@ -71,6 +72,28 @@ class AudioService extends GetxService with WidgetsBindingObserver {
           (Get.isRegistered<QonversionService>() &&
               Get.find<QonversionService>().hasAccess));
 
+  bool canPlayTrack(String id) =>
+      !_disposed && (AudioAccessPolicy.isFree(id) || _hasAccess);
+
+  bool get canPlayCurrent => canPlayTrack(currentTrackId.value);
+
+  Future<void> _onAccessRevoked() async {
+    if (!canPlayCurrent) {
+      await _clearLockedSource();
+    } else if (!isWaterEjecting.value && _player.audioSource != null) {
+      // Rebuild a premium queue before native Next can reach a locked source.
+      final track = TracksData.getTrackById(currentTrackId.value);
+      if (track != null) {
+        await _loadTrack(
+          track.frequency,
+          track.id,
+          playlist.toList(),
+          play: isPlaying.value,
+        );
+      }
+    }
+  }
+
   @override
   void onInit() {
     super.onInit();
@@ -79,7 +102,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
       _accessWorker = ever(Get.find<QonversionService>().accessActive, (
         bool active,
       ) {
-        if (!active) unawaited(_clearLockedSource());
+        if (!active) unawaited(_onAccessRevoked());
       });
     }
     // Configure only. Merely opening the app must not take audio focus or play.
@@ -110,7 +133,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
     _subscriptions.add(
       _player.playingStream.listen((playing) {
         if (_disposed) return;
-        if (playing && !_hasAccess) {
+        if (playing && !canPlayCurrent) {
           unawaited(_clearLockedSource());
           return;
         }
@@ -145,6 +168,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
         if (_disposed || isLoading.value || isWaterEjecting.value) return;
         if (index != null && index >= 0 && index < playlist.length) {
           _select(playlist[index]);
+          if (!canPlayCurrent) unawaited(_clearLockedSource());
         }
       }),
     );
@@ -257,7 +281,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
     List<Track>? queue, {
     required bool play,
   }) async {
-    if (!_hasAccess || isWaterEjecting.value) return;
+    if (_disposed || isWaterEjecting.value) return;
     final requested = _resolve(frequency, id);
     if (requested == null) {
       _retryTrack = null;
@@ -265,11 +289,13 @@ class AudioService extends GetxService with WidgetsBindingObserver {
       playbackError.value = 'sound_unavailable';
       return;
     }
+    if (!canPlayTrack(requested.id)) return;
     final tracks = queue == null
         ? <Track>[requested]
         : queue
               .map((t) => _resolve(t.frequency, t.id))
               .whereType<Track>()
+              .where((track) => canPlayTrack(track.id))
               .toList();
     final index = tracks.indexWhere((t) => t.id == requested.id);
     if (index < 0) {
@@ -284,7 +310,8 @@ class AudioService extends GetxService with WidgetsBindingObserver {
     isLoading.value = true;
     playbackError.value = '';
     await _commands.run((current) async {
-      bool valid() => current() && _hasAccess && intent == _intent;
+      bool valid() =>
+          current() && canPlayTrack(requested.id) && intent == _intent;
       try {
         await _ensureInitialized();
         if (!valid() || !_initialized) return;
@@ -335,7 +362,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   }) => _loadTrack(targetFreq, trackId, newPlaylist, play: false);
 
   Future<void> startPlayback() async {
-    if (!_hasAccess || isLoading.value) return;
+    if (!canPlayCurrent || isLoading.value) return;
     if (playbackError.isNotEmpty) {
       final retry = _retryTrack;
       if (retry == null) return;
@@ -372,13 +399,13 @@ class AudioService extends GetxService with WidgetsBindingObserver {
     await _commands.run((current) async {
       try {
         await _ensureInitialized();
-        if (!current() || !_hasAccess || !_initialized) return;
+        if (!current() || !canPlayCurrent || !_initialized) return;
         if (_player.processingState == ProcessingState.completed) {
           await _player.pause();
           await _player.seek(Duration.zero);
         }
         await _activate();
-        if (current() && _hasAccess && intent == _intent) {
+        if (current() && canPlayCurrent && intent == _intent) {
           unawaited(_playSafely(intent));
         }
       } catch (_) {
@@ -388,7 +415,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   }
 
   Future<void> _playSafely(int intent) async {
-    if (!_hasAccess || intent != _intent) return;
+    if (!canPlayCurrent || intent != _intent) return;
     try {
       await _player.play();
     } catch (_) {
@@ -416,7 +443,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   }
 
   Future<void> togglePlay() async {
-    if (!_hasAccess) return;
+    if (!canPlayCurrent) return;
     if (isLoading.value) {
       await stopPlayback();
       return;
@@ -446,7 +473,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   Future<void> skipToNext() => _skip(1);
   Future<void> skipToPrevious() => _skip(-1);
   Future<void> _skip(int offset) async {
-    if (!_hasAccess || isWaterEjecting.value) return;
+    if (_disposed || isWaterEjecting.value) return;
     final index = _queueIndex + offset;
     if (_queueIndex < 0 || index < 0 || index >= playlist.length) return;
     final track = playlist[index];
@@ -503,9 +530,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
   }
 
   Future<void> startWaterEjection(int seconds) async {
-    if (!_hasAccess ||
-        isWaterEjecting.value ||
-        ![15, 30, 60].contains(seconds)) {
+    if (_disposed || isWaterEjecting.value || ![15, 30, 60].contains(seconds)) {
       return;
     }
     final intent = ++_intent;
@@ -518,7 +543,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
     stopTimer();
     await _commands.run((current) async {
       bool valid() =>
-          current() && _hasAccess && isWaterEjecting.value && intent == _intent;
+          current() && !_disposed && isWaterEjecting.value && intent == _intent;
       try {
         await _ensureInitialized();
         if (!valid() || !_initialized) return;
@@ -616,7 +641,7 @@ class AudioService extends GetxService with WidgetsBindingObserver {
           ? Get.find<QonversionService>().activeProductId
           : null;
       Get.find<AnalyticsService>().logEvent(
-        'First_Audio_After_Entitlement',
+        _hasAccess ? 'First_Audio_After_Entitlement' : 'First_Free_Audio',
         parameters: {
           'variant': 'guided-v1',
           'paywall_version': 'Q9SgP3MO',

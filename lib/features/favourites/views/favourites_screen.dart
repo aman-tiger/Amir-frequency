@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import '../../../core/models/track_model.dart';
 import '../../../core/services/audio_service.dart';
 import '../../../core/services/storage_service.dart';
-import '../../../core/services/qonversion_service.dart';
 import '../../home/library_copy.dart';
 import '../../home/views/main_shell.dart';
 import '../../home/widgets/studio.dart';
@@ -109,8 +108,7 @@ class FavouritesScreen extends StatelessWidget {
                           size: 32,
                         ),
                         onPressed: () {
-                          if (!Get.isRegistered<QonversionService>() ||
-                              !Get.find<QonversionService>().hasAccess) {
+                          if (!audio.canPlayTrack(id)) {
                             Get.toNamed('/paywall');
                             return;
                           }

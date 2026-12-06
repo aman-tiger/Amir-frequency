@@ -356,7 +356,7 @@ void main() {
         AudioService(player: player, configureSession: () async {}),
       );
       await tester.pump();
-      await audio.startPlayback();
+      await audio.playFrequency(18, trackId: 'laser_focus');
       await tester.pump();
       expect(player.plays, 1);
       expect(audio.isPlaying.value, isTrue);
@@ -412,17 +412,19 @@ void main() {
     expect(service.hasAccess, isFalse);
   });
   test(
-    'all service entry points leave native audio untouched without access',
+    'paid service entry points leave native audio untouched without Premium',
     () async {
       final player = CountingPlayer();
       final audio = AudioService(player: player, accessCheck: () => false);
-      await audio.playFrequency(3.5, trackId: 'velvet_night'); // formerly free
-      await audio.setFrequency(100);
+      audio.currentTrackId.value = 'laser_focus';
+      audio.binauralFrequency.value = 18;
+      audio.playlist.clear();
+      await audio.playFrequency(18, trackId: 'laser_focus');
+      await audio.setFrequency(18, trackId: 'laser_focus');
       await audio.startPlayback();
-      audio.togglePlay();
-      audio.skipToNext();
-      audio.skipToPrevious();
-      await audio.startWaterEjection(15);
+      await audio.togglePlay();
+      await audio.skipToNext();
+      await audio.skipToPrevious();
       expect(player.plays, 0);
       expect(player.sources, 0);
       expect(audio.isWaterEjecting.value, isFalse);

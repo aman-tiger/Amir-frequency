@@ -7,7 +7,7 @@ import '../widgets/sound_wave_art.dart';
 import '../library_copy.dart';
 
 /// Library presentation only. Playback authorization remains in the controller
-/// and audio service, including for tracks previously marked `isFree`.
+/// and audio service using the explicit free-tier policy, not legacy `isFree`.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 

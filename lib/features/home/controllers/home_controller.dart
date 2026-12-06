@@ -1,5 +1,5 @@
 import 'package:get/get.dart';
-import '../../../core/services/qonversion_service.dart';
+import '../../../core/services/audio_access_policy.dart';
 import '../../../core/models/category_model.dart';
 import '../../../core/models/track_model.dart';
 import '../../../core/data/tracks_data.dart';
@@ -47,8 +47,7 @@ class HomeController extends GetxController {
   }
 
   void onTrackTap(Track track) {
-    if (Get.isRegistered<QonversionService>() &&
-        Get.find<QonversionService>().hasAccess) {
+    if (Get.find<AudioService>().canPlayTrack(track.id)) {
       final audioService = Get.find<AudioService>();
       audioService.playFrequency(
         track.frequency,
@@ -65,7 +64,7 @@ class HomeController extends GetxController {
           'track_name': track.name,
           'frequency': track.frequency,
           'category': track.categoryId,
-          'is_free': track.isFree.toString(),
+          'is_free': AudioAccessPolicy.isFree(track.id).toString(),
         },
       );
 

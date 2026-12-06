@@ -24,7 +24,6 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
   QonversionService get service => widget.service ?? Get.find();
   PaywallCatalog? _catalog;
   String _selected = PaywallCatalog.defaultProductId;
-  String? _goal;
   String? _sound;
   String? _message;
   String _loadFailureCode = 'P00';
@@ -95,15 +94,6 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
       try {
         final prefs = await SharedPreferences.getInstance();
         if (!mounted || serial != _loadSerial || _leaving) return;
-        final goal = prefs.getString('primary_goal');
-        if ([
-          'focus',
-          'wind-down',
-          'frequencies',
-          'speaker-check',
-        ].contains(goal)) {
-          _goal = goal;
-        }
         final id = prefs.getString('preferred_sound_id');
         if (id != null && 'track_$id'.tr != 'track_$id') {
           _sound = 'track_$id'.tr;
@@ -245,7 +235,9 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
       child: Theme(
         data: Studio.theme,
         child: Scaffold(
+          backgroundColor: Colors.black,
           appBar: AppBar(
+            backgroundColor: Colors.black,
             automaticallyImplyLeading: false,
             actions: [
               if (_closeVisible)
@@ -267,10 +259,10 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      _hero(),
+                      const SizedBox(height: 8),
                       Text(
-                        _goal == null
-                            ? 'unlock_all_sounds'.tr
-                            : 'ob_summary_$_goal'.tr,
+                        'paywall_subtitle'.tr,
                         style: const TextStyle(
                           fontSize: 32,
                           fontWeight: FontWeight.w700,
@@ -279,42 +271,69 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'access_all_frequencies'.tr,
+                        'pw_benefit_0'.tr,
+                        key: const ValueKey('paywall-benefits'),
                         style: const TextStyle(
-                          fontSize: 17,
-                          color: Studio.muted,
+                          fontSize: 21,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 24),
-                      Container(
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: Studio.surface,
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                            color: Studio.mint.withValues(alpha: 0.25),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.graphic_eq,
-                              color: Studio.mint,
-                              size: 36,
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Text(
-                                _sound ?? 'unlock_all_sounds'.tr,
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w600,
+                      const SizedBox(height: 12),
+                      for (var i = 1; i <= 4; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.check_circle,
+                                color: Studio.mint,
+                                size: 22,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'pw_benefit_$i'.tr,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    height: 1.4,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
+                      const SizedBox(height: 24),
+                      if (_sound != null)
+                        Container(
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: Studio.surface,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: Studio.mint.withValues(alpha: 0.25),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.graphic_eq,
+                                color: Studio.mint,
+                                size: 36,
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Text(
+                                  _sound ?? 'unlock_all_sounds'.tr,
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       const SizedBox(height: 24),
                       if (_loading)
                         const Center(child: CircularProgressIndicator())
@@ -374,6 +393,19 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
+                        if (_selected == PaywallCatalog.defaultProductId &&
+                            _catalog!.hasVerifiedTrial(_product)) ...[
+                          Text(
+                            'i5nj2'.tr,
+                            key: const ValueKey('paywall-no-payment-now'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: Studio.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         Text(
                           'pw_store_terms'.tr,
                           style: const TextStyle(
@@ -491,10 +523,29 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
                   ),
                 ],
                 if (_catalog!.hasVerifiedTrial(product)) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    _trial(product),
-                    style: const TextStyle(fontSize: 15, color: Studio.mint),
+                  const SizedBox(height: 12),
+                  Container(
+                    key: ValueKey('trial-badge-${product.qonversionId}'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Studio.mint,
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Text(
+                      product.trialPeriod?.unit ==
+                                  QSubscriptionPeriodUnit.day &&
+                              product.trialPeriod?.unitCount == 3
+                          ? 'pw_three_days_free'.tr
+                          : _trial(product),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
+                      ),
+                    ),
                   ),
                 ],
               ],
@@ -504,4 +555,25 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
       ),
     );
   }
+
+  Widget _hero() => SizedBox(
+    key: const ValueKey('paywall-hero'),
+    height: 210,
+    child: ExcludeSemantics(
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (bounds) => const RadialGradient(
+          center: Alignment(0, -.15),
+          radius: .8,
+          colors: [Colors.white, Colors.white, Colors.transparent],
+          stops: [0, .5, 1],
+        ).createShader(bounds),
+        child: Image.asset(
+          'assets/woman_headphones.png',
+          fit: BoxFit.cover,
+          alignment: const Alignment(0, -.4),
+        ),
+      ),
+    ),
+  );
 }

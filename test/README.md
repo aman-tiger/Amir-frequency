@@ -1,5 +1,19 @@
 # Shared Flutter test suite
 
+## Бесплатный тариф и пейволл — 2026-12-07
+
+`free_audio_access_test.dart` проверяет точный список бесплатных ID (первые
+три звука общего каталога), блокировку остальных вопреки старым `isFree`,
+нативную очередь и Next/Previous, retry, Water 15/30/60, паузу, таймер и
+отзыв Premium во время загрузки/воспроизведения. Бесплатный доступ не
+зависит от SDK/сети/локального `has_purchased`.
+
+`browse_access_test.dart` проверяет Close без автозапуска, бесплатное
+воспроизведение через каталог/избранное/Player/Water.
+`qonversion_paywall_test.dart` проверяет фото, четыре пункта по референсу
+в 12 локалях, плашку реального trial и условный No Payment Now только для
+годового тарифа с подтверждённым trial. Это не проверка оффера в App Store.
+
 All app tests, including onboarding/paywall and post-paywall tests, belong in
 this directory. Run them together from the repository root:
 

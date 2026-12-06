@@ -101,11 +101,13 @@ jobs:
           channel: "stable"
           cache: true
 
-      - name: Clean Flutter cache
-        run: |
-          flutter clean
-          rm -rf ~/.pub-cache/hosted/pub.dev/google_fonts-* || true
-          flutter pub cache repair
+      # Do not delete and re-download the healthy dependency cache every run.
+      # Native tests and the signed release archive are still built and checked.
+      - name: Cache CocoaPods downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode27.2-pods-${{ hashFiles('ios/Podfile.lock') }}
 
       - name: Install Flutter dependencies
         run: flutter pub get

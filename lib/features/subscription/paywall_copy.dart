@@ -1,4 +1,98 @@
 class PaywallCopy {
+  static const _threeDays = {
+    'en_US': '3 days free',
+    'ru_RU': '3 дня бесплатно',
+    'es_ES': '3 días gratis',
+    'es_MX': '3 días gratis',
+    'pt_BR': '3 dias grátis',
+    'fr_FR': '3 jours gratuits',
+    'de_DE': '3 Tage kostenlos',
+    'it_IT': '3 giorni gratis',
+    'tr_TR': '3 gün ücretsiz',
+    'ko_KR': '3일 무료',
+    'zh_CN': '免费试用3天',
+    'ja_JP': '3日間無料',
+  };
+  static const _benefits = {
+    'en_US': [
+      "What's included",
+      'Access all premium frequencies',
+      'Enhanced mental wellness waves',
+      'Better sleep and focus',
+      'Ad-free experience',
+    ],
+    'ru_RU': [
+      'Что входит',
+      'Доступ ко всем премиальным частотам',
+      'Улучшенные волны для ментального благополучия',
+      'Лучший сон и концентрация',
+      'Без рекламы',
+    ],
+    'es_ES': [
+      'Qué incluye',
+      'Acceso a todas las frecuencias premium',
+      'Ondas mejoradas para el bienestar mental',
+      'Mejor sueño y concentración',
+      'Experiencia sin anuncios',
+    ],
+    'es_MX': [
+      'Qué incluye',
+      'Acceso a todas las frecuencias premium',
+      'Ondas mejoradas para el bienestar mental',
+      'Mejor sueño y concentración',
+      'Experiencia sin anuncios',
+    ],
+    'pt_BR': [
+      'O que está incluído',
+      'Acesso a todas as frequências premium',
+      'Ondas aprimoradas para o bem-estar mental',
+      'Melhor sono e concentração',
+      'Experiência sem anúncios',
+    ],
+    'fr_FR': [
+      'Ce qui est inclus',
+      'Accès à toutes les fréquences premium',
+      'Ondes améliorées pour le bien-être mental',
+      'Un meilleur sommeil et une meilleure concentration',
+      'Une expérience sans publicité',
+    ],
+    'de_DE': [
+      'Das ist enthalten',
+      'Zugang zu allen Premium-Frequenzen',
+      'Verbesserte Wellen für mentales Wohlbefinden',
+      'Besserer Schlaf und bessere Konzentration',
+      'Werbefreies Erlebnis',
+    ],
+    'it_IT': [
+      'Cosa include',
+      'Accesso a tutte le frequenze premium',
+      'Onde migliorate per il benessere mentale',
+      'Sonno e concentrazione migliori',
+      'Esperienza senza pubblicità',
+    ],
+    'tr_TR': [
+      'Neler dahil?',
+      'Tüm premium frekanslara erişim',
+      'Zihinsel esenlik için geliştirilmiş dalgalar',
+      'Daha iyi uyku ve odaklanma',
+      'Reklamsız deneyim',
+    ],
+    'ko_KR': [
+      '포함된 기능',
+      '모든 프리미엄 주파수 이용',
+      '정신적 웰빙을 위한 향상된 파동',
+      '더 나은 수면과 집중력',
+      '광고 없는 경험',
+    ],
+    'zh_CN': ['包含内容', '畅享全部高级频率', '增强的身心健康声波', '更好的睡眠与专注力', '无广告体验'],
+    'ja_JP': [
+      '含まれる内容',
+      'すべてのプレミアム周波数を利用',
+      '心のウェルネスを高める波',
+      'より良い睡眠と集中力',
+      '広告なしの体験',
+    ],
+  };
   static const _loadErrors = {
     'en_US': [
       'Subscription options are unavailable. Try again or restore your purchases.',
@@ -202,6 +296,8 @@ class PaywallCopy {
   static final Map<String, Map<String, String>> keys = {
     for (final entry in _values.entries)
       entry.key: {
+        'pw_three_days_free': _threeDays[entry.key]!,
+        for (var i = 0; i < 5; i++) 'pw_benefit_$i': _benefits[entry.key]![i],
         ...Map<String, String>.fromIterables(_ids, entry.value),
         'pw_unavailable': _loadErrors[entry.key]![0],
         'pw_support_code': _loadErrors[entry.key]![1],

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/services/audio_service.dart';
 import '../../../core/services/storage_service.dart';
-import '../../../core/services/qonversion_service.dart';
 import '../../home/library_copy.dart';
 import '../../home/widgets/sound_wave_art.dart';
 import '../../home/widgets/studio.dart';
@@ -93,8 +92,7 @@ class PlayerScreen extends StatelessWidget {
                         FilledButton(
                           key: const ValueKey('player-toggle'),
                           onPressed: () {
-                            if (!Get.isRegistered<QonversionService>() ||
-                                !Get.find<QonversionService>().hasAccess) {
+                            if (!audio.canPlayCurrent) {
                               Get.toNamed('/paywall');
                               return;
                             }

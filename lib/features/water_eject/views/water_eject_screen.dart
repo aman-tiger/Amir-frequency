@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/services/audio_service.dart';
-import '../../../core/services/qonversion_service.dart';
 import '../../home/widgets/sound_wave_art.dart';
 import '../../home/widgets/studio.dart';
 
@@ -121,12 +120,6 @@ class WaterEjectScreen extends StatelessWidget {
                                   ),
                                 ),
                                 onPressed: () {
-                                  if (!Get.isRegistered<QonversionService>() ||
-                                      !Get.find<QonversionService>()
-                                          .hasAccess) {
-                                    Get.toNamed('/paywall');
-                                    return;
-                                  }
                                   audio.startWaterEjection(seconds);
                                 },
                                 child: Text('$seconds ${'seconds_short'.tr}'),

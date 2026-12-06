@@ -1,5 +1,10 @@
 # Qonversion design candidate — 2026-12-04
 
+> This is a historical candidate, not the current Flutter paywall source.
+> Owner decision 2026-12-07: three catalog sounds and Water are free; Premium
+> unlocks the rest. Store prices, products and trial eligibility are unchanged.
+> Show a trial badge only with verified SDK eligibility and actual duration.
+
 Local review artifacts only. No remote changes, copy, publish, product writes or deployment were performed.
 
 - Actual account project: **Hum razz**, UID `cxm1PO8A`.

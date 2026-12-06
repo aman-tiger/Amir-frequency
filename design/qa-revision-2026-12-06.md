@@ -1,5 +1,11 @@
 # QA revision — 2026-12-06
 
+> Historical release report. Owner decision on 2026-12-07 supersedes the
+> all-audio-requires-Premium policy below: the first three catalog IDs
+> (`velvet_night`, `peaceful_drift`, `amber_glow`) and Water are free.
+> Only the remaining sounds require verified SDK Premium/trial.
+> Current authority: `../AGENTS.md` and `AudioAccessPolicy`.
+
 ## Scope and delivery status
 
 Owner approved the detailed QA plan and clarified: do not display “No Payment

@@ -1,5 +1,13 @@
 # music_app
 
+## Текущие правила доступа — 2026-12-07
+
+Бесплатно: первые три звука общего каталога — Velvet Night, Peaceful Drift,
+Amber Glow — и Water. Остальные звуки требуют активного Qonversion Premium
+или подтверждённого trial. Политика: `AGENTS.md`,
+`lib/core/services/audio_access_policy.dart`. Старые планы не являются
+действующими ограничениями. Проверки: `python3 scripts/checks.py`.
+
 A new Flutter project.
 
 ## Getting Started

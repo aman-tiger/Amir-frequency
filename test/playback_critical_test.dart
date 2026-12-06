@@ -105,7 +105,7 @@ void main() {
     final service = audio(player, access: () => allowed);
     await tester.pump();
     final gate = player.loadGate = Completer<void>();
-    final loading = service.playFrequency(3.5, trackId: 'velvet_night');
+    final loading = service.playFrequency(18, trackId: 'laser_focus');
     await tester.pump();
     allowed = false;
     gate.complete();

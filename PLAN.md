@@ -4,6 +4,8 @@
 История: [онбординг](design/onboarding-plan-2026-12-04.md),
 [post-paywall реализация](POST_PAYWALL_PLAN.md#10).
 Новые функции отложены владельцем. Приоритет — TestFlight и проверка на телефоне.
+Исключение 2026-12-07: разрешены бесплатные первые три звука общего каталога
+и Water. Текущая политика — `AGENTS.md` / `AudioAccessPolicy`, не старые архивы.
 
 ## Приоритет: исправление Trial/локалей после build208
 
@@ -11,25 +13,23 @@
 English при первом запуске и переносы таб-бара. Полный прогон зелёный.
 [Доказательства и оставшиеся ограничения](design/locale-paywall-fix-2026-12-07.md).
 
-- [ ] Дождаться CI и TestFlight upload hotfix: владелец отдельно дал команду
-  «отправь в тестфлайт». Публичный App Store release не разрешён.
 - [ ] На реальном устройстве проверить реальные цены/trial/restore и переход
   ошибки в тарифы; локальные SDK JSON-fixtures не являются StoreKit-покупкой.
 - [ ] Проверить native автолокаль, ручной выбор и короткие вкладки. Support
   сейчас открывает mailto:support@flyprox.com; другой адрес требует указания.
 
-## 0. QA revision после замечаний владельца — ещё не поставлена
+## 0. QA revision — source в build209, проверка на устройстве остаётся
 
 - [ ] Проверить на устройстве новую source-реализацию: Close → Home, просмотр
-  всех вкладок без подписки, аудио только по entitlement, Next на первом запуске,
+  всех вкладок без подписки, три бесплатных звука и Water, Premium для остальных,
+  Next на первом запуске,
   восемь экранов онбординга и возобновление draft.
 - [ ] Проверить Sandbox покупки/eligibility/restore и новый Flutter-пейволл
   через Qonversion SDK. No Payment Now убрано из новой реализации; старый
-  опубликованный NoCodes экран не менялся. Close сейчас default true;
+  опубликованный NoCodes экран не менялся. Уточнение 2026-12-07:
+  No Payment Now возвращается только для выбранного годового с SDK trial.
+  Close сейчас default true;
   native X/Back/swipe и будущий Remote Config false требуют device QA.
-- [ ] Дождаться новой поставки: владелец подтвердил GitHub + TestFlight,
-  включая Android internal draft. Публичный App Store release не разрешён.
-  SHA/run/build и результат upload записывать отдельно от Apple processing.
 
 Доказательства, ограничения и превью:
 [QA revision 2026-12-06](design/qa-revision-2026-12-06.md).
@@ -53,7 +53,8 @@ English при первом запуске и переносы таб-бара. 
 - [ ] При ошибке изучить конкретный failed step без раскрытия секретов;
   исправления кода/CI повторно проверить до отправки.
 
-Push разрешён для этой поставки. Workflow также собирает Android и отправляет
+Владелец отдельно разрешил commit/push и TestFlight бесплатного тарифа
+и текущего пейволла 2026-12-07. Workflow также собирает Android и отправляет
 draft в Google Play internal; публичного релиза в нём нет. Firebase Functions
 не деплоятся этим workflow и сейчас не разрешены к деплою.
 
@@ -64,11 +65,13 @@ draft в Google Play internal; публичного релиза в нём не�
   вывод, но не обезвреживает ранее раскрытый ключ. Не считать риск устранённым;
   отзыв/замена и удаление старых логов требуют отдельного разрешения.
 
-- [ ] Новый пользователь / inactive / expired: ни один вход, включая Water,
-  deep link, mini-player и lock-screen, не запускает звук без SDK entitlement.
+- [ ] Новый пользователь / inactive / expired: первые три звука общего
+  каталога и Water работают без SDK entitlement, остальные заблокированы,
+  включая deep link, mini-player и lock-screen. Старые isFree не расширяют тариф.
 - [ ] Sandbox покупка, trial, restore; cancel/pending/error не разблокируют.
   Отменённое автопродление не лишает ещё действующего entitlement.
-- [ ] Отзыв доступа во время playback/loading; очередь очищается и не оживает.
+- [ ] Отзыв Premium во время playback/loading: платная очередь очищается
+  и не оживает; бесплатная очередь/Water остаются доступны.
 - [ ] Cold launch offline отдельно для нового пользователя и ранее
   подтверждённого подписчика; ошибка SDK, retry, dismiss/Back/swipe.
 - [ ] Фактический звук iOS/Android, быстрые переключения, пауза/Stop/Cancel,
@@ -96,6 +99,12 @@ bundle aliases `lib/core/data/audio_assets.dart`. Первичные резул�
 [POST_PAYWALL_PLAN.md §12](POST_PAYWALL_PLAN.md#12).
 
 ## 4. Qonversion / предложение / аналитика
+
+- [ ] Проверить существующий 3-дневный trial годового Apple-продукта.
+  Read-only Qonversion подтверждает прежний year_premium и статическую
+  плашку 3 days free в NoCodes, но не фактический оффер Apple/eligibility.
+  App Store Connect в проверенном браузере требует авторизацию; оффер не менялся.
+  Владелец затем сообщил, что сам настроил trial; скрин/SDK подтверждения пока нет.
 
 - [ ] Получить фактические store prices, периоды, trial eligibility и условия;
   проверить CTA/disclosure для eligible и ineligible пользователей.

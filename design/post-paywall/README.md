@@ -1,5 +1,9 @@
 # Post-paywall implementation
 
+> Access policy updated by the owner on 2026-12-07: the first three catalog
+> sounds and Water are free; all other sounds require SDK Premium/trial.
+> Historical implementation notes do not override `../../AGENTS.md`.
+
 Local source changes, not a release. Full implementation report and device
 limitations: [`POST_PAYWALL_PLAN.md §10`](../../POST_PAYWALL_PLAN.md).
 

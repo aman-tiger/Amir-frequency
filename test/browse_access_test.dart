@@ -95,9 +95,7 @@ void main() {
   );
 
   for (final entry in ['library', 'player', 'favorite', 'water']) {
-    testWidgets('browse-only $entry requests purchase and never loads audio', (
-      tester,
-    ) async {
+    testWidgets('free tier $entry plays without purchase', (tester) async {
       final player = await open(tester);
       final shell = Get.find<MainShellController>();
       final key = switch (entry) {
@@ -117,14 +115,10 @@ void main() {
       await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.pumpAndSettle();
-      expect(Get.currentRoute, '/paywall');
-      expect(player.loaded, isEmpty);
-      expect(player.plays, 0);
-      await tester.tap(find.byKey(const ValueKey('paywall-close')));
-      await tester.pumpAndSettle();
       expect(Get.currentRoute, '/main');
-      expect(Get.find<MainShellController>().currentIndex.value, 0);
-      expect(player.plays, 0);
+      expect(player.loaded, isNotEmpty);
+      expect(player.plays, 1);
+      await Get.find<AudioService>().stopPlayback();
     });
   }
 }

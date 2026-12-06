@@ -9,6 +9,7 @@ import 'package:hertz_frequency/core/services/qonversion_service.dart';
 import 'package:hertz_frequency/core/services/analytics_service.dart';
 import 'package:hertz_frequency/core/services/storage_service.dart';
 import 'package:hertz_frequency/features/subscription/models/paywall_catalog.dart';
+import 'package:hertz_frequency/features/subscription/paywall_copy.dart';
 import 'package:hertz_frequency/features/subscription/views/paywall_screen.dart';
 import 'package:hertz_frequency/features/subscription/views/qonversion_paywall_screen.dart';
 import 'support/paywall_products.dart';
@@ -76,6 +77,18 @@ class _Service extends QonversionService {
 }
 
 void main() {
+  test('English benefits match the owner screenshot verbatim', () {
+    expect(
+      [for (var i = 0; i < 5; i++) PaywallCopy.keys['en_US']!['pw_benefit_$i']],
+      [
+        "What's included",
+        'Access all premium frequencies',
+        'Enhanced mental wellness waves',
+        'Better sleep and focus',
+        'Ad-free experience',
+      ],
+    );
+  });
   setUp(() {
     Get.testMode = true;
     SharedPreferences.setMockInitialValues({});
@@ -176,7 +189,15 @@ void main() {
     (tester) async {
       await open(tester, _Service()..eligible = true);
       expect(find.text('Start Free Trial'), findsOneWidget);
-      expect(find.text('3-day free trial'), findsOneWidget);
+      expect(find.text('3 days free'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('paywall-no-payment-now')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('trial-badge-year_premium')),
+        findsOneWidget,
+      );
       await tester.ensureVisible(
         find.byKey(const ValueKey('plan-weekly_premium')),
       );
@@ -184,6 +205,10 @@ void main() {
       await tester.pump();
       expect(find.text('Start Free Trial'), findsNothing);
       expect(find.text('Upgrade Now'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('paywall-no-payment-now')),
+        findsNothing,
+      );
     },
   );
 
@@ -297,6 +322,53 @@ void main() {
   );
 
   for (final language in SupportedLanguages.languages) {
+    for (final eligible in [true, false]) {
+      testWidgets(
+        'benefits and honest trial badge ${language.code}_${language.countryCode}, eligible=$eligible',
+        (tester) async {
+          tester.view.physicalSize = const Size(320, 568);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          await open(
+            tester,
+            _Service()..eligible = eligible,
+            locale: Locale(language.code, language.countryCode),
+            scale: 2,
+          );
+          expect(find.byKey(const ValueKey('paywall-hero')), findsOneWidget);
+          final hero = tester.widget<Image>(
+            find.descendant(
+              of: find.byKey(const ValueKey('paywall-hero')),
+              matching: find.byType(Image),
+            ),
+          );
+          expect(
+            (hero.image as AssetImage).assetName,
+            'assets/woman_headphones.png',
+          );
+          for (var i = 0; i < 5; i++) {
+            expect('pw_benefit_$i'.tr, isNot(startsWith('pw_')));
+            expect(find.text('pw_benefit_$i'.tr), findsOneWidget);
+          }
+          final badge = find.byKey(const ValueKey('trial-badge-year_premium'));
+          expect(badge, eligible ? findsOneWidget : findsNothing);
+          expect(
+            find.text('pw_three_days_free'.tr),
+            eligible ? findsOneWidget : findsNothing,
+          );
+          expect(
+            find.byKey(const ValueKey('paywall-no-payment-now')),
+            eligible ? findsOneWidget : findsNothing,
+          );
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('paywall-purchase')),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
     testWidgets(
       'catalog failure ${language.code}_${language.countryCode} is localized, not blamed on connectivity',
       (tester) async {
