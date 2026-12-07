@@ -1,5 +1,17 @@
 # Shared Flutter test suite
 
+## Размер пейволла — после build210
+
+`qonversion_paywall_test.dart` проверяет координаты всех checkout-контролов
+без scroll:320×568,375×667,390×844,430×932, safe areas, 12 локалей и оба
+trial eligibility состояния. На полноразмерных телефонах верх также не
+прокручивается. Используется реальный SF/Roboto вместо Ahem.
+При крупном тексте остаётся доступная прокрутка. Карточка gentle_meadow из
+сохранённого onboarding выбора не должна возвращаться.
+
+Превью: `flutter test --no-pub tool/capture_paywall_fit_test.dart`.
+Подробности: `design/paywall-fit-2026-12-07.md`.
+
 ## Бесплатный тариф и пейволл — 2026-12-07
 
 `free_audio_access_test.dart` проверяет точный список бесплатных ID (первые

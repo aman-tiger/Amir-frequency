@@ -100,6 +100,9 @@ bundle aliases `lib/core/data/audio_assets.dart`. Первичные резул�
 
 ## 4. Qonversion / предложение / аналитика
 
+- [ ] Проверить компактный пейволл на устройстве: цены/CTA/правовые ссылки
+  видны без прокрутки, нет карточки выбранного звука. Локальная правка после210:
+  [layout и документы trial](design/paywall-fit-2026-12-07.md).
 - [ ] Проверить существующий 3-дневный trial годового Apple-продукта.
   Read-only Qonversion подтверждает прежний year_premium и статическую
   плашку 3 days free в NoCodes, но не фактический оффер Apple/eligibility.

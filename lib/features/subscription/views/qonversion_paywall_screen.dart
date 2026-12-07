@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:qonversion_flutter/qonversion_flutter.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/services/analytics_service.dart';
 import '../../../core/services/qonversion_service.dart';
@@ -24,7 +23,6 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
   QonversionService get service => widget.service ?? Get.find();
   PaywallCatalog? _catalog;
   String _selected = PaywallCatalog.defaultProductId;
-  String? _sound;
   String? _message;
   String _loadFailureCode = 'P00';
   bool _loading = true;
@@ -91,14 +89,6 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
       if (!mounted || serial != _loadSerial || _leaving) return;
       _catalog = results.first as PaywallCatalog;
       _closeVisible = service.customPaywallCloseVisible;
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        if (!mounted || serial != _loadSerial || _leaving) return;
-        final id = prefs.getString('preferred_sound_id');
-        if (id != null && 'track_$id'.tr != 'track_$id') {
-          _sound = 'track_$id'.tr;
-        }
-      } catch (_) {}
       if (!mounted || serial != _loadSerial || _leaving) return;
       setState(() => _loading = false);
       _event('Paywall_Shown');
@@ -237,6 +227,7 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
         child: Scaffold(
           backgroundColor: Colors.black,
           appBar: AppBar(
+            toolbarHeight: 44,
             backgroundColor: Colors.black,
             automaticallyImplyLeading: false,
             actions: [
@@ -251,213 +242,230 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
           ),
           body: SafeArea(
             top: false,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _hero(),
-                      const SizedBox(height: 8),
-                      Text(
-                        'paywall_subtitle'.tr,
-                        style: const TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w700,
-                          height: 1.15,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'pw_benefit_0'.tr,
-                        key: const ValueKey('paywall-benefits'),
-                        style: const TextStyle(
-                          fontSize: 21,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      for (var i = 1; i <= 4; i++)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Icon(
-                                Icons.check_circle,
-                                color: Studio.mint,
-                                size: 22,
+            child: LayoutBuilder(
+              builder: (context, bounds) {
+                final accessible =
+                    MediaQuery.textScalerOf(context).scale(16) > 19 ||
+                    bounds.maxHeight < 470 ||
+                    _message != null ||
+                    _busy;
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: accessible
+                          ? SingleChildScrollView(
+                              key: const ValueKey('paywall-accessible-scroll'),
+                              child: Column(
+                                children: [
+                                  SizedBox(height: 340, child: _intro()),
+                                  _checkout(),
+                                ],
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  'pw_benefit_$i'.tr,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    height: 1.4,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      const SizedBox(height: 24),
-                      if (_sound != null)
-                        Container(
-                          padding: const EdgeInsets.all(20),
-                          decoration: BoxDecoration(
-                            color: Studio.surface,
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(
-                              color: Studio.mint.withValues(alpha: 0.25),
+                            )
+                          : Column(
+                              children: [
+                                Expanded(child: _intro()),
+                                _checkout(),
+                              ],
                             ),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.graphic_eq,
-                                color: Studio.mint,
-                                size: 36,
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Text(
-                                  _sound ?? 'unlock_all_sounds'.tr,
-                                  style: const TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      const SizedBox(height: 24),
-                      if (_loading)
-                        const Center(child: CircularProgressIndicator())
-                      else if (_failed) ...[
-                        Text('pw_unavailable'.tr),
-                        const SizedBox(height: 8),
-                        Text(
-                          'pw_support_code'.trParams({
-                            'code': _loadFailureCode,
-                          }),
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Studio.muted,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        FilledButton(
-                          onPressed: _load,
-                          child: Text('access_retry'.tr),
-                        ),
-                      ] else ...[
-                        for (final product in _catalog!.products) ...[
-                          _plan(product),
-                          const SizedBox(height: 12),
-                        ],
-                        const SizedBox(height: 12),
-                        Text(
-                          (_catalog!.hasVerifiedTrial(_product)
-                                  ? 'pw_trial_terms'
-                                  : 'pw_renewal')
-                              .trParams({
-                                'price': _product.prettyPrice!,
-                                'period': _period(_product),
-                                if (_catalog!.hasVerifiedTrial(_product))
-                                  'trial': _trial(_product),
-                              }),
-                          style: const TextStyle(fontSize: 16, height: 1.5),
-                        ),
-                        const SizedBox(height: 20),
-                        FilledButton(
-                          key: const ValueKey('paywall-purchase'),
-                          onPressed: _busy ? null : _purchase,
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(56),
-                            padding: const EdgeInsets.all(16),
-                          ),
-                          child: Text(
-                            (_catalog!.hasVerifiedTrial(_product)
-                                    ? 'start_free_trial'
-                                    : 'upgrade_now')
-                                .tr,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        if (_selected == PaywallCatalog.defaultProductId &&
-                            _catalog!.hasVerifiedTrial(_product)) ...[
-                          Text(
-                            'i5nj2'.tr,
-                            key: const ValueKey('paywall-no-payment-now'),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: Studio.muted,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                        Text(
-                          'pw_store_terms'.tr,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Studio.muted,
-                            height: 1.5,
-                          ),
-                        ),
-                      ],
-                      if (_busy)
-                        const Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Center(child: CircularProgressIndicator()),
-                        ),
-                      if (_message != null)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: Text(
-                            _message!,
-                            style: const TextStyle(fontSize: 16),
-                          ),
-                        ),
-                      const SizedBox(height: 16),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 8,
-                        children: [
-                          TextButton(
-                            key: const ValueKey('paywall-restore'),
-                            onPressed: _busy ? null : _restore,
-                            child: Text('access_restore'.tr),
-                          ),
-                          TextButton(
-                            onPressed: () => _legal('terms'),
-                            child: Text('access_terms'.tr),
-                          ),
-                          TextButton(
-                            onPressed: () => _legal('privacy-policy'),
-                            child: Text('access_privacy'.tr),
-                          ),
-                        ],
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ),
         ),
       ),
     );
   }
+
+  Widget _intro() => LayoutBuilder(
+    builder: (context, bounds) {
+      final compact = bounds.maxHeight < 280;
+      final titleStyle = TextStyle(
+        fontSize: compact ? 20 : 24,
+        height: 1.1,
+        fontWeight: FontWeight.w700,
+      );
+      final bodyStyle = TextStyle(fontSize: compact ? 13.5 : 15, height: 1.25);
+      const labelStyle = TextStyle(
+        fontSize: 16,
+        height: 1.2,
+        fontWeight: FontWeight.w600,
+      );
+      double textHeight(String text, TextStyle style, double width) {
+        final painter = TextPainter(
+          text: TextSpan(
+            text: text,
+            style: DefaultTextStyle.of(context).style.merge(style),
+          ),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: width);
+        final height = painter.height;
+        painter.dispose();
+        return height;
+      }
+
+      final copyHeight =
+          textHeight('paywall_subtitle'.tr, titleStyle, bounds.maxWidth) +
+          textHeight('pw_benefit_0'.tr, labelStyle, bounds.maxWidth) +
+          24 +
+          [
+            for (var i = 1; i <= 4; i++)
+              textHeight(
+                    'pw_benefit_$i'.tr,
+                    bodyStyle,
+                    bounds.maxWidth - 28,
+                  ).clamp(20, double.infinity) +
+                  4,
+          ].fold<double>(0, (a, b) => a + b);
+      final heroHeight = (bounds.maxHeight - copyHeight).clamp(0.0, 180.0);
+      return SingleChildScrollView(
+        key: const ValueKey('paywall-intro-scroll'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _hero(heroHeight),
+            Text('paywall_subtitle'.tr, style: titleStyle),
+            const SizedBox(height: 10),
+            Text(
+              'pw_benefit_0'.tr,
+              key: const ValueKey('paywall-benefits'),
+              style: labelStyle,
+            ),
+            const SizedBox(height: 6),
+            for (var i = 1; i <= 4; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.check_circle,
+                      color: Studio.mint,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text('pw_benefit_$i'.tr, style: bodyStyle)),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      );
+    },
+  );
+
+  Widget _checkout() => Column(
+    key: const ValueKey('paywall-checkout'),
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (_loading)
+        const Center(child: CircularProgressIndicator())
+      else if (_failed) ...[
+        Text('pw_unavailable'.tr),
+        Text(
+          'pw_support_code'.trParams({'code': _loadFailureCode}),
+          style: const TextStyle(fontSize: 14, color: Studio.muted),
+        ),
+        FilledButton(onPressed: _load, child: Text('access_retry'.tr)),
+      ] else ...[
+        for (final product in _catalog!.products) ...[
+          _plan(product),
+          const SizedBox(height: 8),
+        ],
+        Text(
+          (_catalog!.hasVerifiedTrial(_product)
+                  ? 'pw_trial_terms'
+                  : 'pw_renewal')
+              .trParams({
+                'price': _product.prettyPrice!,
+                'period': _period(_product),
+                if (_catalog!.hasVerifiedTrial(_product))
+                  'trial': _trial(_product),
+              }),
+          key: const ValueKey('paywall-renewal'),
+          style: const TextStyle(fontSize: 12, height: 1.25),
+        ),
+        const SizedBox(height: 8),
+        FilledButton(
+          key: const ValueKey('paywall-purchase'),
+          onPressed: _busy ? null : _purchase,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          ),
+          child: Text(
+            (_catalog!.hasVerifiedTrial(_product)
+                    ? 'start_free_trial'
+                    : 'upgrade_now')
+                .tr,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
+        ),
+        if (_selected == PaywallCatalog.defaultProductId &&
+            _catalog!.hasVerifiedTrial(_product))
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'i5nj2'.tr,
+              key: const ValueKey('paywall-no-payment-now'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.2,
+                color: Studio.muted,
+              ),
+            ),
+          ),
+      ],
+      if (_busy) const LinearProgressIndicator(),
+      if (_message != null)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(_message!, style: const TextStyle(fontSize: 15)),
+        ),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _footerLink(
+            'paywall-restore',
+            'pw_footer_restore',
+            _busy ? null : _restore,
+          ),
+          _footerLink('paywall-terms', 'access_terms', () => _legal('terms')),
+          _footerLink(
+            'paywall-privacy',
+            'pw_footer_privacy',
+            () => _legal('privacy-policy'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 4),
+    ],
+  );
+
+  Widget _footerLink(String id, String label, VoidCallback? onTap) => Expanded(
+    child: TextButton(
+      key: ValueKey(id),
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+      ),
+      child: Text(
+        label.tr,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 12, height: 1.2),
+      ),
+    ),
+  );
 
   Widget _plan(QProduct product) {
     final selected = product.qonversionId == _selected;
@@ -479,7 +487,7 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
               ? null
               : () => setState(() => _selected = product.qonversionId),
           child: Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
@@ -496,39 +504,46 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
                       child: Text(
                         (yearly ? 'i2s4r' : 'idi9r').tr,
                         style: const TextStyle(
-                          fontSize: 18,
+                          fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
+                    Flexible(
+                      child: Text(
+                        '${product.prettyPrice}${_period(product)}',
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     Icon(
                       selected ? Icons.check_circle : Icons.circle_outlined,
                       color: selected ? Studio.mint : Studio.muted,
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  '${product.prettyPrice}${_period(product)}',
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
                 if (equivalent != null) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
                   Text(
                     'pw_equivalent'.trParams({'price': equivalent}),
-                    style: const TextStyle(fontSize: 14, color: Studio.muted),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      height: 1.2,
+                      color: Studio.muted,
+                    ),
                   ),
                 ],
                 if (_catalog!.hasVerifiedTrial(product)) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 6),
                   Container(
                     key: ValueKey('trial-badge-${product.qonversionId}'),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 9,
+                      horizontal: 10,
+                      vertical: 5,
                     ),
                     decoration: BoxDecoration(
                       color: Studio.mint,
@@ -541,7 +556,7 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
                           ? 'pw_three_days_free'.tr
                           : _trial(product),
                       style: const TextStyle(
-                        fontSize: 15,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: Colors.black,
                       ),
@@ -556,9 +571,9 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
     );
   }
 
-  Widget _hero() => SizedBox(
+  Widget _hero(double height) => SizedBox(
     key: const ValueKey('paywall-hero'),
-    height: 210,
+    height: height,
     child: ExcludeSemantics(
       child: ShaderMask(
         blendMode: BlendMode.dstIn,

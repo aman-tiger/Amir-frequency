@@ -13,6 +13,7 @@ import 'package:hertz_frequency/features/subscription/paywall_copy.dart';
 import 'package:hertz_frequency/features/subscription/views/paywall_screen.dart';
 import 'package:hertz_frequency/features/subscription/views/qonversion_paywall_screen.dart';
 import 'support/paywall_products.dart';
+import 'support/real_ui_font.dart';
 
 class _BrokenAnalytics extends AnalyticsService {
   @override
@@ -77,6 +78,7 @@ class _Service extends QonversionService {
 }
 
 void main() {
+  setUpAll(loadRealUiFont);
   test('English benefits match the owner screenshot verbatim', () {
     expect(
       [for (var i = 0; i < 5; i++) PaywallCopy.keys['en_US']!['pw_benefit_$i']],
@@ -322,6 +324,84 @@ void main() {
   );
 
   for (final language in SupportedLanguages.languages) {
+    for (final eligible in [true, false]) {
+      testWidgets(
+        'checkout fully visible without scrolling ${language.code}_${language.countryCode}, trial=$eligible',
+        (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = const Size(390, 844);
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          SharedPreferences.setMockInitialValues({
+            'preferred_sound_id': 'gentle_meadow',
+          });
+          await open(
+            tester,
+            _Service()..eligible = eligible,
+            locale: Locale(language.code, language.countryCode),
+          );
+          for (final size in [
+            const Size(320, 568),
+            const Size(375, 667),
+            const Size(390, 844),
+            const Size(430, 932),
+          ]) {
+            tester.view.physicalSize = size;
+            tester.view.padding = FakeViewPadding(
+              top: size.height >= 800 ? 59 : 20,
+              bottom: size.height >= 800 ? 34 : 0,
+            );
+            addTearDown(tester.view.resetPadding);
+            await tester.pumpAndSettle();
+            for (final id in [
+              'plan-weekly_premium',
+              'plan-year_premium',
+              'paywall-purchase',
+              'paywall-renewal',
+              'paywall-restore',
+              'paywall-terms',
+              'paywall-privacy',
+            ]) {
+              final finder = find.byKey(ValueKey(id));
+              expect(finder, findsOneWidget);
+              final rect = tester.getRect(finder);
+              expect(
+                rect.top,
+                greaterThanOrEqualTo(20),
+                reason: '$id at $size ${Get.locale}',
+              );
+              expect(
+                rect.bottom,
+                lessThanOrEqualTo(size.height - (size.height >= 800 ? 34 : 0)),
+                reason: '$id at $size ${Get.locale}',
+              );
+              expect(rect.left, greaterThanOrEqualTo(0));
+              expect(rect.right, lessThanOrEqualTo(size.width));
+            }
+            expect(find.text('track_gentle_meadow'.tr), findsNothing);
+            expect(
+              find.byKey(const ValueKey('paywall-accessible-scroll')),
+              findsNothing,
+            );
+            final intro = tester.state<ScrollableState>(
+              find.descendant(
+                of: find.byKey(const ValueKey('paywall-intro-scroll')),
+                matching: find.byType(Scrollable),
+              ),
+            );
+            if (size.height >= 800) {
+              expect(
+                intro.position.maxScrollExtent,
+                lessThanOrEqualTo(1),
+                reason:
+                    'All copy should fit a full-size phone without scrolling',
+              );
+            }
+            expect(tester.takeException(), isNull);
+          }
+        },
+      );
+    }
     for (final eligible in [true, false]) {
       testWidgets(
         'benefits and honest trial badge ${language.code}_${language.countryCode}, eligible=$eligible',

@@ -1,4 +1,18 @@
 class PaywallCopy {
+  static const _footer = {
+    'en_US': ['Restore', 'Privacy'],
+    'ru_RU': ['Восстановить', 'Приватность'],
+    'es_ES': ['Restaurar', 'Privacidad'],
+    'es_MX': ['Restaurar', 'Privacidad'],
+    'pt_BR': ['Restaurar', 'Privacidade'],
+    'fr_FR': ['Restaurer', 'Confidentialité'],
+    'de_DE': ['Käufe laden', 'Datenschutz'],
+    'it_IT': ['Ripristina', 'Privacy'],
+    'tr_TR': ['Geri yükle', 'Gizlilik'],
+    'ko_KR': ['복원', '개인정보'],
+    'zh_CN': ['恢复购买', '隐私'],
+    'ja_JP': ['購入を復元', 'プライバシー'],
+  };
   static const _threeDays = {
     'en_US': '3 days free',
     'ru_RU': '3 дня бесплатно',
@@ -296,6 +310,8 @@ class PaywallCopy {
   static final Map<String, Map<String, String>> keys = {
     for (final entry in _values.entries)
       entry.key: {
+        'pw_footer_restore': _footer[entry.key]![0],
+        'pw_footer_privacy': _footer[entry.key]![1],
         'pw_three_days_free': _threeDays[entry.key]!,
         for (var i = 0; i < 5; i++) 'pw_benefit_$i': _benefits[entry.key]![i],
         ...Map<String, String>.fromIterables(_ids, entry.value),
