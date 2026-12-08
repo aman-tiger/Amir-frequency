@@ -3,12 +3,16 @@ import 'package:hertz_frequency/features/onboarding/models/onboarding_flow.dart'
 
 void main() {
   for (final goal in OnboardingFlow.goals) {
-    test('$goal has exactly eight distinct, validated screens', () {
+    test('$goal has only the remaining distinct, validated screens', () {
       final flow = OnboardingFlow();
       expect(flow.next(), isFalse);
       flow.select(goal);
-      expect(flow.steps, hasLength(8));
-      expect(flow.steps.toSet(), hasLength(8));
+      final count = goal == 'speaker-check' ? 5 : 6;
+      expect(flow.steps, hasLength(count));
+      expect(flow.steps.toSet(), hasLength(count));
+      for (final removed in ['explanation', 'safety', 'summary']) {
+        expect(flow.steps, isNot(contains(removed)));
+      }
       expect(flow.steps, isNot(contains('reflection')));
       expect(flow.steps, isNot(contains('primary')));
       expect(flow.steps, isNot(contains('session')));
@@ -22,7 +26,7 @@ void main() {
         }
       } while (flow.next());
       expect(visited, flow.steps);
-      expect(flow.step, 'summary');
+      expect(flow.step, 'duration');
       expect(flow.attributes['primary_goal'], goal);
       expect(flow.attributes['preferred_duration'], isNotNull);
     });
@@ -75,7 +79,7 @@ void main() {
       ..select('new-to-sound')
       ..next();
     final restored = OnboardingFlow()..restoreDraft(original.toDraft());
-    expect(restored.step, 'explanation');
+    expect(restored.step, 'frequency');
     expect(restored.attributes, original.attributes);
     final invalid = OnboardingFlow()
       ..restoreDraft({
@@ -88,4 +92,26 @@ void main() {
     expect(invalid.canContinue, isFalse);
     expect(invalid.answers, isEmpty);
   });
+
+  for (final removed in ['explanation', 'safety', 'summary']) {
+    test('v2 draft on $removed resumes on a remaining validated question', () {
+      final original = OnboardingFlow()..select('speaker-check');
+      do {
+        if (!original.canContinue) original.select(original.options.first);
+      } while (original.next());
+      final draft = original.toDraft()..['step'] = removed;
+      final restored = OnboardingFlow()..restoreDraft(draft);
+      expect(
+        restored.step,
+        removed == 'explanation' ? 'frequency' : 'duration',
+      );
+      expect(restored.canContinue, isTrue);
+      expect(restored.steps, isNot(contains(removed)));
+      restored.back();
+      expect(
+        restored.step,
+        removed == 'explanation' ? 'experience' : 'frequency',
+      );
+    });
+  }
 }

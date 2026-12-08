@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,6 +29,7 @@ class _Service extends QonversionService {
   bool restoreActive = false;
   bool eligible = false;
   bool fails = false;
+  bool devicePrices = false;
   Object? loadError;
   int purchases = 0;
   String? purchasedId;
@@ -46,7 +48,14 @@ class _Service extends QonversionService {
     return PaywallCatalog(
       {
         for (final id in PaywallCatalog.productIds)
-          id: paywallProduct(id, trial: id == 'year_premium'),
+          id: devicePrices
+              ? QProduct.fromJson(
+                  paywallProductJson(id, trial: id == 'year_premium')
+                    ..['prettyPrice'] = id == 'weekly_premium'
+                        ? '3 490,00 ₸'
+                        : '22 990,00 ₸',
+                )
+              : paywallProduct(id, trial: id == 'year_premium'),
       },
       {
         'year_premium': QEligibility(
@@ -337,7 +346,9 @@ void main() {
           });
           await open(
             tester,
-            _Service()..eligible = eligible,
+            _Service()
+              ..eligible = eligible
+              ..devicePrices = true,
             locale: Locale(language.code, language.countryCode),
           );
           for (final size in [
@@ -379,6 +390,22 @@ void main() {
               expect(rect.right, lessThanOrEqualTo(size.width));
             }
             expect(find.text('track_gentle_meadow'.tr), findsNothing);
+            for (final id in ['weekly_premium', 'year_premium']) {
+              final price = find.byKey(ValueKey('plan-price-$id'));
+              final paragraph = tester.renderObject<RenderParagraph>(price);
+              final painter = TextPainter(
+                text: paragraph.text,
+                textDirection: paragraph.textDirection,
+                textScaler: paragraph.textScaler,
+              )..layout(maxWidth: paragraph.size.width);
+              expect(
+                painter.computeLineMetrics(),
+                hasLength(1),
+                reason: 'Store price must not split at $size ${Get.locale}',
+              );
+              painter.dispose();
+              expect(paragraph.didExceedMaxLines, isFalse);
+            }
             expect(
               find.byKey(const ValueKey('paywall-accessible-scroll')),
               findsNothing,
@@ -396,6 +423,16 @@ void main() {
                 reason:
                     'All copy should fit a full-size phone without scrolling',
               );
+              final gap =
+                  tester
+                      .getRect(
+                        find.byKey(const ValueKey('plan-weekly_premium')),
+                      )
+                      .top -
+                  tester
+                      .getRect(find.byKey(const ValueKey('paywall-benefit-4')))
+                      .bottom;
+              expect(gap, inInclusiveRange(8, 20));
             }
             expect(tester.takeException(), isNull);
           }
@@ -445,7 +482,43 @@ void main() {
             find.byKey(const ValueKey('paywall-purchase')),
           );
           await tester.pumpAndSettle();
+          // Selection stays operable at large text sizes in every locale.
+          final weekly = find.byKey(const ValueKey('plan-weekly_premium'));
+          await tester.ensureVisible(weekly);
+          await tester.tap(weekly);
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(const ValueKey('paywall-no-payment-now')),
+            findsNothing,
+          );
+          final yearly = find.byKey(const ValueKey('plan-year_premium'));
+          await tester.ensureVisible(yearly);
+          await tester.tap(yearly);
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(const ValueKey('paywall-no-payment-now')),
+            eligible ? findsOneWidget : findsNothing,
+          );
           expect(tester.takeException(), isNull);
+          for (final size in [const Size(844, 390), const Size(768, 1024)]) {
+            tester.view.physicalSize = size;
+            await tester.pumpAndSettle();
+            for (final id in [
+              'paywall-benefit-4',
+              'plan-weekly_premium',
+              'plan-year_premium',
+              'paywall-purchase',
+              'paywall-privacy',
+            ]) {
+              final target = find.byKey(ValueKey(id));
+              await tester.ensureVisible(target);
+              await tester.pumpAndSettle();
+              final rect = tester.getRect(target);
+              expect(rect.left, greaterThanOrEqualTo(0));
+              expect(rect.right, lessThanOrEqualTo(size.width));
+            }
+            expect(tester.takeException(), isNull);
+          }
         },
       );
     }

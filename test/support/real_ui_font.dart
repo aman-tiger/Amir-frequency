@@ -4,7 +4,10 @@ import 'package:flutter/services.dart';
 
 /// Ahem's square glyphs cannot establish whether store prices fit a real phone.
 Future<void> loadRealUiFont() async {
-  var font = File('/System/Library/Fonts/SFNS.ttf');
+  // Headless Flutter has no automatic system font fallback. A real Unicode
+  // face covers Latin/Cyrillic AND Chinese/Japanese/Korean, so those locales
+  // are measured with actual glyphs rather than LastResort boxes.
+  var font = File('/System/Library/Fonts/Supplemental/Arial Unicode.ttf');
   if (!font.existsSync()) {
     final config =
         jsonDecode(File('.dart_tool/package_config.json').readAsStringSync())

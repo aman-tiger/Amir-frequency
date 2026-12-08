@@ -10,8 +10,11 @@ import 'package:hertz_frequency/features/onboarding/views/onboarding_screen.dart
 import 'package:hertz_frequency/features/onboarding/onboarding_copy.dart';
 import 'package:hertz_frequency/features/subscription/views/locked_screen.dart';
 import 'package:hertz_frequency/core/localization/app_translations.dart';
+import 'package:hertz_frequency/core/services/storage_service.dart';
+import 'support/real_ui_font.dart';
 
 void main() {
+  setUpAll(loadRealUiFont);
   setUp(() {
     Get.testMode = true;
     SharedPreferences.setMockInitialValues({});
@@ -34,6 +37,12 @@ void main() {
         fallbackLocale: const Locale('en', 'US'),
         translations: AppTranslations(),
         home: child,
+        getPages: [
+          GetPage(
+            name: '/paywall',
+            page: () => const Scaffold(body: Text('PAYWALL DESTINATION')),
+          ),
+        ],
         builder: (context, widget) => MediaQuery(
           data: MediaQuery.of(
             context,
@@ -69,6 +78,38 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
   testWidgets(
+    'last remaining question saves answers and opens paywall directly',
+    (tester) async {
+      final storage = await StorageService(enableCloudSync: false).init();
+      Get.put(storage);
+      await open(tester);
+      final c = Get.find<OnboardingController>();
+      c.select('speaker-check');
+      while (c.flow.index < c.flow.steps.length - 1) {
+        if (!c.flow.canContinue) c.select(c.flow.options.first);
+        await c.next();
+      }
+      await tester.pump();
+      expect(c.flow.step, 'duration');
+      expect(
+        tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
+        isNull,
+      );
+      c.select('water-30');
+      await tester.pump();
+      await tester.tap(find.text('ob_access'.tr));
+      await tester.pumpAndSettle();
+      expect(find.text('PAYWALL DESTINATION'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('preferred_duration'), 'water-30');
+      expect(prefs.getString('primary_goal'), 'speaker-check');
+      expect(prefs.getString('onboarding_draft_v2'), isNull);
+      expect(tester.takeException(), isNull);
+      await Get.delete<OnboardingController>(force: true);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
     'saved validated onboarding draft resumes without replaying questions',
     (tester) async {
       SharedPreferences.setMockInitialValues({
@@ -85,10 +126,11 @@ void main() {
       await open(tester);
       await tester.pumpAndSettle();
       final controller = Get.find<OnboardingController>();
-      expect(controller.flow.step, 'explanation');
+      expect(controller.flow.step, 'frequency');
       expect(controller.flow.answers['experience'], 'new-to-sound');
       expect(find.byType(SoundIllustration), findsNothing);
-      expect(find.text('Your sound. Your controls.'), findsOneWidget);
+      expect(find.text('Your sound. Your controls.'), findsNothing);
+      expect(find.text('ob_frequency'.tr), findsOneWidget);
       await Get.delete<OnboardingController>(force: true);
       await tester.pumpWidget(const SizedBox());
     },
@@ -175,7 +217,10 @@ void main() {
             // CTA remains in the safe area; content itself can scroll.
             final rect = tester.getRect(find.byType(ElevatedButton));
             expect(rect.bottom, lessThanOrEqualTo(568));
-            if (c.flow.step == 'summary') break;
+            if (c.flow.index == c.flow.steps.length - 1) {
+              expect(find.text('ob_access'.tr), findsOneWidget);
+              break;
+            }
             if (!c.flow.canContinue) c.select(c.flow.options.first);
             await c.next();
           }

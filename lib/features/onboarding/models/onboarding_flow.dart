@@ -12,11 +12,9 @@ class OnboardingFlow {
     'goals',
     isUtility ? 'utility' : 'context',
     'experience',
-    'explanation',
     'frequency',
-    primaryGoal == 'speaker-check' ? 'safety' : 'sound',
+    if (primaryGoal != 'speaker-check') 'sound',
     'duration',
-    'summary',
   ];
   String get step => steps[index];
   bool get canContinue => switch (step) {
@@ -120,13 +118,19 @@ class OnboardingFlow {
     if (draft['version'] != 2 || !goals.contains(draft['goal'])) return;
     toggleGoal(draft['goal'] as String);
     final saved = draft['answers'];
+    // Keep existing v2 drafts, including ones saved on a removed screen.
+    final resumeStep = switch (draft['step']) {
+      'explanation' => 'frequency',
+      'safety' || 'summary' => 'duration',
+      final value => value,
+    };
     // Replay validation in dependency order; malformed/stale values cannot skip
     // unanswered steps, and a stale sound cannot belong to another context.
     for (var i = 1; i < steps.length; i++) {
       index = i;
       final value = saved is Map ? saved[step] : null;
       if (value is String && options.contains(value)) select(value);
-      if (!canContinue || step == draft['step']) return;
+      if (!canContinue || step == resumeStep) return;
     }
   }
 }

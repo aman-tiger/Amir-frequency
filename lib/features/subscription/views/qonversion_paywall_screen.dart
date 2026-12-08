@@ -258,10 +258,7 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
                           ? SingleChildScrollView(
                               key: const ValueKey('paywall-accessible-scroll'),
                               child: Column(
-                                children: [
-                                  SizedBox(height: 340, child: _intro()),
-                                  _checkout(),
-                                ],
+                                children: [_intro(natural: true), _checkout()],
                               ),
                             )
                           : Column(
@@ -281,7 +278,7 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
     );
   }
 
-  Widget _intro() => LayoutBuilder(
+  Widget _intro({bool natural = false}) => LayoutBuilder(
     builder: (context, bounds) {
       final compact = bounds.maxHeight < 280;
       final titleStyle = TextStyle(
@@ -322,40 +319,48 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
                   ).clamp(20, double.infinity) +
                   4,
           ].fold<double>(0, (a, b) => a + b);
-      final heroHeight = (bounds.maxHeight - copyHeight).clamp(0.0, 180.0);
+      // Let the image use the remaining space rather than leaving a large
+      // empty gap between the benefits and the pinned checkout.
+      final heroHeight = natural
+          ? 140.0
+          : (bounds.maxHeight - copyHeight).clamp(0.0, double.infinity);
+      final content = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _hero(heroHeight),
+          Text('paywall_subtitle'.tr, style: titleStyle),
+          const SizedBox(height: 10),
+          Text(
+            'pw_benefit_0'.tr,
+            key: const ValueKey('paywall-benefits'),
+            style: labelStyle,
+          ),
+          const SizedBox(height: 6),
+          for (var i = 1; i <= 4; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.check_circle, color: Studio.mint, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'pw_benefit_$i'.tr,
+                      key: ValueKey('paywall-benefit-$i'),
+                      style: bodyStyle,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 8),
+        ],
+      );
+      if (natural) return content;
       return SingleChildScrollView(
         key: const ValueKey('paywall-intro-scroll'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _hero(heroHeight),
-            Text('paywall_subtitle'.tr, style: titleStyle),
-            const SizedBox(height: 10),
-            Text(
-              'pw_benefit_0'.tr,
-              key: const ValueKey('paywall-benefits'),
-              style: labelStyle,
-            ),
-            const SizedBox(height: 6),
-            for (var i = 1; i <= 4; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      Icons.check_circle,
-                      color: Studio.mint,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text('pw_benefit_$i'.tr, style: bodyStyle)),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 8),
-          ],
-        ),
+        child: content,
       );
     },
   );
@@ -509,22 +514,22 @@ class _QonversionPaywallScreenState extends State<QonversionPaywallScreen> {
                         ),
                       ),
                     ),
-                    Flexible(
-                      child: Text(
-                        '${product.prettyPrice}${_period(product)}',
-                        textAlign: TextAlign.end,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
                     const SizedBox(width: 8),
                     Icon(
                       selected ? Icons.check_circle : Icons.circle_outlined,
                       color: selected ? Studio.mint : Studio.muted,
                     ),
                   ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${product.prettyPrice}${_period(product)}',
+                  key: ValueKey('plan-price-${product.qonversionId}'),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 if (equivalent != null) ...[
                   const SizedBox(height: 4),

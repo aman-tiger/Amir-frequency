@@ -106,36 +106,6 @@ class OnboardingScreen extends StatelessWidget {
                           ),
                         ],
                         const SizedBox(height: 28),
-                        if (step == 'explanation')
-                          _SetupCard(
-                            rows: [
-                              (Icons.library_music_outlined, 'sounds'.tr),
-                              (Icons.volume_up_outlined, 'volume'.tr),
-                              (Icons.timer_outlined, 'timer'.tr),
-                            ],
-                          ),
-                        if (step == 'safety')
-                          const Icon(
-                            Icons.volume_down_rounded,
-                            size: 64,
-                            color: onboardingAccent,
-                          ),
-                        if (step == 'summary')
-                          _SetupCard(
-                            rows: [
-                              (Icons.check_circle_outline, 'ob_$goal'.tr),
-                              if (flow.answers['sound'] != null)
-                                (
-                                  Icons.music_note_outlined,
-                                  'ob_${flow.answers['sound']}'.tr,
-                                ),
-                              if (flow.answers['duration'] != null)
-                                (
-                                  Icons.timer_outlined,
-                                  'ob_${flow.answers['duration']}'.tr,
-                                ),
-                            ],
-                          ),
                         for (final option in flow.options)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 12),
@@ -185,7 +155,9 @@ class OnboardingScreen extends StatelessWidget {
                               ? controller.next
                               : null,
                           child: Text(
-                            (step == 'summary' ? 'ob_access' : 'ob_continue')
+                            (flow.index == flow.steps.length - 1
+                                    ? 'ob_access'
+                                    : 'ob_continue')
                                 .tr,
                             textAlign: TextAlign.center,
                           ),
@@ -201,47 +173,6 @@ class OnboardingScreen extends StatelessWidget {
       );
     });
   }
-}
-
-class _SetupCard extends StatelessWidget {
-  const _SetupCard({required this.rows});
-  final List<(IconData, String)> rows;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    key: const ValueKey('onboarding-setup-card'),
-    width: double.infinity,
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      color: const Color(0xFF1B1F27),
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: onboardingAccent.withValues(alpha: 0.25)),
-    ),
-    child: Column(
-      children: [
-        for (var i = 0; i < rows.length; i++)
-          Padding(
-            padding: EdgeInsets.only(top: i == 0 ? 0 : 20),
-            child: Row(
-              children: [
-                Icon(rows[i].$1, color: onboardingAccent, size: 28),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Text(
-                    rows[i].$2,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      height: 1.35,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    ),
-  );
 }
 
 class _Choice extends StatelessWidget {
