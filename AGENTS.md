@@ -1,8 +1,20 @@
 # Amir-frequency — инструкции агентам
 
-Обновлено: 2026-12-06. Наследовать `/Users/amanyessen/AGENTS.md` и
+Обновлено: 2026-12-08. Наследовать `/Users/amanyessen/AGENTS.md` и
 `/Users/amanyessen/.codex/RTK.md`. При старте прочитать
 `/Users/amanyessen/NEW/mcp.json`, не выводя значения credentials.
+
+## Последний статус — 2026-12-08
+
+- `69a0e3e`, **1.0.1 (211)**: [run105](https://github.com/aman-tiger/Amir-frequency/actions/runs/47818540110)
+  зелёный, TestFlight upload успешен. Компактный пейволл без «Нежного луга»;
+  376 app / 34 Python / 3 plugin / 4 Functions, analyzer/TypeScript чистые.
+  Apple processing, device/purchase QA и публичный App Store release не подтверждены.
+- Trial настраивается в Apple, повторно в Qonversion не создаётся.
+  На телефоне владельца trial пока не подтверждён; дата «сегодня» в TestFlight
+  сама по себе ничего не доказывает. Не заявлять устранение этой проблемы.
+- Готовые Header/Search PNG: `~/Desktop/Frequency-AppStore-Assets/`,
+  3840×1646 и 3840×2560, RGB без alpha; в App Store Connect не загружались.
 
 ## Начало работы
 
