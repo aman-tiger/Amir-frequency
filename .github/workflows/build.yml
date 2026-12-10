@@ -6,9 +6,15 @@ on:
   pull_request:
     branches: ["taha-new-master"]
   workflow_dispatch:
+    inputs:
+      ios_only:
+        description: Build and upload only iOS to TestFlight
+        type: boolean
+        default: false
 
 jobs:
   android:
+    if: github.event_name != 'workflow_dispatch' || !inputs.ios_only
     name: Build Android (AAB)
     runs-on: ubuntu-latest
     steps:
