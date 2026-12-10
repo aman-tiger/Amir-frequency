@@ -135,59 +135,64 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
-  testWidgets(
-    'ATT stays first; review stays on third screen with one-second delay',
-    (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      final calls = <String>[];
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  testWidgets('iOS first launch and onboarding never request a rating', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final calls = <String>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('app_tracking_transparency'),
+      (call) async {
+        calls.add('ATT');
+        return 2;
+      },
+    );
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('dev.britannio.in_app_review'),
+      (call) async {
+        calls.add(call.method);
+        return call.method == 'isAvailable' ? true : null;
+      },
+    );
+    addTearDown(() {
       messenger.setMockMethodCallHandler(
         const MethodChannel('app_tracking_transparency'),
-        (call) async {
-          calls.add('ATT');
-          return 2;
-        },
+        null,
       );
       messenger.setMockMethodCallHandler(
         const MethodChannel('dev.britannio.in_app_review'),
-        (call) async {
-          calls.add(call.method);
-          return call.method == 'isAvailable' ? true : null;
-        },
+        null,
       );
-      addTearDown(() {
-        messenger.setMockMethodCallHandler(
-          const MethodChannel('app_tracking_transparency'),
-          null,
-        );
-        messenger.setMockMethodCallHandler(
-          const MethodChannel('dev.britannio.in_app_review'),
-          null,
-        );
-      });
-      await open(tester);
-      expect(calls, ['ATT']);
-      final c = Get.find<OnboardingController>();
-      c.select('focus');
-      await c.next();
-      c.select('background-noise');
-      await c.next();
-      await tester.pump(const Duration(milliseconds: 999));
-      expect(calls, ['ATT']);
-      await tester.pump(const Duration(milliseconds: 1));
-      await tester.pump();
-      expect(calls, ['ATT', 'isAvailable', 'requestReview']);
-      c.back();
-      await c.next();
+    });
+    Get.put(await StorageService(enableCloudSync: false).init());
+    await open(tester);
+    final c = Get.find<OnboardingController>();
+    await tester.pump(const Duration(seconds: 2));
+    expect(calls, ['ATT'], reason: 'No rating on first launch');
+    c.select('focus');
+    await c.next();
+    c.select('background-noise');
+    await c.next();
+    while (c.flow.index < c.flow.steps.length - 1) {
       await tester.pump(const Duration(seconds: 2));
-      expect(calls.where((s) => s == 'requestReview').length, 1);
-      debugDefaultTargetPlatformOverride = null;
-      await Get.delete<OnboardingController>(force: true);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+      expect(calls, ['ATT'], reason: 'No rating on ${c.flow.step}');
+      if (!c.flow.canContinue) c.select(c.flow.options.first);
+      await c.next();
+    }
+    await tester.pump(const Duration(seconds: 2));
+    expect(calls, ['ATT'], reason: 'No rating on the last step');
+    if (!c.flow.canContinue) c.select(c.flow.options.first);
+    await c.next();
+    await tester.pumpAndSettle();
+    expect(find.text('PAYWALL DESTINATION'), findsOneWidget);
+    expect(calls, ['ATT'], reason: 'No rating when onboarding ends');
+    debugDefaultTargetPlatformOverride = null;
+    await Get.delete<OnboardingController>(force: true);
+    await tester.pumpWidget(const SizedBox());
+  });
   for (final locale in OnboardingCopy.locales.keys) {
     testWidgets(
       '$locale: every onboarding step fits small phone at 200% text',

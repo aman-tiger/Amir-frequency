@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:in_app_review/in_app_review.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:app_tracking_transparency/app_tracking_transparency.dart';
@@ -13,8 +12,6 @@ import '../models/onboarding_flow.dart';
 
 class OnboardingController extends GetxController {
   final flow = OnboardingFlow();
-  Timer? _reviewTimer;
-  bool _reviewRequested = false;
   final revision = 0.obs;
   final isCompleting = false.obs;
   final hasError = false.obs;
@@ -40,10 +37,6 @@ class OnboardingController extends GetxController {
       revision.value++;
       _saveDraft();
       _event('Onboarding_Step');
-      if (flow.index == 2 && !_reviewRequested) {
-        _reviewRequested = true;
-        _reviewTimer = Timer(const Duration(seconds: 1), _requestReview);
-      }
       return;
     }
     isCompleting.value = true;
@@ -111,22 +104,6 @@ class OnboardingController extends GetxController {
     } catch (_) {
       // An invalid/legacy draft must never prevent a fresh onboarding.
     }
-  }
-
-  Future<void> _requestReview() async {
-    if (isClosed || isCompleting.value) return;
-    try {
-      final review = InAppReview.instance;
-      if (await review.isAvailable() && !isClosed && !isCompleting.value) {
-        await review.requestReview();
-      }
-    } catch (_) {}
-  }
-
-  @override
-  void onClose() {
-    _reviewTimer?.cancel();
-    super.onClose();
   }
 
   void _event(String name) {
